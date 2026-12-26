@@ -6,13 +6,13 @@
 
 **28 интерактивных тем · живой пример в каждой · полный код и разбор · онлайн‑песочница**
 
-[![Открыть сайт](https://img.shields.io/badge/🌐_Открыть_сайт-GitHub_Pages-5b5bf6?style=for-the-badge)](https://__GH_USER__.github.io/js-about/)
+[![Открыть сайт](https://img.shields.io/badge/🌐_Открыть_сайт-GitHub_Pages-5b5bf6?style=for-the-badge)](https://zexxile666.github.io/js-about/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES2024-f7df1e?style=for-the-badge&logo=javascript&logoColor=black)](#)
 [![28 тем](https://img.shields.io/badge/28_тем-%D0%BE%D1%82_%D0%BD%D1%83%D0%BB%D1%8F_%D0%B4%D0%BE_%D0%BF%D1%80%D0%BE%D0%B4%D0%B0-5b5bf6?style=for-the-badge)](#)
 [![Без зависимостей](https://img.shields.io/badge/%D0%B7%D0%B0%D0%B2%D0%B8%D1%81%D0%B8%D0%BC%D0%BE%D1%81%D1%82%D0%B8-0-22c55e?style=for-the-badge)](#)
 [![Лицензия MIT](https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-0ea5e9?style=for-the-badge)](LICENSE)
 
-<a href="https://__GH_USER__.github.io/js-about/"><img src="docs/screenshots/hub.png" alt="Главная страница JS-about" width="880"></a>
+<a href="https://zexxile666.github.io/js-about/"><img src="docs/screenshots/hub.png" alt="Главная страница JS-about" width="880"></a>
 
 </div>
 
@@ -77,12 +77,12 @@
 
 ## Быстрый старт
 
-**Онлайн:** открой [GitHub Pages](https://__GH_USER__.github.io/js-about/).
+**Онлайн:** открой [GitHub Pages](https://zexxile666.github.io/js-about/).
 
 **Локально:** склонируй репозиторий и открой `index.html` в браузере — или подними любой статический сервер:
 
 ```bash
-git clone https://github.com/__GH_USER__/js-about.git
+git clone https://github.com/zexxile666/js-about.git
 cd js-about
 python3 -m http.server 8000
 # затем открой http://localhost:8000
