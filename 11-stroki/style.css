@@ -1,0 +1,59 @@
+/* Стили именно для темы «Строки и шаблонные литералы». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #a21caf; }
+
+.str-grid {
+  display: grid;
+  gap: 8px;
+}
+.str-row {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.9fr) minmax(0, 1.1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+}
+.str-row code {
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.str-row span {
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.tpl-card {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, #fff);
+}
+.tpl-card small {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.tpl-card p {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .str-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

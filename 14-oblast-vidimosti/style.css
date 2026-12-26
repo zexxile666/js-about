@@ -1,0 +1,57 @@
+/* Стили именно для темы «Область видимости и hoisting». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #4338ca; }
+
+.quiz-code {
+  margin-top: 14px;
+  margin-bottom: 0;
+  min-height: 76px;
+  font-size: 0.9rem;
+}
+.quiz-options {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.quiz-option {
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease, transform 0.12s ease;
+}
+.quiz-option:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.quiz-option:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.quiz-option:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.quiz-option.correct {
+  background: #edf9f3;
+  border-color: #7fd0a9;
+  color: #0b5d42;
+  font-weight: 600;
+}
+.quiz-option.wrong {
+  background: #fdf0f0;
+  border-color: #f0b4b4;
+  color: #9b1c1c;
+  font-weight: 600;
+}
+#quizFeedback {
+  margin-top: 14px;
+  margin-bottom: 0;
+}
+.btn[hidden] {
+  display: none;
+}

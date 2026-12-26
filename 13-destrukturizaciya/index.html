@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>13. Деструктуризация, spread и rest — JS-about</title>
+  <meta name="description" content="Как доставать значения из массивов и объектов и удобно копировать, объединять и собирать данные.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Продвинутое</span><span>/</span><span>Деструктуризация, spread и rest</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 13 · Продвинутое</p>
+      <h1>Деструктуризация, spread и rest</h1>
+      <p class="lead">Как доставать значения из массивов и объектов и удобно копировать, объединять и собирать данные.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Четыре приёма: деструктуризация массивов, деструктуризация объектов, spread и rest.</p>
+      <div class="cards">
+<article class="card"><h3>Деструктуризация массивов</h3><p>Слева от знака <code>=</code> можно написать не одну переменную, а шаблон — и JavaScript разложит по нему элементы массива.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> coords = [<span class="tok-num">10</span>, <span class="tok-num">20</span>, <span class="tok-num">30</span>];
+
+<span class="tok-kw">const</span> [x, y] = coords;       <span class="tok-com">// x = 10, y = 20</span>
+<span class="tok-kw">const</span> [first, , third] = coords; <span class="tok-com">// пропуск второго: first = 10, third = 30</span>
+<span class="tok-kw">const</span> [a = <span class="tok-num">0</span>, b = <span class="tok-num">0</span>] = [<span class="tok-num">5</span>];  <span class="tok-com">// значения по умолчанию: a = 5, b = 0</span>
+
+<span class="tok-com">// обмен значениями без временной переменной</span>
+<span class="tok-kw">let</span> left = <span class="tok-str">&#x27;яблоко&#x27;</span>;
+<span class="tok-kw">let</span> right = <span class="tok-str">&#x27;банан&#x27;</span>;
+[left, right] = [right, left]; <span class="tok-com">// left = &#x27;банан&#x27;, right = &#x27;яблоко&#x27;</span></code></pre>
+<p>Элементы сопоставляются по позиции. Если элементов в массиве меньше, чем переменных, лишние получат <code>undefined</code> (или значение по умолчанию, если оно указано).</p></article>
+<article class="card"><h3>Деструктуризация объектов</h3><p>У объектов значения достают по именам ключей — переменные называются так же, как свойства.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> user = {
+  name: <span class="tok-str">&#x27;Аня&#x27;</span>,
+  age: <span class="tok-num">25</span>,
+  address: { city: <span class="tok-str">&#x27;Москва&#x27;</span> },
+};
+
+<span class="tok-kw">const</span> { name, age } = user;          <span class="tok-com">// name = &#x27;Аня&#x27;, age = 25</span>
+
+<span class="tok-com">// переименовать при извлечении</span>
+<span class="tok-kw">const</span> { name: userName, age: years } = user; <span class="tok-com">// userName = &#x27;Аня&#x27;, years = 25</span>
+
+<span class="tok-com">// значение по умолчанию</span>
+<span class="tok-kw">const</span> { role = <span class="tok-str">&#x27;guest&#x27;</span> } = user;     <span class="tok-com">// role = &#x27;guest&#x27;</span>
+
+<span class="tok-com">// вложенное свойство</span>
+<span class="tok-kw">const</span> { address: { city } } = user;  <span class="tok-com">// city = &#x27;Москва&#x27;</span>
+
+<span class="tok-com">// прямо в параметрах функции</span>
+<span class="tok-kw">function</span> <span class="tok-fn">greet</span>({ name, age = <span class="tok-num">18</span> }) {
+  <span class="tok-kw">return</span> <span class="tok-str">`Привет, ${name}! Тебе ${age}.`</span>;
+}
+<span class="tok-fn">greet</span>(user); <span class="tok-com">// &#x27;Привет, Аня! Тебе 25.&#x27;</span></code></pre>
+<p class="tip"><strong>Зачем это нужно:</strong> в функции вместо <code>options.theme</code>, <code>options.lang</code>, <code>options.size</code> пишут <code>function init({ theme, lang, size })</code> — код короче, а значения по умолчанию задаются прямо в параметрах.</p></article>
+<article class="card"><h3>Spread (…): развернуть коллекцию</h3><p>Оператор <code>...</code> перед массивом, объектом или строкой «раскладывает» его элементы или свойства в новое место.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> fruits = [<span class="tok-str">&#x27;яблоко&#x27;</span>, <span class="tok-str">&#x27;банан&#x27;</span>];
+
+<span class="tok-com">// копия массива</span>
+<span class="tok-kw">const</span> copy = [...fruits];            <span class="tok-com">// [&#x27;яблоко&#x27;, &#x27;банан&#x27;]</span>
+
+<span class="tok-com">// объединение массивов</span>
+<span class="tok-kw">const</span> more = [...fruits, <span class="tok-str">&#x27;вишня&#x27;</span>, <span class="tok-str">&#x27;киви&#x27;</span>];
+
+<span class="tok-com">// передача элементов как отдельных аргументов</span>
+<span class="tok-kw">const</span> nums = [<span class="tok-num">3</span>, <span class="tok-num">8</span>, <span class="tok-num">1</span>, <span class="tok-num">5</span>];
+Math.<span class="tok-fn">max</span>(...nums);                   <span class="tok-com">// 8</span>
+<span class="tok-com">// строку можно развернуть в массив символов</span>
+<span class="tok-kw">const</span> letters = [...<span class="tok-str">&#x27;JS&#x27;</span>];           <span class="tok-com">// [&#x27;J&#x27;, &#x27;S&#x27;]</span>
+
+<span class="tok-com">// копия и слияние объектов</span>
+<span class="tok-kw">const</span> defaults = { theme: <span class="tok-str">&#x27;light&#x27;</span>, lang: <span class="tok-str">&#x27;ru&#x27;</span> };
+<span class="tok-kw">const</span> userSettings = { theme: <span class="tok-str">&#x27;dark&#x27;</span> };
+<span class="tok-kw">const</span> settings = { ...defaults, ...userSettings };
+<span class="tok-com">// { theme: &#x27;dark&#x27;, lang: &#x27;ru&#x27; } — поздние свойства перезаписывают ранние</span></code></pre>
+<p>Копии поверхностные: <code>[...arr]</code> копирует сам массив, но вложенные объекты остаются общими. Для полной копии сложного объекта есть <code>structuredClone()</code>.</p></article>
+<article class="card"><h3>Rest (…): собрать остаток</h3><p>Тот же оператор <code>...</code>, но слева от <code>=</code> (или в списке параметров) делает обратное — собирает «всё остальное» в новую коллекцию. Он всегда должен идти последним.</p>
+<pre class="snippet"><code><span class="tok-com">// массив: первый элемент отдельно, остальные — в новый массив</span>
+<span class="tok-kw">const</span> [winner, ...others] = [<span class="tok-str">&#x27;Аня&#x27;</span>, <span class="tok-str">&#x27;Ира&#x27;</span>, <span class="tok-str">&#x27;Оля&#x27;</span>, <span class="tok-str">&#x27;Петя&#x27;</span>];
+<span class="tok-com">// winner = &#x27;Аня&#x27;, others = [&#x27;Ира&#x27;, &#x27;Оля&#x27;, &#x27;Петя&#x27;]</span>
+
+<span class="tok-com">// объект: вынуть одно свойство, остальные собрать в новый объект</span>
+<span class="tok-kw">const</span> user = { id: <span class="tok-num">7</span>, name: <span class="tok-str">&#x27;Аня&#x27;</span>, age: <span class="tok-num">25</span>, city: <span class="tok-str">&#x27;Москва&#x27;</span> };
+<span class="tok-kw">const</span> { id, ...profile } = user;
+<span class="tok-com">// id = 7, profile = { name: &#x27;Аня&#x27;, age: 25, city: &#x27;Москва&#x27; }</span>
+
+<span class="tok-com">// параметры функции: любое количество аргументов</span>
+<span class="tok-kw">function</span> <span class="tok-fn">sum</span>(...numbers) {
+  <span class="tok-kw">return</span> numbers.<span class="tok-fn">reduce</span>((total, n) =&gt; total + n, <span class="tok-num">0</span>);
+}
+<span class="tok-fn">sum</span>(<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>, <span class="tok-num">4</span>); <span class="tok-com">// 10 — numbers = [1, 2, 3, 4]</span>
+<span class="tok-fn">sum</span>();           <span class="tok-com">// 0  — numbers = []</span></code></pre>
+<p class="warn"><strong>Spread или rest?</strong> Смотри на место: <code>...arr</code> в правой части присваивания или в вызове — это spread («разверни»). <code>...rest</code> в шаблоне слева или в объявлении параметров — это rest («собери остаток»). Правило: rest всегда последний и только один.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Слева собираем бургер: <code>[...base, ...extras]</code> разворачивает массивы, а <code>const [first, second, ...rest]</code> раскладывает результат. Справа пользовательские настройки сливаются с настройками по умолчанию через <code>{ ...defaults, ...userSettings }</code>.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Деструктуризация, spread и rest»</em></div>
+        <div class="demo-body">
+<div class="grid-2">
+  <div class="demo-col">
+    <h3>🍔 Массив: spread и rest</h3>
+    <p class="small muted">База: <code>['булочка', 'котлета']</code>. Нажимай на начинки — массив <code>extras</code> соберётся из активных чипсов и развернётся в бургер.</p>
+    <div class="chips" id="extraChips" role="group" aria-label="Начинки">
+      <button class="chip active" type="button" data-extra="сыр">сыр</button>
+      <button class="chip" type="button" data-extra="бекон">бекон</button>
+      <button class="chip" type="button" data-extra="огурец">огурец</button>
+      <button class="chip" type="button" data-extra="соус">соус</button>
+      <button class="chip" type="button" data-extra="помидор">помидор</button>
+    </div>
+    <div class="stats" id="burgerStats"></div>
+    <pre class="output" id="burgerOut"></pre>
+  </div>
+
+  <div class="demo-col">
+    <h3>⚙️ Объект: spread и деструктуризация</h3>
+    <p class="small muted">По умолчанию: <code>{ theme: 'light', lang: 'ru', notifications: true }</code>. Выбери свои значения — объекты сольются через spread.</p>
+    <div class="field-row-3">
+      <div>
+        <label for="themeSelect">Тема</label>
+        <select id="themeSelect">
+          <option value="light">light</option>
+          <option value="dark" selected>dark</option>
+        </select>
+      </div>
+      <div>
+        <label for="langSelect">Язык</label>
+        <select id="langSelect">
+          <option value="ru" selected>ru</option>
+          <option value="en">en</option>
+        </select>
+      </div>
+      <div>
+        <label for="notifSelect">Уведомления</label>
+        <select id="notifSelect">
+          <option value="true">вкл</option>
+          <option value="false" selected>выкл</option>
+        </select>
+      </div>
+    </div>
+    <pre class="output" id="settingsOut"></pre>
+  </div>
+</div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// ---------- МАССИВ: spread и rest ----------</span>
+<span class="tok-kw">const</span> base = [<span class="tok-str">&#x27;булочка&#x27;</span>, <span class="tok-str">&#x27;котлета&#x27;</span>];
+<span class="tok-kw">const</span> extraChips = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#extraChips&#x27;</span>);
+<span class="tok-kw">const</span> burgerStats = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#burgerStats&#x27;</span>);
+<span class="tok-kw">const</span> burgerOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#burgerOut&#x27;</span>);
+
+<span class="tok-kw">function</span> <span class="tok-fn">renderBurger</span>() {
+  <span class="tok-com">// Собираем массив начинок из активных кнопок-чипсов</span>
+  <span class="tok-kw">const</span> extras = [...extraChips.<span class="tok-fn">querySelectorAll</span>(<span class="tok-str">&#x27;.chip.active&#x27;</span>)].<span class="tok-fn">map</span>((chip) =&gt; chip.dataset.extra);
+
+  <span class="tok-com">// SPREAD: разворачиваем base и extras в новый массив</span>
+  <span class="tok-kw">const</span> burger = [...base, ...extras, <span class="tok-str">&#x27;булочка&#x27;</span>];
+
+  <span class="tok-com">// ДЕСТРУКТУРИЗАЦИЯ + REST: первые два элемента отдельно, остальные в массив</span>
+  <span class="tok-kw">const</span> [first, second, ...rest] = burger;
+
+  burgerStats.innerHTML =
+    <span class="tok-str">&#x27;&lt;div class=&quot;stat&quot;&gt;&lt;small&gt;burger · spread&lt;/small&gt;&lt;b&gt;&#x27;</span> + burger.<span class="tok-fn">join</span>(<span class="tok-str">&#x27; + &#x27;</span>) + <span class="tok-str">&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;</span> +
+    <span class="tok-str">&#x27;&lt;div class=&quot;stat&quot;&gt;&lt;small&gt;first&lt;/small&gt;&lt;b&gt;&#x27;</span> + first + <span class="tok-str">&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;</span> +
+    <span class="tok-str">&#x27;&lt;div class=&quot;stat&quot;&gt;&lt;small&gt;second&lt;/small&gt;&lt;b&gt;&#x27;</span> + second + <span class="tok-str">&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;</span> +
+    <span class="tok-str">&#x27;&lt;div class=&quot;stat&quot;&gt;&lt;small&gt;...rest&lt;/small&gt;&lt;b&gt;&#x27;</span> + rest.<span class="tok-fn">join</span>(<span class="tok-str">&#x27;, &#x27;</span>) + <span class="tok-str">&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;</span>;
+
+  burgerOut.textContent =
+    <span class="tok-str">&quot;const burger = [...base, ...extras, &#x27;булочка&#x27;];\n&quot;</span> +
+    <span class="tok-str">&#x27;// &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(burger) + <span class="tok-str">&#x27;\n\n&#x27;</span> +
+    <span class="tok-str">&#x27;const [first, second, ...rest] = burger;\n&#x27;</span> +
+    <span class="tok-str">&#x27;// first  = &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(first) + <span class="tok-str">&#x27;\n&#x27;</span> +
+    <span class="tok-str">&#x27;// second = &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(second) + <span class="tok-str">&#x27;\n&#x27;</span> +
+    <span class="tok-str">&#x27;// rest   = &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(rest);
+}
+
+extraChips.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">const</span> chip = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;.chip&#x27;</span>);
+  <span class="tok-kw">if</span> (!chip) <span class="tok-kw">return</span>;
+  chip.classList.<span class="tok-fn">toggle</span>(<span class="tok-str">&#x27;active&#x27;</span>); <span class="tok-com">// начинка добавляется или убирается</span>
+  <span class="tok-fn">renderBurger</span>();
+});
+
+<span class="tok-com">// ---------- ОБЪЕКТ: spread и деструктуризация ----------</span>
+<span class="tok-kw">const</span> defaults = { theme: <span class="tok-str">&#x27;light&#x27;</span>, lang: <span class="tok-str">&#x27;ru&#x27;</span>, notifications: <span class="tok-const">true</span> };
+
+<span class="tok-kw">const</span> themeSelect = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#themeSelect&#x27;</span>);
+<span class="tok-kw">const</span> langSelect = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#langSelect&#x27;</span>);
+<span class="tok-kw">const</span> notifSelect = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#notifSelect&#x27;</span>);
+<span class="tok-kw">const</span> settingsOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#settingsOut&#x27;</span>);
+
+<span class="tok-kw">function</span> <span class="tok-fn">renderSettings</span>() {
+  <span class="tok-kw">const</span> userSettings = {
+    theme: themeSelect.value,
+    lang: langSelect.value,
+    notifications: notifSelect.value === <span class="tok-str">&#x27;true&#x27;</span>,
+  };
+
+  <span class="tok-com">// SPREAD объектов: свойства userSettings перезаписывают defaults</span>
+  <span class="tok-kw">const</span> settings = { ...defaults, ...userSettings };
+
+  <span class="tok-com">// ДЕСТРУКТУРИЗАЦИЯ объекта по именам ключей</span>
+  <span class="tok-kw">const</span> { theme, lang, notifications } = settings;
+
+  settingsOut.textContent =
+    <span class="tok-str">&#x27;const defaults = &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(defaults) + <span class="tok-str">&#x27;;\n&#x27;</span> +
+    <span class="tok-str">&#x27;const userSettings = &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(userSettings) + <span class="tok-str">&#x27;;\n\n&#x27;</span> +
+    <span class="tok-str">&#x27;const settings = { ...defaults, ...userSettings };\n&#x27;</span> +
+    <span class="tok-str">&#x27;// &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(settings) + <span class="tok-str">&#x27;\n\n&#x27;</span> +
+    <span class="tok-str">&#x27;const { theme, lang, notifications } = settings;\n&#x27;</span> +
+    <span class="tok-str">&#x27;// theme = &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(theme) +
+    <span class="tok-str">&#x27;, lang = &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(lang) +
+    <span class="tok-str">&#x27;, notifications = &#x27;</span> + notifications + <span class="tok-str">&#x27;\n\n&#x27;</span> +
+    <span class="tok-str">&#x27;defaults.theme → &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(defaults.theme) + <span class="tok-str">&#x27;  // исходный объект не изменился&#x27;</span>;
+}
+
+themeSelect.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;change&#x27;</span>, renderSettings);
+langSelect.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;change&#x27;</span>, renderSettings);
+notifSelect.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;change&#x27;</span>, renderSettings);
+
+<span class="tok-com">// Первый запуск</span>
+<span class="tok-fn">renderBurger</span>();
+<span class="tok-fn">renderSettings</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>extras собирается из чипсов</h4><p><code>extraChips.querySelectorAll('.chip.active')</code> возвращает список активных кнопок. Оператор <code>[...]</code> превращает его в настоящий массив, а <code>.map((chip) =&gt; chip.dataset.extra)</code> достаёт из каждой кнопки значение <code>data-extra</code>. Получается массив вроде <code>['сыр', 'соус']</code>.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>spread разворачивает base и extras</h4><p>Выражение <code>[...base, ...extras, 'булочка']</code> создаёт новый массив: сначала элементы <code>base</code> (<code>'булочка'</code>, <code>'котлета'</code>), затем все начинки, затем замыкающая булочка. Исходный <code>base</code> не меняется — это именно копирование значений в новый массив.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>rest собирает хвост массива</h4><p><code>const [first, second, ...rest] = burger</code>: <code>first</code> получает первый элемент, <code>second</code> — второй, а <code>rest</code> — новый массив из всех оставшихся. Если начинок нет, <code>rest</code> всё равно содержит замыкающую булочку, поэтому всегда непустой.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>spread объектов: порядок важен</h4><p>В <code>{ ...defaults, ...userSettings }</code> сначала копируются все свойства <code>defaults</code>, потом поверх них — свойства <code>userSettings</code>. Поэтому <code>theme: 'dark'</code> из пользовательских настроек перезаписывает <code>'light'</code>. Если поменять объекты местами, победят настройки по умолчанию. Исходный <code>defaults</code> остаётся нетронутым.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>деструктуризация объекта и обновление вывода</h4><p><code>const { theme, lang, notifications } = settings</code> создаёт три переменные со значениями одноимённых свойств. В обработчиках <code>change</code> у трёх списков вызывается <code>renderSettings()</code>, который заново собирает объекты и перерисовывает текстовый вывод. Внизу видно, что <code>defaults.theme</code> по-прежнему <code>'light'</code>.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Деструктуризация массивов: <code>const [a, b = 0, ...rest] = arr</code> — по позициям, с пропусками <code>[, b]</code> и значениями по умолчанию.</li>
+        <li>Деструктуризация объектов: <code>const { name, age: years, role = 'guest' } = user</code> — по ключам, с переименованием и значениями по умолчанию.</li>
+        <li>Spread <code>...</code> разворачивает: <code>[...arr]</code>, <code>{ ...obj }</code>, <code>Math.max(...nums)</code>; в объектах поздние свойства перезаписывают ранние.</li>
+        <li>Rest <code>...</code> собирает остаток: <code>const [first, ...others] = arr</code>, <code>const { id, ...rest } = obj</code>, <code>function sum(...nums) {}</code>; всегда идёт последним.</li>
+        <li>Копии через spread поверхностные; для глубокой копии — <code>structuredClone(obj)</code>.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../12-chisla-i-daty/index.html"><small>← Предыдущая</small><b>12. Числа, Math и Date</b></a>
+<a class="next" href="../14-oblast-vidimosti/index.html"><small>Следующая →</small><b>14. Область видимости и hoisting</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

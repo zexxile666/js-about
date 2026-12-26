@@ -1,0 +1,40 @@
+/* Стили именно для темы «Массивы». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #15803d; }
+
+#itemsList {
+  margin-bottom: 4px;
+}
+#itemsList li {
+  animation: pop 0.18s ease;
+}
+#itemsList .item-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#itemsList .item-index {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+#itemsList li.empty-item {
+  justify-content: center;
+  color: var(--muted);
+  border-style: dashed;
+  font-size: 0.92rem;
+}
+#arrayOut {
+  min-height: 96px;
+  margin-top: 12px;
+}

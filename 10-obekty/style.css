@@ -1,0 +1,36 @@
+/* Стили именно для темы «Объекты». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #7c3aed; }
+
+.props-list {
+  margin-bottom: 16px;
+}
+.props-list li {
+  animation: pop 0.18s ease;
+}
+.prop-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.prop-key {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--accent);
+}
+.prop-eq {
+  color: var(--muted);
+}
+.prop-val {
+  font-family: var(--mono);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+#objMsg {
+  margin-top: 14px;
+}
+#objOut {
+  margin-top: 12px;
+  min-height: 190px;
+}

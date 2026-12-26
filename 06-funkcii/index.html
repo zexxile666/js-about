@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>06. Функции — JS-about</title>
+  <meta name="description" content="Объявления, параметры, return, значения по умолчанию и колбэки.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Основы</span><span>/</span><span>Функции</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 06 · Основы</p>
+      <h1>Функции</h1>
+      <p class="lead">Объявления, параметры, return, значения по умолчанию и колбэки.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Параметры и аргументы, return, значения по умолчанию и функции как значения.</p>
+      <div class="cards">
+<article class="card"><h3>Функция — это рецепт</h3><p>Функция описывает действие один раз, а потом его можно вызывать сколько угодно раз. Внутри функции код не выполняется, пока её не вызовут.</p>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">greet</span>(name) {
+  <span class="tok-kw">return</span> <span class="tok-str">&#x27;Привет, &#x27;</span> + name + <span class="tok-str">&#x27;!&#x27;</span>;
+}
+
+<span class="tok-fn">greet</span>(<span class="tok-str">&#x27;Аня&#x27;</span>);   <span class="tok-com">// &#x27;Привет, Аня!&#x27;</span>
+<span class="tok-fn">greet</span>(<span class="tok-str">&#x27;Ира&#x27;</span>);   <span class="tok-com">// &#x27;Привет, Ира!&#x27;</span></code></pre>
+<p><code>name</code> — это <strong>параметр</strong> (переменная внутри функции), а <code>'Аня'</code> — <strong>аргумент</strong> (конкретное значение при вызове).</p></article>
+<article class="card"><h3>return возвращает результат</h3><p>Без <code>return</code> функция возвращает <code>undefined</code>. <code>return</code> не только отдаёт значение, но и сразу завершает функцию — код после него не выполнится.</p>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">checkAge</span>(age) {
+  <span class="tok-kw">if</span> (age &lt; <span class="tok-num">18</span>) {
+    <span class="tok-kw">return</span> <span class="tok-str">&#x27;Несовершеннолетний&#x27;</span>; <span class="tok-com">// функция остановилась здесь</span>
+  }
+  <span class="tok-kw">return</span> <span class="tok-str">&#x27;Совершеннолетний&#x27;</span>;
+}
+
+<span class="tok-fn">checkAge</span>(<span class="tok-num">15</span>); <span class="tok-com">// &#x27;Несовершеннолетний&#x27;</span></code></pre>
+<p class="tip"><strong>Хорошая привычка:</strong> функция должна делать одну понятную вещь. Если имя функции трудно подобрать без «и» — возможно, её стоит разделить на две.</p></article>
+<article class="card"><h3>Значения по умолчанию</h3><p>Если аргумент не передали, параметр станет <code>undefined</code>. Значение по умолчанию подстрахует:</p>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">greet</span>(name = <span class="tok-str">&#x27;Гость&#x27;</span>) {
+  <span class="tok-kw">return</span> <span class="tok-str">&#x27;Привет, &#x27;</span> + name + <span class="tok-str">&#x27;!&#x27;</span>;
+}
+
+<span class="tok-fn">greet</span>();        <span class="tok-com">// &#x27;Привет, Гость!&#x27;</span>
+<span class="tok-fn">greet</span>(<span class="tok-str">&#x27;Аня&#x27;</span>);   <span class="tok-com">// &#x27;Привет, Аня!&#x27;</span></code></pre>
+<p>Значение по умолчанию срабатывает только для <code>undefined</code>. Если передать <code>null</code>, <code>0</code> или пустую строку — они останутся как есть.</p></article>
+<article class="card"><h3>Объявление и выражение функции</h3><p>Есть два основных способа создать функцию:</p>
+<pre class="snippet"><code><span class="tok-com">// Объявление (function declaration)</span>
+<span class="tok-kw">function</span> <span class="tok-fn">double</span>(x) {
+  <span class="tok-kw">return</span> x * <span class="tok-num">2</span>;
+}
+
+<span class="tok-com">// Функциональное выражение (function expression)</span>
+<span class="tok-kw">const</span> triple = <span class="tok-kw">function</span> (x) {
+  <span class="tok-kw">return</span> x * <span class="tok-num">3</span>;
+};</code></pre>
+<p>Разница видна, если вызвать функцию <em>до</em> её создания в коде: объявление «поднимается» наверх (hoisting) и уже доступно, а выражение — нет. Подробнее в теме про область видимости.</p></article>
+<article class="card"><h3>Функции — это значения, их можно передавать</h3><p>Функцию можно сохранить в переменную, положить в объект или передать в другую функцию как аргумент. Функция, переданная другой функции для вызова, называется <strong>колбэком</strong> (callback).</p>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">sayHello</span>() {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Привет!&#x27;</span>);
+}
+
+<span class="tok-fn">setTimeout</span>(sayHello, <span class="tok-num">1000</span>); <span class="tok-com">// вызовется через секунду</span>
+
+<span class="tok-kw">const</span> operations = {
+  double: (x) =&gt; x * <span class="tok-num">2</span>,
+  square: (x) =&gt; x * x,
+};
+operations.<span class="tok-fn">double</span>(<span class="tok-num">5</span>); <span class="tok-com">// 10</span></code></pre>
+<p>Обрати внимание: в <code>setTimeout</code> мы передаём <code>sayHello</code> без скобок. Со скобками <code>sayHello()</code> функция выполнилась бы сразу, а в таймер ушёл бы её результат.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Кафе: одна функция <code>makeReceipt</code> собирает чек, а маленькие помощники <code>calcTip</code> и <code>formatPrice</code> считают чаевые и красиво форматируют цену. Выбери заказ и нажми кнопку.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Функции»</em></div>
+        <div class="demo-body">
+<div class="field-row-3">
+  <div>
+    <label for="dishSelect">Блюдо</label>
+    <select id="dishSelect">
+      <option value="coffee">Кофе — 150 ₽</option>
+      <option value="croissant">Круассан — 120 ₽</option>
+      <option value="sandwich">Сэндвич — 220 ₽</option>
+      <option value="cake">Чизкейк — 180 ₽</option>
+    </select>
+  </div>
+  <div>
+    <label for="qtyInput">Количество</label>
+    <input id="qtyInput" type="number" min="1" max="20" value="2">
+  </div>
+  <div>
+    <label for="tipSelect">Чаевые</label>
+    <select id="tipSelect">
+      <option value="0">Без чаевых</option>
+      <option value="10" selected>10%</option>
+      <option value="15">15%</option>
+      <option value="20">20%</option>
+    </select>
+  </div>
+</div>
+
+<div class="btn-row">
+  <button id="orderBtn" class="btn" type="button">Оформить заказ</button>
+</div>
+
+<pre class="output" id="receiptOut">Чек появится здесь.</pre>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// Меню кафе: объект, где ключ — код блюда, значение — название и цена</span>
+<span class="tok-kw">const</span> menu = {
+  coffee: { title: <span class="tok-str">&#x27;Кофе&#x27;</span>, price: <span class="tok-num">150</span> },
+  croissant: { title: <span class="tok-str">&#x27;Круассан&#x27;</span>, price: <span class="tok-num">120</span> },
+  sandwich: { title: <span class="tok-str">&#x27;Сэндвич&#x27;</span>, price: <span class="tok-num">220</span> },
+  cake: { title: <span class="tok-str">&#x27;Чизкейк&#x27;</span>, price: <span class="tok-num">180</span> },
+};
+
+<span class="tok-kw">const</span> dishSelect = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#dishSelect&#x27;</span>);
+<span class="tok-kw">const</span> qtyInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#qtyInput&#x27;</span>);
+<span class="tok-kw">const</span> tipSelect = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#tipSelect&#x27;</span>);
+<span class="tok-kw">const</span> receiptOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#receiptOut&#x27;</span>);
+
+<span class="tok-com">// Маленькая функция: красиво форматирует сумму в рублях</span>
+<span class="tok-kw">function</span> <span class="tok-fn">formatPrice</span>(amount) {
+  <span class="tok-kw">return</span> amount.<span class="tok-fn">toLocaleString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>) + <span class="tok-str">&#x27; ₽&#x27;</span>;
+}
+
+<span class="tok-com">// Считает размер чаевых и округляет до рубля</span>
+<span class="tok-kw">function</span> <span class="tok-fn">calcTip</span>(sum, tipPercent) {
+  <span class="tok-kw">return</span> Math.<span class="tok-fn">round</span>((sum * tipPercent) / <span class="tok-num">100</span>);
+}
+
+<span class="tok-com">// Главная функция: принимает параметры и ВОЗВРАЩАЕТ массив строк чека.</span>
+<span class="tok-com">// Значения по умолчанию (quantity = 1, tipPercent = 0) сработают,</span>
+<span class="tok-com">// если аргумент не передать.</span>
+<span class="tok-kw">function</span> <span class="tok-fn">makeReceipt</span>(dishKey, quantity = <span class="tok-num">1</span>, tipPercent = <span class="tok-num">0</span>) {
+  <span class="tok-kw">const</span> dish = menu[dishKey];
+
+  <span class="tok-com">// Если блюда с таким ключом нет — возвращаем чек с ошибкой</span>
+  <span class="tok-kw">if</span> (!dish) {
+    <span class="tok-kw">return</span> [<span class="tok-str">&#x27;Ошибка: такого блюда нет в меню.&#x27;</span>];
+  }
+
+  <span class="tok-com">// Ограничиваем количество: от 1 до 20, только целое</span>
+  <span class="tok-kw">const</span> qty = Math.<span class="tok-fn">max</span>(<span class="tok-num">1</span>, Math.<span class="tok-fn">min</span>(<span class="tok-num">20</span>, Math.<span class="tok-fn">floor</span>(quantity)));
+
+  <span class="tok-kw">const</span> subtotal = dish.price * qty;       <span class="tok-com">// стоимость блюд</span>
+  <span class="tok-kw">const</span> tip = <span class="tok-fn">calcTip</span>(subtotal, tipPercent); <span class="tok-com">// используем функцию-помощника</span>
+  <span class="tok-kw">const</span> total = subtotal + tip;
+
+  <span class="tok-com">// return сразу завершает функцию и отдаёт этот массив</span>
+  <span class="tok-kw">return</span> [
+    <span class="tok-str">&#x27;  ЧЕК · КАФЕ JS-ABOUT&#x27;</span>,
+    <span class="tok-str">&#x27;  ────────────────────────&#x27;</span>,
+    <span class="tok-str">&#x27;  &#x27;</span> + dish.title + <span class="tok-str">&#x27; × &#x27;</span> + qty + <span class="tok-str">&#x27; = &#x27;</span> + <span class="tok-fn">formatPrice</span>(subtotal),
+    <span class="tok-str">&#x27;  Чаевые &#x27;</span> + tipPercent + <span class="tok-str">&#x27;% = &#x27;</span> + <span class="tok-fn">formatPrice</span>(tip),
+    <span class="tok-str">&#x27;  ────────────────────────&#x27;</span>,
+    <span class="tok-str">&#x27;  ИТОГО: &#x27;</span> + <span class="tok-fn">formatPrice</span>(total),
+    <span class="tok-str">&#x27;&#x27;</span>,
+    <span class="tok-str">&#x27;  Спасибо за заказ!&#x27;</span>,
+  ];
+}
+
+<span class="tok-com">// Обработчик кнопки — это тоже функция (стрелочная)</span>
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#orderBtn&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">const</span> qty = <span class="tok-fn">Number</span>(qtyInput.value) || <span class="tok-num">1</span>;
+  <span class="tok-kw">const</span> tipPercent = <span class="tok-fn">Number</span>(tipSelect.value);
+
+  <span class="tok-com">// Вызываем функцию и получаем массив строк</span>
+  <span class="tok-kw">const</span> lines = <span class="tok-fn">makeReceipt</span>(dishSelect.value, qty, tipPercent);
+
+  <span class="tok-com">// Соединяем строки символом переноса и выводим в &lt;pre&gt;</span>
+  receiptOut.textContent = lines.<span class="tok-fn">join</span>(<span class="tok-str">&#x27;\n&#x27;</span>);
+});
+
+<span class="tok-com">// Показываем чек при загрузке, чтобы демо не было пустым</span>
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#orderBtn&#x27;</span>).<span class="tok-fn">click</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>Три функции — три задачи</h4><p><code>formatPrice(amount)</code> превращает число в строку с рублём, <code>calcTip(sum, tipPercent)</code> считает чаевые, а <code>makeReceipt(...)</code> собирает итоговый чек. Главная функция вызывает помощников — так код проще читать и менять: формат цены описан в одном месте.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>Параметры и аргументы</h4><p>В объявлении <code>makeReceipt(dishKey, quantity = 1, tipPercent = 0)</code> три параметра. При вызове <code>makeReceipt(dishSelect.value, qty, tipPercent)</code> мы передаём три аргумента. Значения по умолчанию пригодятся, если вызвать <code>makeReceipt('coffee')</code> — тогда <code>quantity</code> станет 1, а <code>tipPercent</code> — 0.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>return отдаёт массив строк</h4><p>Функция не пишет в страницу напрямую: она <em>возвращает</em> массив строк. Это делает её независимой от HTML. Если блюда нет в меню, ранний <code>return ['Ошибка...']</code> сразу завершает функцию — остальной код не выполняется.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>Обработчик вызывает функцию и выводит результат</h4><p>Стрелочная функция внутри <code>addEventListener</code> читает значения из полей, вызывает <code>makeReceipt</code> и делает <code>receiptOut.textContent = lines.join('\n')</code> — склеивает строки массива переносами. В конце мы программно «нажимаем» кнопку через <code>.click()</code>, чтобы показать чек сразу при открытии страницы.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Функция объявляется через <code>function имя(параметры) { ... }</code> и выполняется только при вызове.</li>
+        <li><code>return</code> возвращает значение и сразу завершает функцию; без <code>return</code> результат — <code>undefined</code>.</li>
+        <li>Параметры — имена в объявлении, аргументы — конкретные значения при вызове.</li>
+        <li>Значение по умолчанию <code>param = value</code> спасает, когда аргумент не передали.</li>
+        <li>Функция — это значение: её можно хранить в переменной, объекте и передавать как колбэк (без скобок!).</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../05-cikly/index.html"><small>← Предыдущая</small><b>05. Циклы</b></a>
+<a class="next" href="../07-strelochnye-funkcii/index.html"><small>Следующая →</small><b>07. Стрелочные функции</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

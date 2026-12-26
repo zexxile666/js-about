@@ -1,0 +1,62 @@
+/* Стили именно для темы «Классы и прототипы». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #1d4ed8; }
+
+.garage {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0;
+  display: grid;
+  gap: 12px;
+}
+.vehicle-card {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  animation: pop 0.2s ease;
+}
+.vehicle-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.vehicle-kind {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+}
+.vehicle-info {
+  margin: 8px 0 4px;
+}
+.vehicle-chain {
+  margin: 0 0 8px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.vehicle-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.badge {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: #f1f3f8;
+  color: var(--muted);
+}
+.badge.yes {
+  background: #e1f6eb;
+  color: #0b6b45;
+}
+.badge.no {
+  background: #fdeaea;
+  color: #9b1c1c;
+}
+#garageSummary {
+  margin-top: 14px;
+  margin-bottom: 0;
+}

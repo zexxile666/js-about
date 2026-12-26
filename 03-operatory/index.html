@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>03. Операторы — JS-about</title>
+  <meta name="description" content="Арифметика, сравнение == и ===, логические операторы и приоритет.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Основы</span><span>/</span><span>Операторы</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 03 · Основы</p>
+      <h1>Операторы</h1>
+      <p class="lead">Арифметика, сравнение == и ===, логические операторы и приоритет.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">От «плюс-минус» до логики: что делает каждый оператор и где JavaScript подкладывает грабли.</p>
+      <div class="cards">
+<article class="card"><h3>Арифметика</h3><p>Знакомые со школы операторы работают как ожидается:</p>
+<pre class="snippet"><code><span class="tok-num">10</span> + <span class="tok-num">3</span>    <span class="tok-com">// 13</span>
+<span class="tok-num">10</span> - <span class="tok-num">3</span>    <span class="tok-com">// 7</span>
+<span class="tok-num">10</span> * <span class="tok-num">3</span>    <span class="tok-com">// 30</span>
+<span class="tok-num">10</span> / <span class="tok-num">3</span>    <span class="tok-com">// 3.3333333333333335</span>
+<span class="tok-num">10</span> % <span class="tok-num">3</span>    <span class="tok-com">// 1   — остаток от деления</span>
+<span class="tok-num">2</span> ** <span class="tok-num">10</span>   <span class="tok-com">// 1024 — возведение в степень</span></code></pre>
+<p>Есть сокращённая запись: <code>score += 10</code> вместо <code>score = score + 10</code>. Также работают <code>-=</code>, <code>*=</code>, <code>/=</code>. Операторы <code>++</code> и <code>--</code> увеличивают и уменьшают на единицу: <code>count++</code>.</p>
+<p class="warn"><strong>Осторожно с плюсом:</strong> если хотя бы одна сторона — строка, <code>+</code> склеивает, а не складывает: <code>'5' + 2 → '52'</code>, <code>2 + '5' → '25'</code>. А вот <code>'5' - 2 → 3</code>, потому что минус умеет только вычитать и сам превращает строку в число.</p></article>
+<article class="card"><h3>Сравнение: == против ===</h3><p>Операторы сравнения возвращают <code>true</code> или <code>false</code>: <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code>, <code>===</code>, <code>!==</code>.</p>
+<pre class="snippet"><code><span class="tok-num">5</span> == <span class="tok-str">&#x27;5&#x27;</span>    <span class="tok-com">// true  — == сначала приводит типы, потом сравнивает</span>
+<span class="tok-num">5</span> === <span class="tok-str">&#x27;5&#x27;</span>   <span class="tok-com">// false — === сравнивает и значение, и тип</span>
+<span class="tok-num">0</span> == <span class="tok-const">false</span>  <span class="tok-com">// true</span>
+<span class="tok-num">0</span> === <span class="tok-const">false</span> <span class="tok-com">// false</span>
+<span class="tok-const">null</span> == <span class="tok-const">undefined</span>  <span class="tok-com">// true</span>
+<span class="tok-const">null</span> === <span class="tok-const">undefined</span> <span class="tok-com">// false</span>
+<span class="tok-const">NaN</span> === <span class="tok-const">NaN</span>        <span class="tok-com">// false — NaN не равен даже самому себе</span></code></pre>
+<p><strong>Правило:</strong> всегда используй строгое сравнение <code>===</code> и <code>!==</code>. Нестрогое <code>==</code> разрешено только для одной идиомы: <code>value == null</code> сразу проверяет и <code>null</code>, и <code>undefined</code>.</p>
+<p class="tip"><strong>Как проверить NaN:</strong> <code>Number.isNaN(value)</code>, а не <code>value === NaN</code>.</p></article>
+<article class="card"><h3>Логические операторы</h3><p><code>&amp;&amp;</code> (И), <code>||</code> (ИЛИ), <code>!</code> (НЕ) работают с истинностью значений и часто возвращают не <code>true/false</code>, а одно из исходных значений.</p>
+<pre class="snippet"><code><span class="tok-const">true</span> &amp;&amp; <span class="tok-str">&#x27;да&#x27;</span>      <span class="tok-com">// &#x27;да&#x27;   — первый истинный? нет: И возвращает последний истинный</span>
+<span class="tok-const">false</span> &amp;&amp; <span class="tok-str">&#x27;да&#x27;</span>     <span class="tok-com">// false  — нашёл ложное и остановился</span>
+<span class="tok-str">&#x27;&#x27;</span> || <span class="tok-str">&#x27;запасное&#x27;</span>  <span class="tok-com">// &#x27;запасное&#x27; — первое истинное</span>
+<span class="tok-str">&#x27;есть&#x27;</span> || <span class="tok-str">&#x27;нет&#x27;</span>   <span class="tok-com">// &#x27;есть&#x27;</span>
+!<span class="tok-const">true</span>             <span class="tok-com">// false</span></code></pre>
+<p>Отсюда приёмы: значение по умолчанию <code>const name = input || 'Гость'</code>; проверка «есть ли объект» — <code>user && user.name</code>. Оператор <code>??</code> (nullish coalescing) похож на <code>||</code>, но срабатывает только на <code>null</code> и <code>undefined</code>: <code>0 ?? 5 → 0</code>, тогда как <code>0 || 5 → 5</code>.</p></article>
+<article class="card"><h3>Приоритет операторов</h3><p>Как в математике, умножение выполняется раньше сложения. Полный список приоритетов помнить не нужно, достаточно знать основные уровни и ставить скобки для читаемости.</p>
+<pre class="snippet"><code><span class="tok-num">2</span> + <span class="tok-num">3</span> * <span class="tok-num">4</span>        <span class="tok-com">// 14, а не 20</span>
+(<span class="tok-num">2</span> + <span class="tok-num">3</span>) * <span class="tok-num">4</span>      <span class="tok-com">// 20 — скобки меняют порядок</span>
+<span class="tok-str">&#x27;Сумма: &#x27;</span> + <span class="tok-num">2</span> + <span class="tok-num">3</span>  <span class="tok-com">// &#x27;Сумма: 23&#x27; — слева направо</span>
+<span class="tok-str">&#x27;Сумма: &#x27;</span> + (<span class="tok-num">2</span> + <span class="tok-num">3</span>) <span class="tok-com">// &#x27;Сумма: 5&#x27;</span></code></pre>
+<p>Скобки ничего не стоят, а читаемость повышают всегда — сомневаешься, ставь скобки.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Посчитай выражение с выбранным оператором, а ниже сравни два значения через <code>==</code> и <code>===</code>. Во втором блоке вводи значения как в JS — строку бери в кавычки: <code>"5"</code>.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Операторы»</em></div>
+        <div class="demo-body">
+<h3>1. Арифметика</h3>
+<div class="field-row-3">
+  <div>
+    <label for="numA">Число a</label>
+    <input id="numA" type="number" value="7">
+  </div>
+  <div>
+    <label for="operator">Оператор</label>
+    <select id="operator">
+      <option value="+">+ сложение</option>
+      <option value="-">− вычитание</option>
+      <option value="*">* умножение</option>
+      <option value="/">/ деление</option>
+      <option value="%">% остаток</option>
+      <option value="**">** степень</option>
+    </select>
+  </div>
+  <div>
+    <label for="numB">Число b</label>
+    <input id="numB" type="number" value="2">
+  </div>
+</div>
+<div class="btn-row">
+  <button id="calcBtn" class="btn" type="button">Посчитать</button>
+</div>
+<div class="output" id="arithOut">Здесь появится выражение и его результат.</div>
+
+<h3 style="margin-top: 26px">2. Сравнение == и ===</h3>
+<p class="small muted">Примеры для ввода: <code>5</code> и <code>"5"</code>; <code>0</code> и <code>false</code>; <code>null</code> и <code>undefined</code>; <code>true</code> и <code>1</code>.</p>
+<div class="field-row">
+  <div>
+    <label for="leftVal">Левое значение</label>
+    <input id="leftVal" type="text" value="5" autocomplete="off">
+  </div>
+  <div>
+    <label for="rightVal">Правое значение</label>
+    <input id="rightVal" type="text" value='"5"' autocomplete="off">
+  </div>
+</div>
+<div class="btn-row">
+  <button id="compareBtn" class="btn btn-soft" type="button">Сравнить</button>
+</div>
+<div class="output" id="compareOut">Здесь появится сравнение.</div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-kw">const</span> numA = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#numA&#x27;</span>);
+<span class="tok-kw">const</span> numB = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#numB&#x27;</span>);
+<span class="tok-kw">const</span> operator = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#operator&#x27;</span>);
+<span class="tok-kw">const</span> arithOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#arithOut&#x27;</span>);
+
+<span class="tok-kw">const</span> leftInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#leftVal&#x27;</span>);
+<span class="tok-kw">const</span> rightInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#rightVal&#x27;</span>);
+<span class="tok-kw">const</span> compareOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#compareOut&#x27;</span>);
+
+<span class="tok-com">// Читаем число из поля. Пустое поле — это не 0, а ошибка ввода.</span>
+<span class="tok-kw">function</span> <span class="tok-fn">readNumber</span>(input) {
+  <span class="tok-kw">if</span> (input.value.<span class="tok-fn">trim</span>() === <span class="tok-str">&#x27;&#x27;</span>) <span class="tok-kw">return</span> <span class="tok-const">NaN</span>;
+  <span class="tok-kw">return</span> <span class="tok-fn">Number</span>(input.value);
+}
+
+<span class="tok-com">// Считаем выражение. Это обычные операторы JS, а не eval.</span>
+<span class="tok-kw">function</span> <span class="tok-fn">applyOperator</span>(a, b, op) {
+  <span class="tok-kw">if</span> (op === <span class="tok-str">&#x27;+&#x27;</span>) <span class="tok-kw">return</span> a + b;
+  <span class="tok-kw">if</span> (op === <span class="tok-str">&#x27;-&#x27;</span>) <span class="tok-kw">return</span> a - b;
+  <span class="tok-kw">if</span> (op === <span class="tok-str">&#x27;*&#x27;</span>) <span class="tok-kw">return</span> a * b;
+  <span class="tok-kw">if</span> (op === <span class="tok-str">&#x27;/&#x27;</span>) <span class="tok-kw">return</span> a / b;
+  <span class="tok-kw">if</span> (op === <span class="tok-str">&#x27;%&#x27;</span>) <span class="tok-kw">return</span> a % b;
+  <span class="tok-kw">if</span> (op === <span class="tok-str">&#x27;**&#x27;</span>) <span class="tok-kw">return</span> a ** b;
+  <span class="tok-kw">return</span> <span class="tok-const">NaN</span>;
+}
+
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#calcBtn&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">const</span> a = <span class="tok-fn">readNumber</span>(numA);
+  <span class="tok-kw">const</span> b = <span class="tok-fn">readNumber</span>(numB);
+  <span class="tok-kw">const</span> op = operator.value;
+
+  <span class="tok-kw">if</span> (Number.<span class="tok-fn">isNaN</span>(a) || Number.<span class="tok-fn">isNaN</span>(b)) {
+    arithOut.textContent = <span class="tok-str">&#x27;Ошибка: оба поля должны содержать числа.&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-kw">const</span> result = <span class="tok-fn">applyOperator</span>(a, b, op);
+
+  <span class="tok-kw">let</span> text = a + <span class="tok-str">&#x27; &#x27;</span> + op + <span class="tok-str">&#x27; &#x27;</span> + b + <span class="tok-str">&#x27; = &#x27;</span> + result;
+  text += <span class="tok-str">&#x27;\ntypeof result → &#x27;</span> + <span class="tok-kw">typeof</span> result;
+
+  <span class="tok-com">// В JS деление на ноль не ошибка, а специальное значение Infinity</span>
+  <span class="tok-kw">if</span> ((op === <span class="tok-str">&#x27;/&#x27;</span> || op === <span class="tok-str">&#x27;%&#x27;</span>) &amp;&amp; b === <span class="tok-num">0</span>) {
+    text += <span class="tok-str">&#x27;\n\nЗаметь: деление на ноль в JavaScript не бросает ошибку, а даёт Infinity (или NaN для 0 / 0).&#x27;</span>;
+  }
+
+  arithOut.textContent = text;
+});
+
+<span class="tok-com">// Превращаем текст из поля в значение, как будто это литерал в JS:</span>
+<span class="tok-com">// 5 → число, &quot;5&quot; → строка, true → boolean, null → null.</span>
+<span class="tok-kw">function</span> <span class="tok-fn">parseValue</span>(text) {
+  <span class="tok-kw">const</span> trimmed = text.<span class="tok-fn">trim</span>();
+  <span class="tok-kw">if</span> (trimmed === <span class="tok-str">&#x27;&#x27;</span>) <span class="tok-kw">return</span> <span class="tok-str">&#x27;&#x27;</span>;
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">return</span> JSON.<span class="tok-fn">parse</span>(trimmed);
+  } <span class="tok-kw">catch</span> (error) {
+    <span class="tok-kw">return</span> trimmed; <span class="tok-com">// не похоже на JSON — считаем обычной строкой</span>
+  }
+}
+
+<span class="tok-com">// Красиво печатаем значение для строки сравнения</span>
+<span class="tok-kw">function</span> <span class="tok-fn">formatValue</span>(value) {
+  <span class="tok-kw">if</span> (<span class="tok-kw">typeof</span> value === <span class="tok-str">&#x27;string&#x27;</span>) <span class="tok-kw">return</span> JSON.<span class="tok-fn">stringify</span>(value);
+  <span class="tok-kw">return</span> <span class="tok-fn">String</span>(value);
+}
+
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#compareBtn&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">const</span> left = <span class="tok-fn">parseValue</span>(leftInput.value);
+  <span class="tok-kw">const</span> right = <span class="tok-fn">parseValue</span>(rightInput.value);
+
+  <span class="tok-com">// Специально используем и ==, и ===, чтобы увидеть разницу</span>
+  <span class="tok-kw">const</span> loose = left == right;
+  <span class="tok-kw">const</span> strict = left === right;
+
+  <span class="tok-kw">const</span> a = <span class="tok-fn">formatValue</span>(left);
+  <span class="tok-kw">const</span> b = <span class="tok-fn">formatValue</span>(right);
+
+  <span class="tok-kw">let</span> text = <span class="tok-str">&#x27;&#x27;</span>;
+  text += a + <span class="tok-str">&#x27; ==  &#x27;</span> + b + <span class="tok-str">&#x27;  →  &#x27;</span> + loose + <span class="tok-str">&#x27;\n&#x27;</span>;
+  text += a + <span class="tok-str">&#x27; === &#x27;</span> + b + <span class="tok-str">&#x27;  →  &#x27;</span> + strict + <span class="tok-str">&#x27;\n\n&#x27;</span>;
+  text += <span class="tok-str">&#x27;Типы слева и справа: &#x27;</span> + <span class="tok-kw">typeof</span> left + <span class="tok-str">&#x27; и &#x27;</span> + <span class="tok-kw">typeof</span> right;
+
+  <span class="tok-kw">if</span> (loose !== strict) {
+    text += <span class="tok-str">&#x27;\n== привёл типы и сравнил значения, а === увидел разные типы и сразу вернул false.&#x27;</span>;
+  } <span class="tok-kw">else</span> {
+    text += <span class="tok-str">&#x27;\nВ этом случае оба оператора дали одинаковый ответ.&#x27;</span>;
+  }
+
+  compareOut.textContent = text;
+});</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>readNumber() отличает пустое поле от нуля</h4><p>Функция <code>Number('')</code> вернула бы <code>0</code>, и пустое поле выглядело бы как ноль. Поэтому <code>readNumber</code> сначала проверяет <code>value.trim() === ''</code> и только потом вызывает <code>Number</code>. Если поле не заполнено, возвращается <code>NaN</code>, и обработчик показывает ошибку.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>applyOperator() — это обычные операторы</h4><p>В демо нет <code>eval</code>: мы просто сравниваем выбранный оператор строками и выполняем соответствующую арифметику. <code>a + b</code> здесь складывает числа, потому что <code>readNumber</code> уже превратил в числа оба поля. <code>**</code> возводит в степень, <code>%</code> возвращает остаток.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Оператор выбирается через select</h4><p>У каждого пункта списка есть <code>value</code> — символ оператора. <code>operator.value</code> возвращает его строкой. Дальше <code>applyOperator(a, b, op)</code> выбирает нужную формулу.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>parseValue() читает значения как JS-литералы</h4><p>Пользователь вводит <code>5</code> или <code>"5"</code>. <code>JSON.parse('5')</code> даёт число, <code>JSON.parse('"5"')</code> — строку, <code>JSON.parse('true')</code> — boolean, <code>JSON.parse('null')</code> — <code>null</code>. Если текст не является корректным JSON (например, <code>undefined</code>), <code>catch</code> возвращает его как обычную строку. Так мы получаем значения разных типов для честного сравнения.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>== и === рядом</h4><p>Оба оператора вызываются с одними и теми же значениями. Для <code>5</code> и <code>"5"</code> нестрогое <code>==</code> превращает строку в число и возвращает <code>true</code>, а строгое <code>===</code> видит разные типы и возвращает <code>false</code>. Для <code>0</code> и <code>false</code>, <code>null</code> и <code>undefined</code> результат такой же — нестрогое сравнение «угадывает», строгое — нет.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li><code>+ - * / % **</code> — арифметика; <code>+</code> со строкой склеивает, а не складывает.</li>
+        <li><code>===</code> сравнивает значение и тип, <code>==</code> сначала приводит типы. Используй <code>===</code> и <code>!==</code>.</li>
+        <li><code>NaN</code> не равен ничему, даже себе; проверяй через <code>Number.isNaN()</code>.</li>
+        <li><code>&amp;&amp;</code> и <code>||</code> возвращают одно из исходных значений и умеют давать значение по умолчанию; <code>??</code> реагирует только на <code>null</code>/<code>undefined</code>.</li>
+        <li>Сомневаешься в порядке действий — ставь скобки.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../02-tipy-dannyh/index.html"><small>← Предыдущая</small><b>02. Типы данных</b></a>
+<a class="next" href="../04-usloviya/index.html"><small>Следующая →</small><b>04. Условия</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

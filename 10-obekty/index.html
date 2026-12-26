@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>10. Объекты — JS-about</title>
+  <meta name="description" content="Пары «ключ: значение», доступ через точку и скобки, перебор и ссылки.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Основы</span><span>/</span><span>Объекты</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 10 · Основы</p>
+      <h1>Объекты</h1>
+      <p class="lead">Пары «ключ: значение», доступ через точку и скобки, перебор и ссылки.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Как создать объект, читать и менять свойства, перебирать их и почему объекты сравниваются по ссылке.</p>
+      <div class="cards">
+<article class="card"><h3>Объект — это набор пар «ключ: значение»</h3><p>Массив хранит элементы по номерам, а объект — по именам. Имена называют <strong>ключами</strong> (или свойствами), а то, что внутри, — <strong>значениями</strong>. Значением может быть что угодно: строка, число, массив, другой объект, функция.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> user = {
+  name: <span class="tok-str">&#x27;Аня&#x27;</span>,
+  age: <span class="tok-num">25</span>,
+  isStudent: <span class="tok-const">false</span>,
+  skills: [<span class="tok-str">&#x27;HTML&#x27;</span>, <span class="tok-str">&#x27;CSS&#x27;</span>, <span class="tok-str">&#x27;JavaScript&#x27;</span>],
+  address: { city: <span class="tok-str">&#x27;Москва&#x27;</span>, zip: <span class="tok-str">&#x27;101000&#x27;</span> },
+};
+
+user.name;          <span class="tok-com">// &#x27;Аня&#x27;           — точечная запись</span>
+user[<span class="tok-str">&#x27;age&#x27;</span>];        <span class="tok-com">// 25              — скобочная запись</span>
+user.address.city;  <span class="tok-com">// &#x27;Москва&#x27;        — вложенный объект</span>
+user.skills[<span class="tok-num">1</span>];     <span class="tok-com">// &#x27;CSS&#x27;</span></code></pre>
+<p>Ключи — это строки (или символы). Если ключ состоит из одного слова, к нему обращаются через точку. Скобки нужны, когда ключ хранится в переменной, содержит пробел или дефис:</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> field = <span class="tok-str">&#x27;name&#x27;</span>;
+user[field];           <span class="tok-com">// &#x27;Аня&#x27;</span>
+<span class="tok-kw">const</span> stats = { <span class="tok-str">&#x27;max-level&#x27;</span>: <span class="tok-num">5</span> };
+stats[<span class="tok-str">&#x27;max-level&#x27;</span>];    <span class="tok-com">// 5</span></code></pre></article>
+<article class="card"><h3>Добавление, изменение, удаление и проверка</h3><pre class="snippet"><code><span class="tok-kw">const</span> user = { name: <span class="tok-str">&#x27;Аня&#x27;</span>, age: <span class="tok-num">25</span> };
+
+user.age = <span class="tok-num">26</span>;              <span class="tok-com">// изменить существующее свойство</span>
+user.city = <span class="tok-str">&#x27;Москва&#x27;</span>;       <span class="tok-com">// добавить новое</span>
+<span class="tok-kw">delete</span> user.age;            <span class="tok-com">// удалить свойство</span>
+
+<span class="tok-str">&#x27;name&#x27;</span> <span class="tok-kw">in</span> user;             <span class="tok-com">// true — есть ли свойство</span>
+<span class="tok-str">&#x27;age&#x27;</span> <span class="tok-kw">in</span> user;              <span class="tok-com">// false</span>
+user.name !== <span class="tok-const">undefined</span>;    <span class="tok-com">// тоже способ проверки</span></code></pre>
+<p class="tip"><strong>const не мешает менять свойства.</strong> <code>const user</code> запрещает написать <code>user = {}</code>, но <code>user.city = 'Москва'</code> и <code>delete user.age</code> работают: мы меняем содержимое объекта, а не саму переменную.</p></article>
+<article class="card"><h3>Методы объекта и this</h3><p>Если значение свойства — функция, такое свойство называют <strong>методом</strong>. Внутри метода <code>this</code> указывает на объект, у которого метод вызван.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> user = {
+  name: <span class="tok-str">&#x27;Аня&#x27;</span>,
+  age: <span class="tok-num">25</span>,
+  <span class="tok-fn">greet</span>() {
+    <span class="tok-kw">return</span> <span class="tok-str">&#x27;Привет, я &#x27;</span> + <span class="tok-kw">this</span>.name;
+  },
+  <span class="tok-com">// стрелка здесь не подойдёт: у неё нет своего this</span>
+  <span class="tok-com">// wrong: () =&gt; &#x27;Привет, я &#x27; + this.name,</span>
+
+  <span class="tok-fn">birthday</span>() {
+    <span class="tok-kw">this</span>.age += <span class="tok-num">1</span>;        <span class="tok-com">// меняем свойство того же объекта</span>
+    <span class="tok-kw">return</span> <span class="tok-kw">this</span>.age;
+  },
+};
+
+user.<span class="tok-fn">greet</span>();    <span class="tok-com">// &#x27;Привет, я Аня&#x27;</span>
+user.<span class="tok-fn">birthday</span>(); <span class="tok-com">// 26</span>
+user.age;        <span class="tok-com">// 26</span>
+
+user.job = { title: <span class="tok-str">&#x27;Frontend&#x27;</span>, years: <span class="tok-num">2</span> };
+user.job?.title; <span class="tok-com">// &#x27;Frontend&#x27; — ?. безопасно читает вложенное свойство</span></code></pre>
+<p class="warn"><strong>Опциональная цепочка <code>?.</code></strong> возвращает <code>undefined</code> вместо ошибки, если слева <code>null</code> или <code>undefined</code>. Без неё <code>user.job.title</code> при отсутствии <code>job</code> бросил бы <code>TypeError</code>.</p></article>
+<article class="card"><h3>Перебор свойств: keys, values, entries</h3><p>У объекта есть встроенный «конструктор» <code>Object</code> с полезными методами для перебора:</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> user = { name: <span class="tok-str">&#x27;Аня&#x27;</span>, age: <span class="tok-num">25</span>, city: <span class="tok-str">&#x27;Москва&#x27;</span> };
+
+Object.<span class="tok-fn">keys</span>(user);    <span class="tok-com">// [&#x27;name&#x27;, &#x27;age&#x27;, &#x27;city&#x27;] — ключи</span>
+Object.<span class="tok-fn">values</span>(user);  <span class="tok-com">// [&#x27;Аня&#x27;, 25, &#x27;Москва&#x27;] — значения</span>
+Object.<span class="tok-fn">entries</span>(user); <span class="tok-com">// [[&#x27;name&#x27;, &#x27;Аня&#x27;], [&#x27;age&#x27;, 25], [&#x27;city&#x27;, &#x27;Москва&#x27;]]</span>
+
+<span class="tok-kw">for</span> (<span class="tok-kw">const</span> [key, value] <span class="tok-kw">of</span> Object.<span class="tok-fn">entries</span>(user)) {
+  console.<span class="tok-fn">log</span>(key + <span class="tok-str">&#x27;: &#x27;</span> + value);
+}
+
+<span class="tok-com">// старый способ — цикл for...in (перебирает ключи)</span>
+<span class="tok-kw">for</span> (<span class="tok-kw">const</span> key <span class="tok-kw">in</span> user) {
+  <span class="tok-kw">if</span> (Object.<span class="tok-fn">hasOwn</span>(user, key)) {  <span class="tok-com">// только собственные свойства</span>
+    console.<span class="tok-fn">log</span>(key, user[key]);
+  }
+}</code></pre>
+<p><code>Object.entries</code> + <code>for...of</code> удобнее: сразу даёт и ключ, и значение, и не залезает в прототип. Порядок ключей — порядок добавления (для строковых ключей).</p></article>
+<article class="card"><h3>Объекты хранятся и сравниваются по ссылке</h3><p>Переменная с объектом хранит не сам объект, а <strong>ссылку</strong> на него в памяти. Поэтому две переменные могут указывать на один и тот же объект:</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> a = { x: <span class="tok-num">1</span> };
+<span class="tok-kw">const</span> b = a;          <span class="tok-com">// b — та же ссылка, а не копия</span>
+b.x = <span class="tok-num">2</span>;
+console.<span class="tok-fn">log</span>(a.x);     <span class="tok-com">// 2 — изменился и a!</span>
+
+<span class="tok-kw">const</span> c = { ...a };   <span class="tok-com">// поверхностная копия (новый объект)</span>
+c.x = <span class="tok-num">99</span>;
+console.<span class="tok-fn">log</span>(a.x);     <span class="tok-com">// 2 — a не изменился</span>
+
+console.<span class="tok-fn">log</span>({ x: <span class="tok-num">2</span> } === { x: <span class="tok-num">2</span> }); <span class="tok-com">// false — это разные объекты в памяти</span>
+console.<span class="tok-fn">log</span>(a === b);               <span class="tok-com">// true  — ссылка одна и та же</span></code></pre>
+<p class="warn"><strong>Поверхностная копия.</strong> <code>{ ...a }</code> копирует только верхний уровень. Вложенные объекты и массивы остаются общими. Для глубокой копии используют <code>structuredClone(a)</code>.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Объект <code>user</code> выводится на страницу через <code>Object.entries</code>. Добавляй свойства скобочной записью, удаляй их через <code>delete</code> и смотри, как меняются <code>Object.keys</code>, проверка <code>in</code> и JSON.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Объекты»</em></div>
+        <div class="demo-body">
+<ul class="list-clean props-list" id="propsList"></ul>
+
+<div class="field-row">
+  <div>
+    <label for="keyInput">Новый ключ</label>
+    <input id="keyInput" type="text" placeholder="email" autocomplete="off" maxlength="24">
+  </div>
+  <div>
+    <label for="valueInput">Значение</label>
+    <input id="valueInput" type="text" placeholder="anya@example.com" autocomplete="off" maxlength="40">
+  </div>
+</div>
+
+<div class="btn-row">
+  <button id="setBtn" class="btn" type="button">user[key] = value</button>
+</div>
+
+<p class="result" id="objMsg">Добавь свойство или удали существующее — увидишь, как меняется объект.</p>
+<pre class="output" id="objOut"></pre>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// Объект-профиль. const запрещает заменить сам объект,</span>
+<span class="tok-com">// но свойства внутри него менять и удалять можно.</span>
+<span class="tok-kw">const</span> user = {
+  name: <span class="tok-str">&#x27;Аня&#x27;</span>,
+  age: <span class="tok-num">25</span>,
+  city: <span class="tok-str">&#x27;Москва&#x27;</span>,
+  role: <span class="tok-str">&#x27;frontend&#x27;</span>,
+};
+
+<span class="tok-kw">const</span> propsList = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#propsList&#x27;</span>);
+<span class="tok-kw">const</span> objOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#objOut&#x27;</span>);
+<span class="tok-kw">const</span> objMsg = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#objMsg&#x27;</span>);
+<span class="tok-kw">const</span> keyInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#keyInput&#x27;</span>);
+<span class="tok-kw">const</span> valueInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#valueInput&#x27;</span>);
+
+<span class="tok-kw">function</span> <span class="tok-fn">escapeHtml</span>(text) {
+  <span class="tok-kw">const</span> map = { <span class="tok-str">&#x27;&amp;&#x27;</span>: <span class="tok-str">&#x27;&amp;amp;&#x27;</span>, <span class="tok-str">&#x27;&lt;&#x27;</span>: <span class="tok-str">&#x27;&amp;lt;&#x27;</span>, <span class="tok-str">&#x27;&gt;&#x27;</span>: <span class="tok-str">&#x27;&amp;gt;&#x27;</span>, <span class="tok-str">&#x27;&quot;&#x27;</span>: <span class="tok-str">&#x27;&amp;quot;&#x27;</span>, <span class="tok-str">&quot;&#x27;&quot;</span>: <span class="tok-str">&#x27;&amp;#39;&#x27;</span> };
+  <span class="tok-kw">return</span> <span class="tok-fn">String</span>(text).<span class="tok-fn">replace</span>(/[&amp;&lt;&gt;&quot;&#x27;]/g, (char) =&gt; map[char]);
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">formatValue</span>(value) {
+  <span class="tok-kw">if</span> (Array.<span class="tok-fn">isArray</span>(value)) <span class="tok-kw">return</span> value.<span class="tok-fn">join</span>(<span class="tok-str">&#x27;, &#x27;</span>);
+  <span class="tok-kw">if</span> (value !== <span class="tok-const">null</span> &amp;&amp; <span class="tok-kw">typeof</span> value === <span class="tok-str">&#x27;object&#x27;</span>) <span class="tok-kw">return</span> JSON.<span class="tok-fn">stringify</span>(value);
+  <span class="tok-kw">return</span> <span class="tok-fn">String</span>(value);
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">render</span>() {
+  <span class="tok-com">// Object.entries превращает объект в массив пар [ключ, значение]</span>
+  propsList.innerHTML = Object.<span class="tok-fn">entries</span>(user)
+    .<span class="tok-fn">map</span>(([key, value]) =&gt; (
+      <span class="tok-str">&#x27;&lt;li&gt;&#x27;</span> +
+        <span class="tok-str">&#x27;&lt;span class=&quot;prop-pair&quot;&gt;&#x27;</span> +
+          <span class="tok-str">&#x27;&lt;span class=&quot;prop-key&quot;&gt;&#x27;</span> + <span class="tok-fn">escapeHtml</span>(key) + <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span> +
+          <span class="tok-str">&#x27;&lt;span class=&quot;prop-eq&quot;&gt;:&lt;/span&gt;&#x27;</span> +
+          <span class="tok-str">&#x27;&lt;span class=&quot;prop-val&quot;&gt;&#x27;</span> + <span class="tok-fn">escapeHtml</span>(<span class="tok-fn">formatValue</span>(value)) + <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span> +
+        <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span> +
+        <span class="tok-str">&#x27;&lt;button class=&quot;btn btn-ghost btn-sm&quot; type=&quot;button&quot; data-key=&quot;&#x27;</span> + <span class="tok-fn">escapeHtml</span>(key) + <span class="tok-str">&#x27;&quot;&gt;delete&lt;/button&gt;&#x27;</span> +
+      <span class="tok-str">&#x27;&lt;/li&gt;&#x27;</span>
+    ))
+    .<span class="tok-fn">join</span>(<span class="tok-str">&#x27;&#x27;</span>);
+
+  objOut.textContent =
+    <span class="tok-str">&#x27;user.name → &#x27;</span> + user.name + <span class="tok-str">&#x27;\n&#x27;</span> +
+    <span class="tok-str">&#x27;user[&quot;city&quot;] → &#x27;</span> + user[<span class="tok-str">&#x27;city&#x27;</span>] + <span class="tok-str">&#x27;\n&#x27;</span> +
+    <span class="tok-str">&#x27;&quot;age&quot; in user → &#x27;</span> + (<span class="tok-str">&#x27;age&#x27;</span> <span class="tok-kw">in</span> user) + <span class="tok-str">&#x27;\n&#x27;</span> +
+    <span class="tok-str">&#x27;&quot;salary&quot; in user → &#x27;</span> + (<span class="tok-str">&#x27;salary&#x27;</span> <span class="tok-kw">in</span> user) + <span class="tok-str">&#x27;\n\n&#x27;</span> +
+    <span class="tok-str">&#x27;Object.keys(user) → &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(Object.<span class="tok-fn">keys</span>(user)) + <span class="tok-str">&#x27;\n&#x27;</span> +
+    <span class="tok-str">&#x27;Object.values(user) → &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(Object.<span class="tok-fn">values</span>(user)) + <span class="tok-str">&#x27;\n\n&#x27;</span> +
+    <span class="tok-str">&#x27;JSON.stringify(user, null, 2):\n&#x27;</span> +
+    JSON.<span class="tok-fn">stringify</span>(user, <span class="tok-const">null</span>, <span class="tok-num">2</span>);
+}
+
+<span class="tok-com">// Добавить или изменить свойство</span>
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#setBtn&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">const</span> key = keyInput.value.<span class="tok-fn">trim</span>();
+  <span class="tok-kw">const</span> value = valueInput.value.<span class="tok-fn">trim</span>();
+
+  <span class="tok-kw">if</span> (key === <span class="tok-str">&#x27;&#x27;</span>) {
+    objMsg.textContent = <span class="tok-str">&#x27;Ошибка: ключ не может быть пустым.&#x27;</span>;
+    objMsg.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+    keyInput.<span class="tok-fn">focus</span>();
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-kw">const</span> existed = key <span class="tok-kw">in</span> user;
+  user[key] = value; <span class="tok-com">// скобочная запись: имя свойства берётся из переменной key</span>
+
+  <span class="tok-fn">render</span>();
+  objMsg.textContent = existed
+    ? <span class="tok-str">&#x27;Свойство обновлено: user[&quot;&#x27;</span> + key + <span class="tok-str">&#x27;&quot;] = &quot;&#x27;</span> + value + <span class="tok-str">&#x27;&quot;.&#x27;</span>
+    : <span class="tok-str">&#x27;Добавлено новое свойство: user[&quot;&#x27;</span> + key + <span class="tok-str">&#x27;&quot;] = &quot;&#x27;</span> + value + <span class="tok-str">&#x27;&quot;.&#x27;</span>;
+  objMsg.className = <span class="tok-str">&#x27;result good&#x27;</span>;
+
+  keyInput.value = <span class="tok-str">&#x27;&#x27;</span>;
+  valueInput.value = <span class="tok-str">&#x27;&#x27;</span>;
+});
+
+<span class="tok-com">// Удалить свойство по клику на кнопку delete</span>
+propsList.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">const</span> button = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;button[data-key]&#x27;</span>);
+  <span class="tok-kw">if</span> (!button) <span class="tok-kw">return</span>;
+
+  <span class="tok-kw">const</span> key = button.dataset.key;
+  <span class="tok-kw">delete</span> user[key];
+
+  <span class="tok-fn">render</span>();
+  objMsg.textContent = <span class="tok-str">&#x27;delete user[&quot;&#x27;</span> + key + <span class="tok-str">&#x27;&quot;] — свойства больше нет. Проверка &quot;in&quot;: &#x27;</span> + (key <span class="tok-kw">in</span> user) + <span class="tok-str">&#x27;.&#x27;</span>;
+  objMsg.className = <span class="tok-str">&#x27;result&#x27;</span>;
+});
+
+<span class="tok-com">// Enter в поле значения = нажать кнопку</span>
+valueInput.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;keydown&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">if</span> (event.key === <span class="tok-str">&#x27;Enter&#x27;</span>) document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#setBtn&#x27;</span>).<span class="tok-fn">click</span>();
+});
+
+<span class="tok-fn">render</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>user — обычный объект в памяти</h4><p>В начале скрипта создан объект <code>user</code> с четырьмя свойствами. Все кнопки работают с ним: <code>render()</code> читает его текущее состояние и заново строит список и текстовый вывод. Никаких скрытых копий — на странице всегда отражён актуальный объект.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>Object.entries(user) в списке свойств</h4><p><code>Object.entries(user)</code> возвращает массив вида <code>[['name', 'Аня'], ['age', 25], ...]</code>. Через деструктуризацию <code>([key, value]) =&gt; ...</code> колбэк <code>map</code> получает ключ и значение и возвращает HTML-строку. В кнопку удаления записывается <code>data-key</code> с именем свойства.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Скобочная запись для нового свойства</h4><p>Пользователь вводит ключ и значение. Строка <code>user[key] = value</code> добавляет новое свойство или перезаписывает существующее — имя свойства здесь не написано в коде, а приходит из переменной <code>key</code>. Для этого и нужны квадратные скобки: <code>user.key</code> искал бы свойство с буквальным именем «key».</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>delete и проверка in</h4><p>Клик по кнопке <code>delete</code> читает <code>button.dataset.key</code> (значение атрибута <code>data-key</code>) и вызывает <code>delete user[key]</code>. После перерисовки можно убедиться: <code>'age' in user</code> становится <code>false</code>, а в <code>Object.keys(user)</code> этого ключа уже нет.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Что показывает панель вывода</h4><p>В <code>#objOut</code> выводятся оба способа доступа (<code>user.name</code> и <code>user['city']</code>), результат оператора <code>in</code>, массивы ключей и значений от <code>Object.keys</code> и <code>Object.values</code>, а также полный JSON объекта. Если удалить <code>city</code>, строка <code>user["city"]</code> честно покажет <code>undefined</code>.</p></div></div>
+<div class="how-item"><span class="n">6</span><div><h4>Экранирование и форматирование значений</h4><p><code>escapeHtml</code> заменяет опасные символы на HTML-сущности, чтобы введённое пользователем значение не сломало разметку, а <code>formatValue</code> умеет показать массивы и вложенные объекты. В реальном проекте имя ключа тоже стоит валидировать, но для учебного примера достаточно проверки на пустую строку.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Объект — это набор пар «ключ: значение»; ключи — строки или символы, значения — любые данные.</li>
+        <li>К свойству обращаются через точку (<code>user.name</code>) или скобки (<code>user['name']</code>, <code>user[key]</code> для динамического имени).</li>
+        <li><code>const</code> защищает только переменную: свойства объекта можно менять и удалять (<code>delete</code>).</li>
+        <li><code>Object.keys</code>, <code>Object.values</code>, <code>Object.entries</code> — основные способы перебрать объект; <code>in</code> проверяет наличие свойства.</li>
+        <li>Объекты хранятся и сравниваются по ссылке; <code>{ ...obj }</code> делает поверхностную копию, <code>structuredClone(obj)</code> — глубокую.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../09-metody-massivov/index.html"><small>← Предыдущая</small><b>09. Методы массивов</b></a>
+<a class="next" href="../11-stroki/index.html"><small>Следующая →</small><b>11. Строки и шаблонные литералы</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

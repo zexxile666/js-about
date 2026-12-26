@@ -1,0 +1,13 @@
+/* Стили именно для темы «Операторы». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #b45309; }
+
+.output {
+  margin-top: 12px;
+}
+.demo-body h3 {
+  margin-bottom: 14px;
+}
+#arithOut,
+#compareOut {
+  min-height: 82px;
+}

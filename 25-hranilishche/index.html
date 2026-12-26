@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>25. Хранение данных в браузере — JS-about</title>
+  <meta name="description" content="localStorage, sessionStorage и cookie: что где живёт, как хранить объекты и когда хранилище не подходит.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Браузер и сеть</span><span>/</span><span>Хранение данных в браузере</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 25 · Браузер и сеть</p>
+      <h1>Хранение данных в браузере</h1>
+      <p class="lead">localStorage, sessionStorage и cookie: что где живёт, как хранить объекты и когда хранилище не подходит.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Сравнение localStorage, sessionStorage и cookie; работа с JSON, событие storage, ограничения и безопасность.</p>
+      <div class="cards">
+<article class="card"><h3>Три хранилища — три разных задачи</h3><div class="table-wrap"><table>
+<thead><tr><th></th><th><code>localStorage</code></th><th><code>sessionStorage</code></th><th><code>cookie</code></th></tr></thead>
+<tbody>
+<tr><td>Срок жизни</td><td>Пока пользователь не удалит данные</td><td>Пока открыта вкладка (переживает перезагрузку)</td><td>До <code>expires</code>/<code>max-age</code>; без срока — до закрытия браузера</td></tr>
+<tr><td>Объём</td><td>Около 5 МБ на сайт</td><td>Около 5 МБ на вкладку</td><td>Около 4 КБ на cookie</td></tr>
+<tr><td>Доступ из JS</td><td>Да, <code>localStorage</code></td><td>Да, <code>sessionStorage</code></td><td>Да, <code>document.cookie</code> (кроме <code>HttpOnly</code>)</td></tr>
+<tr><td>Уходит на сервер</td><td>Нет</td><td>Нет</td><td>Да, с каждым запросом на этот домен</td></tr>
+<tr><td>Область</td><td>Origin: схема + домен + порт, общая для вкладок</td><td>Origin + конкретная вкладка</td><td>Домен и <code>path</code>, заданные при установке</td></tr>
+</tbody>
+</table></div>
+<p><strong>Origin</strong> — это <code>схема://домен:порт</code>, например <code>https://example.com</code>. Данные <code>localStorage</code> с <code>http://localhost:3000</code> не видны на <code>http://localhost:5500</code> — это разные origin. На <code>file://</code> браузеры ведут себя по-разному: обычно каждая страница или папка получает свою область, полагаться на это в реальных проектах не стоит.</p>
+<p>Для больших структурированных данных (сотни мегабайт, файлы, поиск по индексам) есть <strong>IndexedDB</strong> — асинхронная база в браузере. <code>localStorage</code> и <code>sessionStorage</code> вместе называют <strong>Web Storage</strong>.</p></article>
+<article class="card"><h3>localStorage: строки, JSON и ключи</h3><p>Интерфейс простой: <code>setItem</code>, <code>getItem</code>, <code>removeItem</code>, <code>clear</code>. Хранить можно <strong>только строки</strong> — числа, объекты и массивы сначала превращают в строку.</p>
+<pre class="snippet"><code><span class="tok-com">// Запись и чтение строк</span>
+localStorage.<span class="tok-fn">setItem</span>(<span class="tok-str">&#x27;theme&#x27;</span>, <span class="tok-str">&#x27;dark&#x27;</span>);
+localStorage.<span class="tok-fn">getItem</span>(<span class="tok-str">&#x27;theme&#x27;</span>);      <span class="tok-com">// &#x27;dark&#x27;</span>
+localStorage.<span class="tok-fn">getItem</span>(<span class="tok-str">&#x27;missing&#x27;</span>);    <span class="tok-com">// null — ключа нет</span>
+
+<span class="tok-com">// Объекты и массивы — через JSON</span>
+<span class="tok-kw">const</span> settings = { theme: <span class="tok-str">&#x27;dark&#x27;</span>, lang: <span class="tok-str">&#x27;ru&#x27;</span>, fontSize: <span class="tok-num">16</span> };
+localStorage.<span class="tok-fn">setItem</span>(<span class="tok-str">&#x27;settings&#x27;</span>, JSON.<span class="tok-fn">stringify</span>(settings)); <span class="tok-com">// в хранилище строка</span>
+
+<span class="tok-kw">const</span> raw = localStorage.<span class="tok-fn">getItem</span>(<span class="tok-str">&#x27;settings&#x27;</span>);
+<span class="tok-kw">const</span> restored = raw ? JSON.<span class="tok-fn">parse</span>(raw) : <span class="tok-const">null</span>; <span class="tok-com">// снова объект</span>
+<span class="tok-com">// { theme: &#x27;dark&#x27;, lang: &#x27;ru&#x27;, fontSize: 16 }</span>
+
+<span class="tok-com">// Удаление</span>
+localStorage.<span class="tok-fn">removeItem</span>(<span class="tok-str">&#x27;theme&#x27;</span>);
+localStorage.<span class="tok-fn">clear</span>();               <span class="tok-com">// удаляет ВСЁ у этого origin — осторожно</span></code></pre>
+<p>Писать лучше под своим префиксом, чтобы не конфликтовать с другими скриптами на странице: <code>shop:cart</code>, <code>jsabout:note</code>. При чтении всегда предусматривай, что ключа нет (<code>null</code>) или в нём лежит невалидный JSON (например, пользователь почистил данные вручную).</p>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">loadJSON</span>(key, fallback) {
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">const</span> raw = localStorage.<span class="tok-fn">getItem</span>(key);
+    <span class="tok-kw">return</span> raw === <span class="tok-const">null</span> ? fallback : JSON.<span class="tok-fn">parse</span>(raw);
+  } <span class="tok-kw">catch</span> (error) {
+    console.<span class="tok-fn">warn</span>(<span class="tok-str">&#x27;Не удалось прочитать &#x27;</span> + key, error);
+    <span class="tok-kw">return</span> fallback;
+  }
+}</code></pre>
+<p class="tip"><strong>Событие <code>storage</code>.</strong> Когда одна вкладка меняет <code>localStorage</code>, другие вкладки того же origin получают событие <code>window.addEventListener('storage', (event) =&gt; { ... })</code> с полями <code>key</code>, <code>oldValue</code>, <code>newValue</code>. В самой вкладке, которая записала значение, событие не срабатывает — так можно синхронизировать, например, корзину между открытыми вкладками.</p></article>
+<article class="card"><h3>sessionStorage и cookie</h3><p><strong>sessionStorage</strong> устроен так же, как <code>localStorage</code>, но данные привязаны к вкладке и живут до её закрытия. Перезагрузка страницы их сохраняет, а новая вкладка с тем же адресом начинает с чистого листа.</p>
+<pre class="snippet"><code>sessionStorage.<span class="tok-fn">setItem</span>(<span class="tok-str">&#x27;step&#x27;</span>, <span class="tok-str">&#x27;2&#x27;</span>);   <span class="tok-com">// мастер оформления заказа</span>
+sessionStorage.<span class="tok-fn">getItem</span>(<span class="tok-str">&#x27;step&#x27;</span>);        <span class="tok-com">// &#x27;2&#x27;</span>
+<span class="tok-com">// Закрыл вкладку — значение исчезло</span></code></pre>
+<p><strong>Cookie</strong> — старый механизм, который браузер автоматически отправляет серверу с каждым HTTP-запросом. Из JavaScript доступна только строковая «лента» <code>document.cookie</code> в формате <code>имя=значение; имя2=значение2</code>.</p>
+<pre class="snippet"><code><span class="tok-com">// Установка cookie на 7 дней для всего сайта</span>
+document.cookie = <span class="tok-str">&#x27;theme=dark; max-age=&#x27;</span> + <span class="tok-num">60</span> * <span class="tok-num">60</span> * <span class="tok-num">24</span> * <span class="tok-num">7</span> + <span class="tok-str">&#x27;; path=/; SameSite=Lax&#x27;</span>;
+
+<span class="tok-com">// Чтение: document.cookie содержит все НЕ-HttpOnly cookie одной строкой</span>
+document.cookie; <span class="tok-com">// &#x27;theme=dark; lang=ru&#x27;</span>
+
+<span class="tok-com">// Удаление — установить просроченный срок</span>
+document.cookie = <span class="tok-str">&#x27;theme=; max-age=0; path=/&#x27;</span>;</code></pre>
+<p>Особенности cookie:</p>
+<ul>
+<li><code>HttpOnly</code> ставится сервером — такую cookie JavaScript прочитать не может (это защищает сессионные токены от кражи через XSS).</li>
+<li><code>Secure</code> — cookie уходит только по HTTPS; <code>SameSite</code> ограничивает отправку при запросах с чужих сайтов и помогает от CSRF.</li>
+<li>Каждая cookie уходит на сервер с каждым подходящим запросом, поэтому не храни там большие данные и не клади всё подряд.</li>
+<li>Читать и разбирать <code>document.cookie</code> вручную неудобно — для простых клиентских задач бери Web Storage.</li>
+</ul></article>
+<article class="card"><h3>Ограничения, ошибки и безопасность</h3><ul>
+<li><strong>localStorage синхронный.</strong> Чтение и запись блокируют основной поток. Не храни там мегабайты и не делай это в цикле на каждый кадр. Для больших данных — IndexedDB или сервер.</li>
+<li><strong>Квота.</strong> При переполнении или в приватном режиме <code>setItem</code> может бросить <code>QuotaExceededError</code>. Оборачивай запись в <code>try/catch</code>, чтобы приложение не падало.</li>
+<li><strong>Только строки.</strong> <code>localStorage.setItem('count', 5)</code> сохранит строку <code>'5'</code>. При чтении приводи тип: <code>Number(raw)</code>, <code>raw === 'true'</code>.</li>
+<li><strong>XSS читает всё.</strong> Любой скрипт на странице (включая внедрённый через уязвимость) имеет доступ к <code>localStorage</code> и обычным cookie. Не храни там пароли, номера карт и долгоживущие токены авторизации.</li>
+<li><strong>Данные пользователя — недоверенные.</strong> То, что лежит в хранилище, могли изменить. При чтении проверяй тип и значения, а на страницу выводи через <code>textContent</code>.</li>
+</ul>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">saveSettings</span>(settings) {
+  <span class="tok-kw">try</span> {
+    localStorage.<span class="tok-fn">setItem</span>(<span class="tok-str">&#x27;jsabout:settings&#x27;</span>, JSON.<span class="tok-fn">stringify</span>(settings));
+    <span class="tok-kw">return</span> <span class="tok-const">true</span>;
+  } <span class="tok-kw">catch</span> (error) {
+    <span class="tok-com">// QuotaExceededError, SecurityError (если хранилище отключено) и другие</span>
+    console.<span class="tok-fn">warn</span>(<span class="tok-str">&#x27;Не удалось сохранить настройки:&#x27;</span>, error.name, error.message);
+    <span class="tok-kw">return</span> <span class="tok-const">false</span>;
+  }
+}</code></pre>
+<p class="warn"><strong>Правило:</strong> в Web Storage хранят удобство и кэш (тема, черновик, свёрнутые панели, последний выбранный фильтр). Источник правды для важных данных — сервер; клиентское хранилище можно потерять в любой момент, когда пользователь очистит данные браузера.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Слева — заметка и её тема: они сохраняются в <code>localStorage</code> и переживают перезагрузку. Счётчик загрузок хранится в <code>sessionStorage</code> и живёт только в этой вкладке. Справа — предпросмотр заметки и реальное содержимое обоих хранилищ (только ключи <code>jsabout:*</code>). Напиши текст, нажми «Сохранить» и перезагрузи страницу.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Хранение данных в браузере»</em></div>
+        <div class="demo-body">
+<div class="storage-lab">
+  <div class="storage-panel">
+    <div class="field">
+      <label for="noteInput">Текст заметки → <code>localStorage</code></label>
+      <textarea id="noteInput" rows="3" placeholder="Напиши что-нибудь, например: «Купить молоко»" spellcheck="false"></textarea>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="themeSelect">Тема заметки → <code>localStorage</code></label>
+        <select id="themeSelect">
+          <option value="light">light</option>
+          <option value="dark">dark</option>
+          <option value="accent">accent</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Счётчик загрузок → <code>sessionStorage</code></label>
+        <div class="session-box">
+          <b id="sessionCount">0</b>
+          <span>раз в этой вкладке</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button id="saveBtn" class="btn" type="button">Сохранить</button>
+      <button id="reloadBtn" class="btn btn-soft" type="button">Перезагрузить страницу</button>
+      <button id="removeNoteBtn" class="btn btn-ghost btn-sm" type="button">Удалить заметку</button>
+      <button id="clearBtn" class="btn btn-ghost btn-sm" type="button">Очистить всё</button>
+    </div>
+
+    <p class="result" id="storageMsg">Напиши заметку и нажми «Сохранить».</p>
+  </div>
+
+  <div class="storage-view">
+    <p class="small muted" style="margin-top: 0">Предпросмотр заметки:</p>
+    <div class="note-preview theme-light" id="notePreview">
+      <b id="notePreviewText">—</b>
+      <small id="notePreviewMeta">ещё не сохранено</small>
+    </div>
+
+    <p class="small muted" style="margin: 14px 0 6px"><code>localStorage</code> — ключи <code>jsabout:*</code>:</p>
+    <pre class="output" id="localDump"></pre>
+
+    <p class="small muted" style="margin: 14px 0 6px"><code>sessionStorage</code> — ключи <code>jsabout:*</code>:</p>
+    <pre class="output" id="sessionDump"></pre>
+  </div>
+</div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// ================= КЛЮЧИ ПРИЛОЖЕНИЯ =================</span>
+<span class="tok-kw">const</span> KEYS = {
+  note: <span class="tok-str">&#x27;jsabout:note&#x27;</span>,
+  theme: <span class="tok-str">&#x27;jsabout:theme&#x27;</span>,
+  savedAt: <span class="tok-str">&#x27;jsabout:savedAt&#x27;</span>,
+  visits: <span class="tok-str">&#x27;jsabout:visits&#x27;</span>,
+};
+<span class="tok-kw">const</span> LOCAL_KEYS = [KEYS.note, KEYS.theme, KEYS.savedAt];
+<span class="tok-kw">const</span> SESSION_KEYS = [KEYS.visits];
+<span class="tok-kw">const</span> THEMES = [<span class="tok-str">&#x27;light&#x27;</span>, <span class="tok-str">&#x27;dark&#x27;</span>, <span class="tok-str">&#x27;accent&#x27;</span>];
+
+<span class="tok-com">// ================= ССЫЛКИ =================</span>
+<span class="tok-kw">const</span> noteInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#noteInput&#x27;</span>);
+<span class="tok-kw">const</span> themeSelect = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#themeSelect&#x27;</span>);
+<span class="tok-kw">const</span> sessionCount = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#sessionCount&#x27;</span>);
+<span class="tok-kw">const</span> saveBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#saveBtn&#x27;</span>);
+<span class="tok-kw">const</span> reloadBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#reloadBtn&#x27;</span>);
+<span class="tok-kw">const</span> removeNoteBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#removeNoteBtn&#x27;</span>);
+<span class="tok-kw">const</span> clearBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#clearBtn&#x27;</span>);
+<span class="tok-kw">const</span> storageMsg = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#storageMsg&#x27;</span>);
+<span class="tok-kw">const</span> notePreview = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#notePreview&#x27;</span>);
+<span class="tok-kw">const</span> notePreviewText = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#notePreviewText&#x27;</span>);
+<span class="tok-kw">const</span> notePreviewMeta = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#notePreviewMeta&#x27;</span>);
+<span class="tok-kw">const</span> localDump = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#localDump&#x27;</span>);
+<span class="tok-kw">const</span> sessionDump = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#sessionDump&#x27;</span>);
+
+<span class="tok-com">// ================= БЕЗОПАСНЫЕ ОБЁРТКИ =================</span>
+<span class="tok-com">// localStorage может быть недоступен (приватный режим, отключённые cookies)</span>
+<span class="tok-com">// или переполнен. Поэтому чтение и запись ловят ошибки.</span>
+<span class="tok-kw">function</span> <span class="tok-fn">read</span>(storage, key) {
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">return</span> storage.<span class="tok-fn">getItem</span>(key);
+  } <span class="tok-kw">catch</span> (error) {
+    <span class="tok-kw">return</span> <span class="tok-const">null</span>;
+  }
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">write</span>(storage, key, value) {
+  <span class="tok-kw">try</span> {
+    storage.<span class="tok-fn">setItem</span>(key, value);
+    <span class="tok-kw">return</span> <span class="tok-const">null</span>; <span class="tok-com">// ошибки нет</span>
+  } <span class="tok-kw">catch</span> (error) {
+    <span class="tok-kw">return</span> error; <span class="tok-com">// например, QuotaExceededError</span>
+  }
+}
+
+<span class="tok-com">// ================= СЧЁТЧИК ВКЛАДКИ (sessionStorage) =================</span>
+<span class="tok-com">// Каждая загрузка страницы увеличивает счётчик в sessionStorage.</span>
+<span class="tok-com">// Перезагрузка вкладки значение сохраняет, новая вкладка начинает с 0 → 1.</span>
+<span class="tok-kw">let</span> visits = <span class="tok-fn">Number</span>(<span class="tok-fn">read</span>(sessionStorage, KEYS.visits)) || <span class="tok-num">0</span>;
+visits += <span class="tok-num">1</span>;
+<span class="tok-fn">write</span>(sessionStorage, KEYS.visits, <span class="tok-fn">String</span>(visits));
+sessionCount.textContent = visits;
+
+<span class="tok-com">// ================= ПРЕДПРОСМОТР ЗАМЕТКИ =================</span>
+<span class="tok-kw">function</span> <span class="tok-fn">applyPreview</span>(theme, savedAt, isSaved) {
+  <span class="tok-kw">const</span> safeTheme = THEMES.<span class="tok-fn">includes</span>(theme) ? theme : <span class="tok-str">&#x27;light&#x27;</span>;
+  <span class="tok-kw">const</span> text = noteInput.value;
+
+  notePreview.className = <span class="tok-str">&#x27;note-preview theme-&#x27;</span> + safeTheme;
+  notePreviewText.textContent = text.<span class="tok-fn">trim</span>() === <span class="tok-str">&#x27;&#x27;</span> ? <span class="tok-str">&#x27;—&#x27;</span> : text;
+
+  <span class="tok-kw">if</span> (isSaved &amp;&amp; savedAt) {
+    <span class="tok-kw">const</span> date = <span class="tok-kw">new</span> <span class="tok-fn">Date</span>(savedAt);
+    <span class="tok-kw">const</span> time = <span class="tok-fn">isNaN</span>(date.<span class="tok-fn">getTime</span>())
+      ? savedAt
+      : date.<span class="tok-fn">toLocaleTimeString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>);
+    notePreviewMeta.textContent = <span class="tok-str">&#x27;сохранено в &#x27;</span> + time + <span class="tok-str">&#x27; · localStorage&#x27;</span>;
+  } <span class="tok-kw">else</span> {
+    notePreviewMeta.textContent = <span class="tok-str">&#x27;ещё не сохранено — нажми «Сохранить»&#x27;</span>;
+  }
+}
+
+<span class="tok-com">// ================= ВЫВОД ХРАНИЛИЩ =================</span>
+<span class="tok-kw">function</span> <span class="tok-fn">dump</span>(storage, keys) {
+  <span class="tok-kw">const</span> lines = [];
+
+  keys.<span class="tok-fn">forEach</span>((key) =&gt; {
+    <span class="tok-kw">const</span> value = <span class="tok-fn">read</span>(storage, key);
+    <span class="tok-kw">if</span> (value !== <span class="tok-const">null</span>) {
+      <span class="tok-com">// JSON.stringify показывает, что внутри хранилища лежит именно строка</span>
+      lines.<span class="tok-fn">push</span>(key + <span class="tok-str">&#x27; = &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(value));
+    }
+  });
+
+  <span class="tok-kw">return</span> lines.length &gt; <span class="tok-num">0</span> ? lines.<span class="tok-fn">join</span>(<span class="tok-str">&#x27;\n&#x27;</span>) : <span class="tok-str">&#x27;(пусто)&#x27;</span>;
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">renderDumps</span>() {
+  localDump.textContent = <span class="tok-fn">dump</span>(localStorage, LOCAL_KEYS);
+  sessionDump.textContent = <span class="tok-fn">dump</span>(sessionStorage, SESSION_KEYS);
+}
+
+<span class="tok-com">// ================= СОХРАНЕНИЕ =================</span>
+<span class="tok-kw">function</span> <span class="tok-fn">saveAll</span>(showMessage) {
+  <span class="tok-kw">const</span> note = noteInput.value;
+  <span class="tok-kw">const</span> theme = THEMES.<span class="tok-fn">includes</span>(themeSelect.value) ? themeSelect.value : <span class="tok-str">&#x27;light&#x27;</span>;
+  <span class="tok-kw">const</span> savedAt = <span class="tok-kw">new</span> <span class="tok-fn">Date</span>().<span class="tok-fn">toISOString</span>();
+
+  <span class="tok-kw">const</span> errors = [
+    <span class="tok-fn">write</span>(localStorage, KEYS.note, note),
+    <span class="tok-fn">write</span>(localStorage, KEYS.theme, theme),
+    <span class="tok-fn">write</span>(localStorage, KEYS.savedAt, savedAt),
+  ].<span class="tok-fn">filter</span>(Boolean);
+
+  <span class="tok-kw">if</span> (errors.length &gt; <span class="tok-num">0</span>) {
+    <span class="tok-kw">const</span> error = errors[<span class="tok-num">0</span>];
+    storageMsg.textContent =
+      <span class="tok-str">&#x27;Не удалось сохранить: &#x27;</span> + error.name + <span class="tok-str">&#x27; — &#x27;</span> + error.message +
+      <span class="tok-str">&#x27;. Возможно, хранилище переполнено или отключено в настройках браузера.&#x27;</span>;
+    storageMsg.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+  } <span class="tok-kw">else</span> {
+    storageMsg.textContent =
+      <span class="tok-str">&#x27;Сохранено в localStorage: note (&#x27;</span> + note.length + <span class="tok-str">&#x27; симв.), theme = &quot;&#x27;</span> + theme +
+      <span class="tok-str">&#x27;&quot;. Нажми «Перезагрузить страницу» — заметка и тема останутся на месте.&#x27;</span>;
+    storageMsg.className = <span class="tok-str">&#x27;result good&#x27;</span>;
+  }
+
+  <span class="tok-fn">applyPreview</span>(theme, savedAt, errors.length === <span class="tok-num">0</span>);
+  <span class="tok-fn">renderDumps</span>();
+}
+
+<span class="tok-com">// ================= ЧТЕНИЕ ПРИ ЗАГРУЗКЕ =================</span>
+<span class="tok-kw">const</span> storedNote = <span class="tok-fn">read</span>(localStorage, KEYS.note);
+<span class="tok-kw">const</span> storedTheme = <span class="tok-fn">read</span>(localStorage, KEYS.theme);
+<span class="tok-kw">const</span> storedSavedAt = <span class="tok-fn">read</span>(localStorage, KEYS.savedAt);
+
+noteInput.value = storedNote === <span class="tok-const">null</span> ? <span class="tok-str">&#x27;&#x27;</span> : storedNote;
+themeSelect.value = THEMES.<span class="tok-fn">includes</span>(storedTheme) ? storedTheme : <span class="tok-str">&#x27;light&#x27;</span>;
+<span class="tok-fn">applyPreview</span>(themeSelect.value, storedSavedAt, storedNote !== <span class="tok-const">null</span>);
+<span class="tok-fn">renderDumps</span>();
+
+<span class="tok-kw">if</span> (storedNote !== <span class="tok-const">null</span>) {
+  storageMsg.textContent =
+    <span class="tok-str">&#x27;Заметка загружена из localStorage при открытии страницы. &#x27;</span> +
+    <span class="tok-str">&#x27;Проверь: sessionStorage-счётчик увеличился, а localStorage остался прежним.&#x27;</span>;
+  storageMsg.className = <span class="tok-str">&#x27;result good&#x27;</span>;
+} <span class="tok-kw">else</span> {
+  storageMsg.textContent =
+    <span class="tok-str">&#x27;В localStorage пока пусто. Напиши заметку и нажми «Сохранить», затем перезагрузи страницу.&#x27;</span>;
+  storageMsg.className = <span class="tok-str">&#x27;result&#x27;</span>;
+}
+
+<span class="tok-com">// ================= СОБЫТИЯ =================</span>
+<span class="tok-com">// Печатаем текст: предпросмотр меняется сразу, но в localStorage попадёт только по кнопке</span>
+noteInput.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;input&#x27;</span>, () =&gt; {
+  <span class="tok-kw">const</span> hasSaved = <span class="tok-fn">read</span>(localStorage, KEYS.note) !== <span class="tok-const">null</span>;
+  <span class="tok-fn">applyPreview</span>(themeSelect.value, <span class="tok-fn">read</span>(localStorage, KEYS.savedAt), hasSaved);
+  storageMsg.textContent = <span class="tok-str">&#x27;Есть несохранённые изменения — нажми «Сохранить», чтобы записать их в localStorage.&#x27;</span>;
+  storageMsg.className = <span class="tok-str">&#x27;result&#x27;</span>;
+});
+
+<span class="tok-com">// Смена темы сохраняется сразу — это маленькое значение, и удобно, чтобы тема «прилипла»</span>
+themeSelect.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;change&#x27;</span>, () =&gt; {
+  <span class="tok-fn">saveAll</span>();
+});
+
+saveBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-fn">saveAll</span>();
+});
+
+<span class="tok-com">// Перезагрузка страницы: localStorage останется, sessionStorage-счётчик увеличится</span>
+reloadBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  window.location.<span class="tok-fn">reload</span>();
+});
+
+<span class="tok-com">// Удаляем только заметку и время сохранения; тема остаётся</span>
+removeNoteBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">try</span> {
+    localStorage.<span class="tok-fn">removeItem</span>(KEYS.note);
+    localStorage.<span class="tok-fn">removeItem</span>(KEYS.savedAt);
+  } <span class="tok-kw">catch</span> (error) {
+    storageMsg.textContent = <span class="tok-str">&#x27;Не удалось удалить: &#x27;</span> + error.message;
+    storageMsg.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  noteInput.value = <span class="tok-str">&#x27;&#x27;</span>;
+  <span class="tok-fn">applyPreview</span>(themeSelect.value, <span class="tok-const">null</span>, <span class="tok-const">false</span>);
+  <span class="tok-fn">renderDumps</span>();
+  storageMsg.textContent =
+    <span class="tok-str">&#x27;localStorage.removeItem(&quot;jsabout:note&quot;) и removeItem(&quot;jsabout:savedAt&quot;) выполнены. &#x27;</span> +
+    <span class="tok-str">&#x27;Тема осталась, а getItem(&quot;jsabout:note&quot;) теперь вернёт null.&#x27;</span>;
+  storageMsg.className = <span class="tok-str">&#x27;result good&#x27;</span>;
+});
+
+<span class="tok-com">// Очищаем все ключи приложения в обоих хранилищах</span>
+clearBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">try</span> {
+    LOCAL_KEYS.<span class="tok-fn">forEach</span>((key) =&gt; localStorage.<span class="tok-fn">removeItem</span>(key));
+    SESSION_KEYS.<span class="tok-fn">forEach</span>((key) =&gt; sessionStorage.<span class="tok-fn">removeItem</span>(key));
+  } <span class="tok-kw">catch</span> (error) {
+    storageMsg.textContent = <span class="tok-str">&#x27;Не удалось очистить: &#x27;</span> + error.message;
+    storageMsg.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  noteInput.value = <span class="tok-str">&#x27;&#x27;</span>;
+  themeSelect.value = <span class="tok-str">&#x27;light&#x27;</span>;
+  sessionCount.textContent = <span class="tok-str">&#x27;0&#x27;</span>;
+  <span class="tok-fn">applyPreview</span>(<span class="tok-str">&#x27;light&#x27;</span>, <span class="tok-const">null</span>, <span class="tok-const">false</span>);
+  <span class="tok-fn">renderDumps</span>();
+  storageMsg.textContent =
+    <span class="tok-str">&#x27;Оба хранилища очищены. После перезагрузки sessionStorage-счётчик снова начнётся с 1, &#x27;</span> +
+    <span class="tok-str">&#x27;а localStorage будет пустым.&#x27;</span>;
+  storageMsg.className = <span class="tok-str">&#x27;result good&#x27;</span>;
+});</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>Ключи с префиксом jsabout:</h4><p>В объекте <code>KEYS</code> собраны имена всех ключей: <code>jsabout:note</code>, <code>jsabout:theme</code>, <code>jsabout:savedAt</code> в <code>localStorage</code> и <code>jsabout:visits</code> в <code>sessionStorage</code>. Префикс защищает от конфликтов с другими скриптами на том же origin. В дампах справа показываются только эти ключи, а не всё содержимое хранилища.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>Что происходит при загрузке страницы</h4><p>Сначала читается <code>jsabout:visits</code> из <code>sessionStorage</code>, увеличивается на 1 и записывается обратно — это счётчик загрузок вкладки. Затем из <code>localStorage</code> читаются <code>note</code>, <code>theme</code> и <code>savedAt</code>: текст подставляется в <code>noteInput.value</code>, тема — в <code>themeSelect.value</code>. Если заметки нет, <code>getItem</code> возвращает <code>null</code>, и поле остаётся пустым.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>saveAll(): JSON-строки и try/catch</h4><p><code>saveAll()</code> вызывает <code>write(localStorage, key, value)</code>, которая внутри делает <code>localStorage.setItem</code> в <code>try/catch</code> и возвращает объект ошибки или <code>null</code>. При успехе обновляются <code>savedAt</code> (ISO-строка времени) и предпросмотр, а в <code>#localDump</code> появляются строки вида <code>jsabout:note = "…"</code>. Кавычки — от <code>JSON.stringify</code>: они показывают, что в хранилище лежит именно строка.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>localStorage против sessionStorage на практике</h4><p>Нажми «Сохранить» и «Перезагрузить страницу»: заметка и тема останутся, а счётчик <code>sessionCount</code> увеличится на 1, потому что <code>jsabout:visits</code> лежит в <code>sessionStorage</code>. Если открыть адрес в новой вкладке, <code>localStorage</code> там будет тот же (заметка и тема на месте), а счётчик начнётся с 1. Кнопка «Удалить заметку» вызывает <code>removeItem</code> и очищает поле, но оставляет тему; «Очистить всё» удаляет все ключи приложения из обоих хранилищ.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Почему обёртки read() и write()</h4><p>В реальном браузере <code>localStorage</code> может быть недоступен (например, при запрете cookies) или переполнен — тогда методы бросают <code>SecurityError</code> или <code>QuotaExceededError</code>. Функции <code>read</code> и <code>write</code> прячут эти исключения: чтение возвращает <code>null</code>, запись — объект ошибки, который <code>saveAll()</code> показывает пользователю. Без такой защиты один запрет хранилища ломал бы весь скрипт.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li><code>localStorage</code> — общий для вкладок и переживает перезагрузку/закрытие браузера; <code>sessionStorage</code> — только на текущую вкладку; cookie (~4 КБ) автоматически уходят на сервер с каждым запросом.</li>
+        <li>Web Storage хранит только строки: объекты и массивы — через <code>JSON.stringify()</code> / <code>JSON.parse()</code>; отсутствующий ключ возвращает <code>null</code>.</li>
+        <li>Методы: <code>setItem</code>, <code>getItem</code>, <code>removeItem</code>, <code>clear</code>; изменения <code>localStorage</code> в других вкладках ловятся событием <code>storage</code>.</li>
+        <li>Запись оборачивай в <code>try/catch</code> (<code>QuotaExceededError</code>, <code>SecurityError</code>); ключи называй с префиксом приложения.</li>
+        <li>В хранилище не кладут пароли и чувствительные токены: XSS читает <code>localStorage</code> и обычные cookie. Важные данные храни на сервере, а в браузере — только удобство и кэш.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../24-formy/index.html"><small>← Предыдущая</small><b>24. Формы и валидация</b></a>
+<a class="next" href="../26-asinhronnost/index.html"><small>Следующая →</small><b>26. Асинхронность: промисы и async/await</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

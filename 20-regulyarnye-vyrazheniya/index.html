@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>20. Регулярные выражения — JS-about</title>
+  <meta name="description" content="Шаблоны для поиска и замены текста: классы, квантификаторы, группы, флаги и методы.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Продвинутое</span><span>/</span><span>Регулярные выражения</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 20 · Продвинутое</p>
+      <h1>Регулярные выражения</h1>
+      <p class="lead">Шаблоны для поиска и замены текста: классы, квантификаторы, группы, флаги и методы.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Синтаксис шаблонов, жадные и ленивые квантификаторы, группы, флаги и практические методы.</p>
+      <div class="cards">
+<article class="card"><h3>Что такое регулярное выражение</h3><p>Регулярное выражение задаётся между слэшами <code>/.../</code> или через <code>new RegExp('...')</code>. Внутри — не конкретный текст, а <strong>правило</strong>, которому должны соответствовать совпадения.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> regex = /\d+/;          <span class="tok-com">// одна или несколько цифр подряд</span>
+<span class="tok-kw">const</span> text = <span class="tok-str">&#x27;Мне 25 лет, а брату 12&#x27;</span>;
+
+regex.<span class="tok-fn">test</span>(text);            <span class="tok-com">// true — есть ли хотя бы одно совпадение</span>
+text.<span class="tok-fn">match</span>(regex);           <span class="tok-com">// [&#x27;25&#x27;] — первое совпадение</span>
+[...text.<span class="tok-fn">matchAll</span>(/\d+/g)];  <span class="tok-com">// [&#x27;25&#x27;], [&#x27;12&#x27;] — все совпадения (нужен флаг g)</span>
+text.<span class="tok-fn">replace</span>(/\d+/g, <span class="tok-str">&#x27;#&#x27;</span>);   <span class="tok-com">// &#x27;Мне # лет, а брату #&#x27;</span>
+
+<span class="tok-com">// То же выражение, созданное из строки</span>
+<span class="tok-kw">const</span> fromString = <span class="tok-kw">new</span> <span class="tok-fn">RegExp</span>(<span class="tok-str">&#x27;\\d+&#x27;</span>, <span class="tok-str">&#x27;g&#x27;</span>); <span class="tok-com">// обратные слэши удваиваются</span></code></pre>
+<p>Литерал <code>/шаблон/флаги</code> удобен, когда выражение известно заранее. <code>new RegExp(pattern, flags)</code> нужен, когда шаблон собирается динамически из строки — например, из поля ввода, как в демо ниже.</p></article>
+<article class="card"><h3>Символы, классы и якоря</h3><pre class="snippet"><code><span class="tok-com">// Символы и классы</span>
+/\d/.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;5&#x27;</span>);        <span class="tok-com">// цифра [0-9]</span>
+/\D/.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;a&#x27;</span>);        <span class="tok-com">// НЕ цифра</span>
+/\w/.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;a&#x27;</span>);        <span class="tok-com">// буква латиницы, цифра или _ (словесный символ)</span>
+/\s/.<span class="tok-fn">test</span>(<span class="tok-str">&#x27; &#x27;</span>);        <span class="tok-com">// пробел, таб, перенос строки</span>
+/./.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;x&#x27;</span>);         <span class="tok-com">// любой символ, кроме переноса строки</span>
+
+<span class="tok-com">// Наборы и диапазоны</span>
+/[abc]/.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;b&#x27;</span>);     <span class="tok-com">// a, b или c</span>
+/[а-яё]/i.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;Я&#x27;</span>);   <span class="tok-com">// русские буквы (флаг i игнорирует регистр)</span>
+/[^<span class="tok-num">0</span>-<span class="tok-num">9</span>]/.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;a&#x27;</span>);    <span class="tok-com">// всё, кроме цифр</span>
+
+<span class="tok-com">// Якоря и границы</span>
+/^Привет/.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;Привет, мир&#x27;</span>);   <span class="tok-com">// начало строки</span>
+/мир!$/.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;Привет, мир!&#x27;</span>);    <span class="tok-com">// конец строки</span>
+/\bкот\b/.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;кот идёт&#x27;</span>);      <span class="tok-com">// целое слово «кот» (граница слова)</span>
+
+<span class="tok-com">// Альтернация</span>
+/кофе|чай/.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;чай&#x27;</span>);          <span class="tok-com">// «кофе» ИЛИ «чай»</span></code></pre>
+<p><strong>Экранирование:</strong> если символ является служебным (<code>. * + ? ( ) [ ] { } ^ $ | \ /</code>), а нужен буквально, перед ним ставят обратный слэш: <code>/\./</code> ищет точку, а не любой символ.</p></article>
+<article class="card"><h3>Квантификаторы, жадность и группы</h3><pre class="snippet"><code><span class="tok-com">// Квантификаторы — сколько раз повторить предыдущий элемент</span>
+/\d{<span class="tok-num">4</span>}/.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;2026&#x27;</span>);    <span class="tok-com">// ровно 4 цифры</span>
+/\d{<span class="tok-num">2</span>,<span class="tok-num">4</span>}/.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;123&#x27;</span>);   <span class="tok-com">// от 2 до 4 цифр</span>
+/colou?r/.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;color&#x27;</span>); <span class="tok-com">// «u» необязательна: color или colour</span>
+/^\w+@\w+\.\w+$/.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;anya@mail.ru&#x27;</span>); <span class="tok-com">// простая проверка e-mail</span>
+
+<span class="tok-com">// Группы: (...) запоминает часть совпадения, (?:...) — нет</span>
+<span class="tok-kw">const</span> date = <span class="tok-str">&#x27;26.12.2026&#x27;</span>.<span class="tok-fn">match</span>(/(\d{<span class="tok-num">2</span>})\.(\d{<span class="tok-num">2</span>})\.(\d{<span class="tok-num">4</span>})/);
+date[<span class="tok-num">0</span>]; <span class="tok-com">// &#x27;26.12.2026&#x27; — всё совпадение</span>
+date[<span class="tok-num">1</span>]; <span class="tok-com">// &#x27;26&#x27; — первая группа</span>
+date[<span class="tok-num">2</span>]; <span class="tok-com">// &#x27;12&#x27;</span>
+date[<span class="tok-num">3</span>]; <span class="tok-com">// &#x27;2026&#x27;</span>
+
+<span class="tok-com">// Именованные группы</span>
+<span class="tok-kw">const</span> iso = <span class="tok-str">&#x27;2026-12-26&#x27;</span>.<span class="tok-fn">match</span>(/(?&lt;year&gt;\d{<span class="tok-num">4</span>})-(?&lt;month&gt;\d{<span class="tok-num">2</span>})-(?&lt;day&gt;\d{<span class="tok-num">2</span>})/);
+iso.groups.year;  <span class="tok-com">// &#x27;2026&#x27;</span>
+iso.groups.month; <span class="tok-com">// &#x27;12&#x27;</span>
+
+<span class="tok-com">// Жадность: * и + забирают максимум, *? и +? — минимум</span>
+<span class="tok-str">&#x27;&lt;b&gt;жирный&lt;/b&gt;&#x27;</span>.<span class="tok-fn">match</span>(/&lt;.+&gt;/)[<span class="tok-num">0</span>];   <span class="tok-com">// &#x27;&lt;b&gt;жирный&lt;/b&gt;&#x27; — жадно</span>
+<span class="tok-str">&#x27;&lt;b&gt;жирный&lt;/b&gt;&#x27;</span>.<span class="tok-fn">match</span>(/&lt;.+?&gt;/)[<span class="tok-num">0</span>];  <span class="tok-com">// &#x27;&lt;b&gt;&#x27;            — лениво</span></code></pre>
+<p>Квантификаторы: <code>*</code> — 0 или больше, <code>+</code> — 1 или больше, <code>?</code> — 0 или 1, <code>{n}</code> — ровно n, <code>{n,}</code> — от n, <code>{n,m}</code> — от n до m.</p></article>
+<article class="card"><h3>Флаги</h3><p>Флаги пишут после закрывающего слэша и меняют поведение поиска:</p>
+<pre class="snippet"><code>/\d+/g.<span class="tok-fn">exec</span>(<span class="tok-str">&#x27;12 и 34&#x27;</span>); <span class="tok-com">// g — искать все совпадения, а не первое</span>
+/привет/i.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;Привет&#x27;</span>); <span class="tok-com">// i — игнорировать регистр</span>
+/^мир$/m.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;привет\nмир&#x27;</span>); <span class="tok-com">// m — ^ и $ работают в каждой строке</span>
+/a.b/s.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;a\nb&#x27;</span>);     <span class="tok-com">// s — точка совпадает и с переносом строки</span>
+/😀/u.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;😀&#x27;</span>);         <span class="tok-com">// u — корректная работа с Unicode (эмодзи, суррогаты)</span></code></pre>
+<ul>
+<li><code>g</code> (global) — искать все вхождения. Без него <code>match</code> вернёт только первое, а <code>matchAll</code> вообще бросит ошибку.</li>
+<li><code>i</code> (ignoreCase) — не различать строчные и заглавные.</li>
+<li><code>m</code> (multiline) — якоря <code>^</code> и <code>$</code> относятся к каждой строке.</li>
+<li><code>s</code> (dotAll) — точка <code>.</code> совпадает с <code>\n</code>.</li>
+<li><code>u</code> (unicode) — правильная обработка символов Unicode.</li>
+</ul>
+<p>Флаги можно комбинировать: <code>/\d+/gi</code>. Флаг <code>g</code> делает у объекта <code>RegExp</code> состояние: <code>lastIndex</code> запоминает позицию после совпадения — поэтому один и тот же regex с <code>g</code> в <code>exec</code> или <code>test</code> ведёт себя по-разному при повторных вызовах. <code>matchAll</code> и <code>replace</code> этой проблемы не имеют.</p></article>
+<article class="card"><h3>Методы и правила безопасности</h3><pre class="snippet"><code><span class="tok-kw">const</span> text = <span class="tok-str">&#x27;Аня: +7 (900) 123-45-67, Ира: +7 (901) 765-43-21&#x27;</span>;
+<span class="tok-kw">const</span> phone = /\+<span class="tok-num">7</span> \(\d{<span class="tok-num">3</span>}\) \d{<span class="tok-num">3</span>}-\d{<span class="tok-num">2</span>}-\d{<span class="tok-num">2</span>}/g;
+
+phone.<span class="tok-fn">test</span>(<span class="tok-str">&#x27;+7 (900) 123-45-67&#x27;</span>);     <span class="tok-com">// true</span>
+text.<span class="tok-fn">match</span>(phone);                     <span class="tok-com">// массив всех телефонов (с флагом g)</span>
+text.<span class="tok-fn">replace</span>(phone, <span class="tok-str">&#x27;[номер]&#x27;</span>);        <span class="tok-com">// заменяет все номера</span>
+<span class="tok-str">&#x27;а,б,в&#x27;</span>.<span class="tok-fn">split</span>(/,/);                    <span class="tok-com">// [&#x27;а&#x27;, &#x27;б&#x27;, &#x27;в&#x27;]</span>
+[...text.<span class="tok-fn">matchAll</span>(phone)].length;      <span class="tok-com">// 2 — количество совпадений</span></code></pre>
+<ul>
+<li><code>regex.test(str)</code> — <code>true/false</code>, есть ли совпадение.</li>
+<li><code>str.match(regex)</code> — первое совпадение или массив всех при флаге <code>g</code>; с <code>g</code> группы не возвращаются.</li>
+<li><code>str.matchAll(regex)</code> — итератор всех совпадений с группами и индексами (нужен флаг <code>g</code>).</li>
+<li><code>str.replace(regex, заменой)</code> / <code>replaceAll</code> — замена; в строке замены можно использовать <code>$1</code>, <code>$&lt;year&gt;</code>.</li>
+<li><code>str.split(regex)</code> — деление строки по шаблону.</li>
+</ul>
+<p class="warn"><strong>Осторожно:</strong> регулярные выражения плохо подходят для разбора HTML/XML и вложенных структур — для этого есть <code>DOMParser</code> и <code>JSON.parse</code>. Сложные шаблоны с вложенными квантификаторами могут вызывать «катастрофический бэктрекинг» и зависание на специально подобранной строке.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Песочница: меняй шаблон, флаги или текст — совпадения подсветятся в тексте, а ниже появится их список с индексами и группами. Готовые шаблоны можно выбрать чипсами.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Регулярные выражения»</em></div>
+        <div class="demo-body">
+<div class="regex-row">
+  <div class="field">
+    <label for="patternInput">Шаблон (без слэшей)</label>
+    <input id="patternInput" type="text" value="\d+" spellcheck="false" autocomplete="off">
+  </div>
+  <div class="field flags-field">
+    <label for="flagsInput">Флаги</label>
+    <input id="flagsInput" type="text" value="g" maxlength="6" spellcheck="false" autocomplete="off">
+  </div>
+</div>
+
+<div class="chips" id="presetChips" role="group" aria-label="Готовые шаблоны">
+  <button class="chip active" type="button" data-pattern="\d+" data-flags="g">числа</button>
+  <button class="chip" type="button" data-pattern="[A-Za-ЯЁа-яё][a-zа-яё]+" data-flags="g">слова</button>
+  <button class="chip" type="button" data-pattern="[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}" data-flags="gi">e-mail</button>
+  <button class="chip" type="button" data-pattern="\+?\d[\d\s()-]{9,}\d" data-flags="gi">телефон</button>
+  <button class="chip" type="button" data-pattern="\b(\d{2})\.(\d{2})\.(\d{4})\b" data-flags="g">дата с группами</button>
+</div>
+
+<div class="field">
+  <label for="regexText">Текст для проверки</label>
+  <textarea id="regexText" rows="4" spellcheck="false">В 2026 году Аня прочитала 12 книг, а Ира — 7. 26.12.2026 она написала на anya@mail.ru и позвонила с номера +7 (900) 123-45-67.</textarea>
+</div>
+
+<p class="result" id="regexStatus">Проверяем шаблон…</p>
+<pre class="output" id="regexMatches"></pre>
+<p class="small muted" style="margin: 16px 0 6px">Подсветка совпадений в тексте:</p>
+<div class="matches-preview" id="regexPreview"></div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-kw">const</span> patternInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#patternInput&#x27;</span>);
+<span class="tok-kw">const</span> flagsInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#flagsInput&#x27;</span>);
+<span class="tok-kw">const</span> regexText = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#regexText&#x27;</span>);
+<span class="tok-kw">const</span> regexStatus = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#regexStatus&#x27;</span>);
+<span class="tok-kw">const</span> regexMatches = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#regexMatches&#x27;</span>);
+<span class="tok-kw">const</span> regexPreview = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#regexPreview&#x27;</span>);
+<span class="tok-kw">const</span> presetChips = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#presetChips&#x27;</span>);
+
+<span class="tok-kw">function</span> <span class="tok-fn">escapeHtml</span>(text) {
+  <span class="tok-kw">const</span> map = { <span class="tok-str">&#x27;&amp;&#x27;</span>: <span class="tok-str">&#x27;&amp;amp;&#x27;</span>, <span class="tok-str">&#x27;&lt;&#x27;</span>: <span class="tok-str">&#x27;&amp;lt;&#x27;</span>, <span class="tok-str">&#x27;&gt;&#x27;</span>: <span class="tok-str">&#x27;&amp;gt;&#x27;</span>, <span class="tok-str">&#x27;&quot;&#x27;</span>: <span class="tok-str">&#x27;&amp;quot;&#x27;</span>, <span class="tok-str">&quot;&#x27;&quot;</span>: <span class="tok-str">&#x27;&amp;#39;&#x27;</span> };
+  <span class="tok-kw">return</span> <span class="tok-fn">String</span>(text).<span class="tok-fn">replace</span>(/[&amp;&lt;&gt;&quot;&#x27;]/g, (char) =&gt; map[char]);
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">renderRegex</span>() {
+  <span class="tok-kw">const</span> pattern = patternInput.value;
+  <span class="tok-kw">const</span> flags = flagsInput.value.<span class="tok-fn">trim</span>();
+  <span class="tok-kw">const</span> text = regexText.value;
+
+  <span class="tok-kw">let</span> regex;
+  <span class="tok-kw">try</span> {
+    <span class="tok-com">// Создаём регулярное выражение из строк. Неверный шаблон → SyntaxError.</span>
+    regex = <span class="tok-kw">new</span> <span class="tok-fn">RegExp</span>(pattern, flags);
+  } <span class="tok-kw">catch</span> (error) {
+    regexStatus.textContent = <span class="tok-str">&#x27;Ошибка в выражении: &#x27;</span> + error.message;
+    regexStatus.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+    regexMatches.textContent = <span class="tok-str">&#x27;new RegExp() бросил &#x27;</span> + error.name + <span class="tok-str">&#x27;. Исправь шаблон или флаги.&#x27;</span>;
+    regexPreview.innerHTML = <span class="tok-fn">escapeHtml</span>(text);
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-kw">const</span> hasGlobal = regex.flags.<span class="tok-fn">includes</span>(<span class="tok-str">&#x27;g&#x27;</span>);
+  <span class="tok-kw">const</span> matches = [];
+
+  <span class="tok-kw">if</span> (hasGlobal) {
+    <span class="tok-com">// matchAll находит все совпадения; нужен флаг g</span>
+    <span class="tok-kw">for</span> (<span class="tok-kw">const</span> match <span class="tok-kw">of</span> text.<span class="tok-fn">matchAll</span>(regex)) {
+      matches.<span class="tok-fn">push</span>(match);
+    }
+  } <span class="tok-kw">else</span> {
+    <span class="tok-com">// Без g ищем только первое совпадение</span>
+    <span class="tok-kw">const</span> first = regex.<span class="tok-fn">exec</span>(text);
+    <span class="tok-kw">if</span> (first) matches.<span class="tok-fn">push</span>(first);
+  }
+
+  <span class="tok-com">// Подсветка совпадений в исходном тексте</span>
+  <span class="tok-kw">let</span> previewHtml = <span class="tok-str">&#x27;&#x27;</span>;
+  <span class="tok-kw">let</span> lastIndex = <span class="tok-num">0</span>;
+
+  matches.<span class="tok-fn">forEach</span>((match) =&gt; {
+    <span class="tok-kw">const</span> start = match.index;
+    <span class="tok-kw">const</span> end = start + match[<span class="tok-num">0</span>].length;
+
+    previewHtml += <span class="tok-fn">escapeHtml</span>(text.<span class="tok-fn">slice</span>(lastIndex, start));
+    <span class="tok-com">// Пустое совпадение показываем символом ∅, чтобы его было видно</span>
+    previewHtml += <span class="tok-str">&#x27;&lt;mark&gt;&#x27;</span> + (match[<span class="tok-num">0</span>] === <span class="tok-str">&#x27;&#x27;</span> ? <span class="tok-str">&#x27;∅&#x27;</span> : <span class="tok-fn">escapeHtml</span>(match[<span class="tok-num">0</span>])) + <span class="tok-str">&#x27;&lt;/mark&gt;&#x27;</span>;
+    lastIndex = end;
+  });
+  previewHtml += <span class="tok-fn">escapeHtml</span>(text.<span class="tok-fn">slice</span>(lastIndex));
+  regexPreview.innerHTML = previewHtml;
+
+  <span class="tok-com">// Текстовый статус</span>
+  <span class="tok-kw">if</span> (matches.length === <span class="tok-num">0</span>) {
+    regexStatus.textContent = <span class="tok-str">&#x27;Совпадений нет — regex.test(text) вернул бы false.&#x27;</span>;
+    regexStatus.className = <span class="tok-str">&#x27;result&#x27;</span>;
+    regexMatches.textContent = <span class="tok-str">&#x27;Список совпадений пуст.&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-kw">const</span> modeNote = hasGlobal
+    ? <span class="tok-str">&#x27;Флаг g включён — найдены все совпадения.&#x27;</span>
+    : <span class="tok-str">&#x27;Флага g нет — показано только первое совпадение. Добавь g в флаги, чтобы найти все.&#x27;</span>;
+  regexStatus.textContent = <span class="tok-str">&#x27;Совпадений: &#x27;</span> + matches.length + <span class="tok-str">&#x27;. &#x27;</span> + modeNote;
+  regexStatus.className = <span class="tok-str">&#x27;result good&#x27;</span>;
+
+  <span class="tok-com">// Список совпадений с индексами и группами</span>
+  regexMatches.textContent = matches
+    .<span class="tok-fn">map</span>((match, index) =&gt; {
+      <span class="tok-kw">let</span> line = <span class="tok-str">&#x27;#&#x27;</span> + (index + <span class="tok-num">1</span>) + <span class="tok-str">&#x27;  &quot;&#x27;</span> + match[<span class="tok-num">0</span>] + <span class="tok-str">&#x27;&quot;  index: &#x27;</span> + match.index;
+
+      <span class="tok-kw">if</span> (match.length &gt; <span class="tok-num">1</span>) {
+        <span class="tok-kw">const</span> groups = [];
+        <span class="tok-kw">for</span> (<span class="tok-kw">let</span> i = <span class="tok-num">1</span>; i &lt; match.length; i++) {
+          groups.<span class="tok-fn">push</span>(<span class="tok-str">&#x27;$&#x27;</span> + i + <span class="tok-str">&#x27; = &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(match[i]));
+        }
+        line += <span class="tok-str">&#x27;\n     группы: &#x27;</span> + groups.<span class="tok-fn">join</span>(<span class="tok-str">&#x27;, &#x27;</span>);
+      }
+
+      <span class="tok-kw">if</span> (match.groups) {
+        line += <span class="tok-str">&#x27;\n     именованные: &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(match.groups);
+      }
+
+      <span class="tok-kw">return</span> line;
+    })
+    .<span class="tok-fn">join</span>(<span class="tok-str">&#x27;\n&#x27;</span>);
+}
+
+<span class="tok-com">// Пересчёт при любом изменении</span>
+patternInput.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;input&#x27;</span>, renderRegex);
+flagsInput.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;input&#x27;</span>, renderRegex);
+regexText.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;input&#x27;</span>, renderRegex);
+
+<span class="tok-com">// Готовые шаблоны</span>
+presetChips.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">const</span> chip = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;.chip&#x27;</span>);
+  <span class="tok-kw">if</span> (!chip) <span class="tok-kw">return</span>;
+
+  patternInput.value = chip.dataset.pattern;
+  flagsInput.value = chip.dataset.flags;
+
+  presetChips.<span class="tok-fn">querySelectorAll</span>(<span class="tok-str">&#x27;.chip&#x27;</span>).<span class="tok-fn">forEach</span>((button) =&gt; {
+    button.classList.<span class="tok-fn">toggle</span>(<span class="tok-str">&#x27;active&#x27;</span>, button === chip);
+  });
+
+  <span class="tok-fn">renderRegex</span>();
+});
+
+<span class="tok-com">// Первый запуск</span>
+<span class="tok-fn">renderRegex</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>new RegExp(pattern, flags) в try/catch</h4><p>Шаблон и флаги берутся из полей ввода, поэтому выражение создаётся динамически: <code>new RegExp(pattern, flags)</code>. Если шаблон некорректен (например, незакрытая скобка <code>(</code>) или флаг неизвестен, конструктор бросает <code>SyntaxError</code>. Его ловит <code>catch</code>, и демо показывает сообщение вместо падения.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>matchAll или exec: зависит от флага g</h4><p><code>text.matchAll(regex)</code> требует флаг <code>g</code> и возвращает итератор всех совпадений. Если <code>g</code> нет, вызывается <code>regex.exec(text)</code> — он находит только первое совпадение. В цикле <code>for...of</code> результаты <code>matchAll</code> складываются в массив <code>matches</code>, чтобы дальше работать с ними одинаково.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Каждое совпадение — массив с index и groups</h4><p>Элемент <code>match</code> — это массив: <code>match[0]</code> — всё совпадение, <code>match[1]</code>, <code>match[2]</code>… — группы, <code>match.index</code> — позиция в тексте, <code>match.groups</code> — именованные группы. Демо выводит всё это в <code>#regexMatches</code>. Выбери пресет «дата с группами» при наличии даты в тексте, чтобы увидеть <code>$1 = "26"</code>, <code>$2 = "12"</code>, <code>$3 = "2026"</code>.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>Подсветка без потери текста</h4><p>Чтобы подсветить совпадения, мы идём по ним с указателем <code>lastIndex</code>: добавляем экранированный кусок текста до совпадения, затем <code>&lt;mark&gt;</code> с самим совпадением, сдвигаем указатель на его конец. В конце приклеиваем остаток текста. <code>escapeHtml</code> обязателен: иначе символы <code>&lt;</code> или <code>&amp;</code> из текста сломали бы разметку. Пустое совпадение (например, шаблон <code>x*</code>) показывается как <code>∅</code>.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Пресеты и живое обновление</h4><p>В <code>data-pattern</code> и <code>data-flags</code> кнопок-пресетов записаны готовые шаблоны. Клик подставляет их в поля и вызывает <code>renderRegex()</code>. События <code>input</code> на всех трёх полях тоже вызывают перерисовку, поэтому результат обновляется на каждое нажатие клавиши. Первый запуск происходит сразу при загрузке страницы.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Регулярное выражение — шаблон для поиска: <code>/шаблон/флаги</code> или <code>new RegExp('шаблон', 'флаги')</code>.</li>
+        <li>Классы: <code>\d</code> цифра, <code>\w</code> словесный символ, <code>\s</code> пробел, <code>.</code> любой символ; наборы <code>[abc]</code>, <code>[а-я]</code>, <code>[^0-9]</code>; якоря <code>^</code>, <code>$</code>, <code>\b</code>.</li>
+        <li>Квантификаторы: <code>* + ? {n} {n,} {n,m}</code>; <code>+?</code> и <code>*?</code> делают поиск ленивым; группы <code>()</code> запоминают части, <code>(?&lt;name&gt;...)</code> дают им имена.</li>
+        <li>Флаги: <code>g</code> — все совпадения, <code>i</code> — без учёта регистра, <code>m</code> — многострочность, <code>s</code> — точка включает переносы, <code>u</code> — Unicode.</li>
+        <li>Методы: <code>test()</code> — есть ли совпадение; <code>match()</code>/<code>matchAll()</code> — найти; <code>replace()</code>/<code>replaceAll()</code> — заменить; <code>split()</code> — разделить. Для HTML и вложенных структур regex не подходит.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../19-oshibki/index.html"><small>← Предыдущая</small><b>19. Ошибки и try…catch</b></a>
+<a class="next" href="../21-event-loop/index.html"><small>Следующая →</small><b>21. Event loop</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

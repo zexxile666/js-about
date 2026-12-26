@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>19. Ошибки и try…catch — JS-about</title>
+  <meta name="description" content="Объект Error, throw, try/catch/finally и собственные классы ошибок.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Продвинутое</span><span>/</span><span>Ошибки и try…catch</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 19 · Продвинутое</p>
+      <h1>Ошибки и try…catch</h1>
+      <p class="lead">Объект Error, throw, try/catch/finally и собственные классы ошибок.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Как устроены ошибки, как ловить их через try/catch и как создавать свои.</p>
+      <div class="cards">
+<article class="card"><h3>Ошибка — это объект Error</h3><p>Когда что-то идёт не так, JavaScript создаёт объект ошибки и «бросает» его. У объекта есть как минимум <code>name</code> (тип ошибки) и <code>message</code> (описание), а в браузере ещё <code>stack</code> — стек вызовов, где она произошла.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> error = <span class="tok-kw">new</span> <span class="tok-fn">Error</span>(<span class="tok-str">&#x27;Что-то сломалось&#x27;</span>);
+error.name;    <span class="tok-com">// &#x27;Error&#x27;</span>
+error.message; <span class="tok-com">// &#x27;Что-то сломалось&#x27;</span>
+
+<span class="tok-kw">new</span> <span class="tok-fn">TypeError</span>(<span class="tok-str">&#x27;Не тот тип&#x27;</span>).name;       <span class="tok-com">// &#x27;TypeError&#x27;</span>
+<span class="tok-kw">new</span> <span class="tok-fn">ReferenceError</span>(<span class="tok-str">&#x27;Нет переменной&#x27;</span>).name; <span class="tok-com">// &#x27;ReferenceError&#x27;</span>
+<span class="tok-kw">new</span> <span class="tok-fn">RangeError</span>(<span class="tok-str">&#x27;Вне диапазона&#x27;</span>).name;   <span class="tok-com">// &#x27;RangeError&#x27;</span></code></pre>
+<ul>
+<li><code>SyntaxError</code> — код не смог разобрать (например, <code>JSON.parse('{bad}')</code>).</li>
+<li><code>ReferenceError</code> — обращение к несуществующей переменной.</li>
+<li><code>TypeError</code> — действие не подходит для типа (например, вызвать не-функцию).</li>
+<li><code>RangeError</code> — число вне допустимого диапазона.</li>
+</ul>
+<p>Ошибка не обязательно означает баг: неверный JSON от пользователя или отсутствующий файл — нормальная ситуация, которую нужно обработать.</p></article>
+<article class="card"><h3>try / catch / finally</h3><p>Код, который может упасть, помещают в блок <code>try</code>. Если внутри него что-то бросит ошибку, выполнение перейдёт в <code>catch</code>, а параметр <code>error</code> получит объект ошибки.</p>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">safeParse</span>(text) {
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">const</span> data = JSON.<span class="tok-fn">parse</span>(text);
+    <span class="tok-kw">return</span> data;
+  } <span class="tok-kw">catch</span> (error) {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Не получилось разобрать JSON: &#x27;</span> + error.message);
+    <span class="tok-kw">return</span> <span class="tok-const">null</span>;
+  } <span class="tok-kw">finally</span> {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Блок finally выполняется всегда&#x27;</span>);
+  }
+}
+
+<span class="tok-fn">safeParse</span>(<span class="tok-str">&#x27;{&quot;name&quot;: &quot;Аня&quot;}&#x27;</span>); <span class="tok-com">// вернёт объект, finally выполнится</span>
+<span class="tok-fn">safeParse</span>(<span class="tok-str">&#x27;{bad json}&#x27;</span>);      <span class="tok-com">// catch поймает SyntaxError, вернёт null</span></code></pre>
+<ul>
+<li><code>catch</code> получает объект ошибки; имя параметра может быть любым: <code>catch (err) { ... }</code>.</li>
+<li><code>finally</code> выполняется всегда — и после успеха, и после ошибки, и даже после <code>return</code> внутри <code>try</code>. Его используют для очистки: закрыть соединение, убрать индикатор загрузки.</li>
+<li>Без <code>catch</code> можно писать <code>try { ... } finally { ... }</code>, но тогда ошибка полетит дальше.</li>
+</ul>
+<p class="tip">Если параметр ошибки не нужен, допустим короткий синтаксис: <code>try { ... } catch { ... }</code> — без скобок и имени.</p></article>
+<article class="card"><h3>throw: бросаем ошибку сами</h3><p><code>throw</code> прерывает выполнение функции и передаёт ошибку вверх — до ближайшего <code>catch</code>. Если его нет, ошибка попадёт в консоль, а код после <code>throw</code> не выполнится.</p>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">divide</span>(a, b) {
+  <span class="tok-kw">if</span> (b === <span class="tok-num">0</span>) {
+    <span class="tok-kw">throw</span> <span class="tok-kw">new</span> <span class="tok-fn">RangeError</span>(<span class="tok-str">&#x27;Делить на ноль нельзя&#x27;</span>);
+  }
+  <span class="tok-kw">return</span> a / b;
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">test</span>() {
+  <span class="tok-kw">try</span> {
+    console.<span class="tok-fn">log</span>(<span class="tok-fn">divide</span>(<span class="tok-num">10</span>, <span class="tok-num">0</span>));
+  } <span class="tok-kw">catch</span> (error) {
+    console.<span class="tok-fn">log</span>(error.name + <span class="tok-str">&#x27;: &#x27;</span> + error.message);
+    <span class="tok-com">// RangeError: Делить на ноль нельзя</span>
+  }
+}</code></pre>
+<p>Бросать можно как стандартные ошибки (<code>Error</code>, <code>RangeError</code>, <code>TypeError</code>), так и свои. <strong>Не бросай строки и числа</strong> (<code>throw 'ошибка'</code>): у них нет <code>name</code>, <code>message</code> и стека, их неудобно обрабатывать.</p>
+<p class="warn"><strong>Не оборачивай в try/catch весь код.</strong> Лови ошибку там, где знаешь, что с ней делать: показать сообщение, вернуть значение по умолчанию, повторить попытку. Иначе баги становятся «тихими» и их трудно найти.</p></article>
+<article class="card"><h3>Свои классы ошибок</h3><p>Наследуясь от <code>Error</code>, можно создавать ошибки с понятным именем и дополнительными полями — например, с указанием поля формы, в котором проблема.</p>
+<pre class="snippet"><code><span class="tok-kw">class</span> ValidationError <span class="tok-kw">extends</span> Error {
+  <span class="tok-fn">constructor</span>(message, field) {
+    <span class="tok-kw">super</span>(message);              <span class="tok-com">// обязательно: заполняет message и стек</span>
+    <span class="tok-kw">this</span>.name = <span class="tok-str">&#x27;ValidationError&#x27;</span>;
+    <span class="tok-kw">this</span>.field = field;
+  }
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">validateAge</span>(age) {
+  <span class="tok-kw">if</span> (!Number.<span class="tok-fn">isFinite</span>(age)) <span class="tok-kw">throw</span> <span class="tok-kw">new</span> <span class="tok-fn">ValidationError</span>(<span class="tok-str">&#x27;Возраст должен быть числом&#x27;</span>, <span class="tok-str">&#x27;age&#x27;</span>);
+  <span class="tok-kw">if</span> (age &lt; <span class="tok-num">18</span>) <span class="tok-kw">throw</span> <span class="tok-kw">new</span> <span class="tok-fn">ValidationError</span>(<span class="tok-str">&#x27;Доступ только с 18 лет&#x27;</span>, <span class="tok-str">&#x27;age&#x27;</span>);
+  <span class="tok-kw">return</span> <span class="tok-str">&#x27;OK&#x27;</span>;
+}
+
+<span class="tok-kw">try</span> {
+  <span class="tok-fn">validateAge</span>(<span class="tok-num">16</span>);
+} <span class="tok-kw">catch</span> (error) {
+  <span class="tok-kw">if</span> (error <span class="tok-kw">instanceof</span> ValidationError) {
+    console.<span class="tok-fn">log</span>(error.message, <span class="tok-str">&#x27;→ поле:&#x27;</span>, error.field);
+  } <span class="tok-kw">else</span> {
+    <span class="tok-kw">throw</span> error; <span class="tok-com">// не наша ошибка — пробрасываем дальше</span>
+  }
+}</code></pre>
+<p>Проверка через <code>instanceof</code> позволяет отделить ожидаемые ошибки (<code>ValidationError</code>) от неожиданных (<code>TypeError</code> из-за бага) и не глотать вторые. <code>error instanceof Error</code> тоже <code>true</code>, потому что <code>ValidationError</code> наследуется от <code>Error</code>.</p></article>
+<article class="card"><h3>Ошибки в асинхронном коде</h3><p><code>try/catch</code> ловит только синхронные ошибки, которые произошли во время выполнения этого блока. Ошибка внутри <code>setTimeout</code> или обработчика события произойдёт позже, когда <code>try</code> уже завершится, — её нужно ловить внутри самого колбэка.</p>
+<pre class="snippet"><code><span class="tok-com">// try/catch НЕ поймает ошибку из setTimeout</span>
+<span class="tok-kw">try</span> {
+  <span class="tok-fn">setTimeout</span>(() =&gt; {
+    <span class="tok-kw">throw</span> <span class="tok-kw">new</span> <span class="tok-fn">Error</span>(<span class="tok-str">&#x27;опоздала&#x27;</span>);
+  }, <span class="tok-num">0</span>);
+} <span class="tok-kw">catch</span> (error) {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;сюда не попадёт&#x27;</span>);
+}
+
+<span class="tok-com">// Промисы ловятся через .catch или try/catch вокруг await</span>
+<span class="tok-fn">fetch</span>(<span class="tok-str">&#x27;/api/data&#x27;</span>)
+  .<span class="tok-fn">then</span>((response) =&gt; response.<span class="tok-fn">json</span>())
+  .<span class="tok-kw">catch</span>((error) =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Ошибка запроса:&#x27;</span>, error.message));
+
+<span class="tok-kw">async</span> <span class="tok-kw">function</span> <span class="tok-fn">load</span>() {
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">const</span> response = <span class="tok-kw">await</span> <span class="tok-fn">fetch</span>(<span class="tok-str">&#x27;/api/data&#x27;</span>);
+    <span class="tok-kw">const</span> data = <span class="tok-kw">await</span> response.<span class="tok-fn">json</span>();
+    <span class="tok-kw">return</span> data;
+  } <span class="tok-kw">catch</span> (error) {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Ошибка запроса:&#x27;</span>, error.message);
+    <span class="tok-kw">return</span> <span class="tok-const">null</span>;
+  }
+}</code></pre>
+<p>Подробнее про промисы и <code>async/await</code> — в теме 26.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Слева попробуй разобрать JSON через <code>try / catch / finally</code> — поломай синтаксис и посмотри, как <code>catch</code> перехватывает <code>SyntaxError</code>, а <code>finally</code> выполняется в любом случае. Справа функция <code>checkAge()</code> бросает собственный <code>ValidationError</code> и <code>RangeError</code>.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Ошибки и try…catch»</em></div>
+        <div class="demo-body">
+<div class="grid-2">
+  <div class="demo-col">
+    <h3>🧪 try / catch / finally</h3>
+    <div class="field">
+      <label for="jsonInput">JSON-текст</label>
+      <textarea id="jsonInput" rows="7" spellcheck="false">{
+  "name": "Аня",
+  "age": 25
+}</textarea>
+    </div>
+    <div class="btn-row">
+      <button id="parseBtn" class="btn" type="button">JSON.parse(input)</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-preset="valid">валидный</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-preset="broken">без кавычек</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-preset="trailing">висячая запятая</button>
+    </div>
+    <pre class="output" id="jsonOut">Нажми «JSON.parse(input)».</pre>
+  </div>
+
+  <div class="demo-col">
+    <h3>🛡️ Своя ошибка ValidationError</h3>
+    <p class="small muted"><code>checkAge(age)</code> бросает <code>ValidationError</code>, если возраст не число или меньше 18, и <code>RangeError</code>, если больше 120.</p>
+    <div class="field">
+      <label for="ageInput">Возраст</label>
+      <input id="ageInput" type="number" value="16">
+    </div>
+    <div class="btn-row">
+      <button id="ageBtn" class="btn btn-soft" type="button">checkAge(age)</button>
+    </div>
+    <pre class="output" id="ageOut">Нажми кнопку, чтобы вызвать checkAge().</pre>
+  </div>
+</div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// ============ ЧАСТЬ 1: JSON.parse в try / catch / finally ============</span>
+<span class="tok-kw">const</span> jsonInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#jsonInput&#x27;</span>);
+<span class="tok-kw">const</span> jsonOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#jsonOut&#x27;</span>);
+<span class="tok-kw">const</span> parseBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#parseBtn&#x27;</span>);
+
+<span class="tok-kw">const</span> presets = {
+  valid: <span class="tok-str">&#x27;{\n  &quot;name&quot;: &quot;Аня&quot;,\n  &quot;age&quot;: 25,\n  &quot;skills&quot;: [&quot;HTML&quot;, &quot;CSS&quot;, &quot;JavaScript&quot;]\n}&#x27;</span>,
+  broken: <span class="tok-str">&#x27;{ name: &quot;Аня&quot;, age: 25 }&#x27;</span>, <span class="tok-com">// ключи без кавычек — невалидный JSON</span>
+  trailing: <span class="tok-str">&#x27;{\n  &quot;name&quot;: &quot;Аня&quot;,\n  &quot;age&quot;: 25,\n}&#x27;</span>, <span class="tok-com">// висячая запятая — тоже ошибка</span>
+};
+
+<span class="tok-kw">function</span> <span class="tok-fn">parseJson</span>() {
+  <span class="tok-kw">let</span> log = <span class="tok-str">&#x27;&#x27;</span>;
+
+  <span class="tok-kw">try</span> {
+    <span class="tok-com">// Пытаемся разобрать текст: при ошибке управление прыгнет в catch</span>
+    <span class="tok-kw">const</span> data = JSON.<span class="tok-fn">parse</span>(jsonInput.value);
+
+    <span class="tok-com">// Сюда попадаем только если ошибки не было</span>
+    log += <span class="tok-str">&#x27;try: успех, получен &#x27;</span> + (Array.<span class="tok-fn">isArray</span>(data) ? <span class="tok-str">&#x27;массив&#x27;</span> : <span class="tok-str">&#x27;объект&#x27;</span>) + <span class="tok-str">&#x27;\n\n&#x27;</span>;
+    log += <span class="tok-str">&#x27;Результат:\n&#x27;</span> + JSON.<span class="tok-fn">stringify</span>(data, <span class="tok-const">null</span>, <span class="tok-num">2</span>) + <span class="tok-str">&#x27;\n\n&#x27;</span>;
+    jsonOut.className = <span class="tok-str">&#x27;output ok&#x27;</span>;
+  } <span class="tok-kw">catch</span> (error) {
+    <span class="tok-com">// Сюда попадаем при любой ошибке внутри try</span>
+    log += <span class="tok-str">&#x27;catch: поймали &#x27;</span> + error.name + <span class="tok-str">&#x27;\n&#x27;</span>;
+    log += <span class="tok-str">&#x27;message: &#x27;</span> + error.message + <span class="tok-str">&#x27;\n\n&#x27;</span>;
+    log += <span class="tok-str">&#x27;Код после неудачного JSON.parse не выполнился — программа продолжает работать.&#x27;</span>;
+    jsonOut.className = <span class="tok-str">&#x27;output err&#x27;</span>;
+  } <span class="tok-kw">finally</span> {
+    <span class="tok-com">// finally выполняется всегда: и после try, и после catch</span>
+    log += <span class="tok-str">&#x27;\n\nfinally: этот блок выполняется всегда — и при успехе, и при ошибке.&#x27;</span>;
+    jsonOut.textContent = log;
+  }
+}
+
+parseBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, parseJson);
+
+<span class="tok-com">// Пресеты просто подставляют текст в поле и сразу запускают разбор</span>
+document.<span class="tok-fn">querySelectorAll</span>(<span class="tok-str">&#x27;button[data-preset]&#x27;</span>).<span class="tok-fn">forEach</span>((button) =&gt; {
+  button.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+    jsonInput.value = presets[button.dataset.preset];
+    <span class="tok-fn">parseJson</span>();
+  });
+});
+
+<span class="tok-com">// ============ ЧАСТЬ 2: собственные ошибки и проверка возраста ============</span>
+<span class="tok-kw">class</span> ValidationError <span class="tok-kw">extends</span> Error {
+  <span class="tok-fn">constructor</span>(message, field) {
+    <span class="tok-kw">super</span>(message); <span class="tok-com">// вызывает конструктор Error: задаёт message и stack</span>
+    <span class="tok-kw">this</span>.name = <span class="tok-str">&#x27;ValidationError&#x27;</span>;
+    <span class="tok-kw">this</span>.field = field;
+  }
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">checkAge</span>(age) {
+  <span class="tok-kw">if</span> (!Number.<span class="tok-fn">isFinite</span>(age)) {
+    <span class="tok-kw">throw</span> <span class="tok-kw">new</span> <span class="tok-fn">ValidationError</span>(<span class="tok-str">&#x27;Возраст должен быть числом&#x27;</span>, <span class="tok-str">&#x27;age&#x27;</span>);
+  }
+
+  <span class="tok-kw">if</span> (age &lt; <span class="tok-num">0</span> || age &gt; <span class="tok-num">120</span>) {
+    <span class="tok-kw">throw</span> <span class="tok-kw">new</span> <span class="tok-fn">RangeError</span>(<span class="tok-str">&#x27;Возраст должен быть от 0 до 120 лет&#x27;</span>);
+  }
+
+  <span class="tok-kw">if</span> (age &lt; <span class="tok-num">18</span>) {
+    <span class="tok-kw">throw</span> <span class="tok-kw">new</span> <span class="tok-fn">ValidationError</span>(<span class="tok-str">&#x27;Доступ только с 18 лет&#x27;</span>, <span class="tok-str">&#x27;age&#x27;</span>);
+  }
+
+  <span class="tok-kw">return</span> <span class="tok-str">&#x27;Доступ разрешён: возраст &#x27;</span> + age;
+}
+
+<span class="tok-kw">const</span> ageInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#ageInput&#x27;</span>);
+<span class="tok-kw">const</span> ageOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#ageOut&#x27;</span>);
+
+<span class="tok-kw">function</span> <span class="tok-fn">runAgeCheck</span>() {
+  <span class="tok-kw">let</span> log = <span class="tok-str">&#x27;&#x27;</span>;
+  <span class="tok-kw">let</span> ok = <span class="tok-const">false</span>;
+
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">const</span> raw = ageInput.value.<span class="tok-fn">trim</span>();
+    <span class="tok-kw">const</span> age = raw === <span class="tok-str">&#x27;&#x27;</span> ? <span class="tok-const">NaN</span> : <span class="tok-fn">Number</span>(raw); <span class="tok-com">// пустое поле — это не 0, а «не число»</span>
+    <span class="tok-kw">const</span> result = <span class="tok-fn">checkAge</span>(age);
+
+    log = <span class="tok-str">&#x27;try: &#x27;</span> + result + <span class="tok-str">&#x27;\n\nНи одна ошибка не была брошена.&#x27;</span>;
+    ok = <span class="tok-const">true</span>;
+  } <span class="tok-kw">catch</span> (error) {
+    <span class="tok-kw">if</span> (error <span class="tok-kw">instanceof</span> ValidationError) {
+      log = <span class="tok-str">&#x27;catch: поймали ValidationError\n&#x27;</span> +
+        <span class="tok-str">&#x27;name = &#x27;</span> + error.name + <span class="tok-str">&#x27;\n&#x27;</span> +
+        <span class="tok-str">&#x27;message = &#x27;</span> + error.message + <span class="tok-str">&#x27;\n&#x27;</span> +
+        <span class="tok-str">&#x27;field = &#x27;</span> + error.field + <span class="tok-str">&#x27;\n&#x27;</span> +
+        <span class="tok-str">&#x27;instanceof Error → &#x27;</span> + (error <span class="tok-kw">instanceof</span> Error) + <span class="tok-str">&#x27;\n\n&#x27;</span> +
+        <span class="tok-str">&#x27;Так можно показать ошибку под конкретным полем формы.&#x27;</span>;
+    } <span class="tok-kw">else</span> <span class="tok-kw">if</span> (error <span class="tok-kw">instanceof</span> RangeError) {
+      log = <span class="tok-str">&#x27;catch: поймали RangeError\n&#x27;</span> +
+        <span class="tok-str">&#x27;name = &#x27;</span> + error.name + <span class="tok-str">&#x27;\n&#x27;</span> +
+        <span class="tok-str">&#x27;message = &#x27;</span> + error.message;
+    } <span class="tok-kw">else</span> {
+      log = <span class="tok-str">&#x27;catch: неожиданная ошибка → &#x27;</span> + error;
+    }
+  }
+
+  ageOut.textContent = log;
+  ageOut.className = <span class="tok-str">&#x27;output &#x27;</span> + (ok ? <span class="tok-str">&#x27;ok&#x27;</span> : <span class="tok-str">&#x27;err&#x27;</span>);
+}
+
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#ageBtn&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, runAgeCheck);
+
+<span class="tok-com">// Показываем примеры сразу при загрузке</span>
+<span class="tok-fn">parseJson</span>();
+<span class="tok-fn">runAgeCheck</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>try выполняет JSON.parse, catch ловит ошибку</h4><p>В <code>parseJson()</code> вызов <code>JSON.parse(jsonInput.value)</code> стоит внутри <code>try</code>. Если текст валидный, результат сохраняется в <code>data</code>, и выполняется код после разбора. Если невалидный — <code>JSON.parse</code> бросает <code>SyntaxError</code>, управление переходит в <code>catch (error)</code>, где мы читаем <code>error.name</code> и <code>error.message</code>.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>finally и переменная log</h4><p>Строки для вывода накапливаются в локальной переменной <code>log</code>. В <code>try</code> и <code>catch</code> мы только дописываем текст и запоминаем класс оформления, а в <code>finally</code> добавляем финальную строку и один раз записываем <code>log</code> в <code>jsonOut.textContent</code>. Поэтому <code>finally</code> срабатывает при любом исходе — это видно в выводе.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Пресеты и классы ошибок</h4><p>Кнопки с <code>data-preset</code> берут текст из объекта <code>presets</code> и сразу вызывают <code>parseJson()</code>. В пресете <code>broken</code> ключи без кавычек, а в <code>trailing</code> — лишняя запятая перед закрывающей скобкой. Оба варианта дают <code>SyntaxError</code> с разными сообщениями — полезно сравнить их.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>ValidationError наследуется от Error</h4><p><code>class ValidationError extends Error</code> вызывает <code>super(message)</code>, чтобы заполнить <code>message</code> и стек, затем задаёт свои поля: <code>name = 'ValidationError'</code> и <code>field = 'age'</code>. Функция <code>checkAge</code> бросает <code>new ValidationError(...)</code> или <code>new RangeError(...)</code> с помощью <code>throw</code> — выполнение функции сразу прекращается.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>catch различает типы ошибок через instanceof</h4><p>В <code>runAgeCheck()</code> блок <code>catch</code> проверяет <code>error instanceof ValidationError</code> и <code>error instanceof RangeError</code>, чтобы показать разный текст. Для пустого поля <code>Number('')</code> дал бы <code>0</code>, поэтому пустая строка заменяется на <code>NaN</code>, и <code>checkAge</code> бросает <code>ValidationError('Возраст должен быть числом')</code>. Успешный вызов оформляется классом <code>ok</code> (зелёная полоса), ошибка — <code>err</code> (красная).</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Ошибка — объект с <code>name</code>, <code>message</code> и стеком; основные типы: <code>Error</code>, <code>TypeError</code>, <code>ReferenceError</code>, <code>RangeError</code>, <code>SyntaxError</code>.</li>
+        <li><code>try { ... } catch (error) { ... } finally { ... }</code>: <code>catch</code> получает ошибку, <code>finally</code> выполняется всегда (очистка, снятие индикаторов).</li>
+        <li><code>throw new Error('текст')</code> бросает ошибку вручную; бросай объекты <code>Error</code>, а не строки.</li>
+        <li>Свои ошибки: <code>class MyError extends Error { constructor(msg) { super(msg); this.name = 'MyError'; } }</code>; различай их через <code>instanceof</code> и пробрасывай чужие ошибки дальше.</li>
+        <li><code>try/catch</code> не ловит ошибки из <code>setTimeout</code> и других колбэков; для промисов используй <code>.catch()</code> или <code>try/catch</code> вокруг <code>await</code>.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../18-rekursiya/index.html"><small>← Предыдущая</small><b>18. Рекурсия</b></a>
+<a class="next" href="../20-regulyarnye-vyrazheniya/index.html"><small>Следующая →</small><b>20. Регулярные выражения</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>11. Строки и шаблонные литералы — JS-about</title>
+  <meta name="description" content="Неизменяемость строк, полезные методы и шаблонные строки с ${выражениями}.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Основы</span><span>/</span><span>Строки и шаблонные литералы</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 11 · Основы</p>
+      <h1>Строки и шаблонные литералы</h1>
+      <p class="lead">Неизменяемость строк, полезные методы и шаблонные строки с ${выражениями}.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Строка как неизменяемая последовательность символов, её главные методы и шаблонные литералы.</p>
+      <div class="cards">
+<article class="card"><h3>Строка — последовательность символов</h3><p>Строку можно записать в одинарных, двойных или обратных кавычках. У неё есть длина и индексы, как у массива, но есть важное отличие: <strong>строки неизменяемы</strong>.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> text = <span class="tok-str">&#x27;JavaScript&#x27;</span>;
+
+text.length;      <span class="tok-com">// 10</span>
+text[<span class="tok-num">0</span>];          <span class="tok-com">// &#x27;J&#x27;</span>
+text.<span class="tok-fn">at</span>(-<span class="tok-num">1</span>);      <span class="tok-com">// &#x27;t&#x27; — последний символ (удобнее, чем text[text.length - 1])</span>
+
+text[<span class="tok-num">0</span>] = <span class="tok-str">&#x27;j&#x27;</span>;    <span class="tok-com">// не сработает: строку нельзя изменить по индексу</span>
+<span class="tok-kw">const</span> lower = text.<span class="tok-fn">toLowerCase</span>(); <span class="tok-com">// а методы возвращают НОВУЮ строку</span></code></pre>
+<p>Все методы строк возвращают новую строку или число, а исходная строка остаётся прежней. «Изменить» строку можно только переприсвоив переменную: <code>let s = 'abc'; s = s.toUpperCase();</code>.</p></article>
+<article class="card"><h3>Регистр, пробелы и поиск</h3><pre class="snippet"><code><span class="tok-kw">const</span> raw = <span class="tok-str">&#x27;   JavaScript — это язык!   &#x27;</span>;
+
+raw.<span class="tok-fn">trim</span>();                  <span class="tok-com">// &#x27;JavaScript — это язык!&#x27; — убирает пробелы по краям</span>
+raw.<span class="tok-fn">trimStart</span>();             <span class="tok-com">// убирает только слева</span>
+raw.<span class="tok-fn">trimEnd</span>();               <span class="tok-com">// убирает только справа</span>
+raw.<span class="tok-fn">toUpperCase</span>();           <span class="tok-com">// ВСЁ ЗАГЛАВНЫМИ</span>
+raw.<span class="tok-fn">toLowerCase</span>();           <span class="tok-com">// всё строчными</span>
+
+<span class="tok-kw">const</span> text = <span class="tok-str">&#x27;JavaScript — это язык!&#x27;</span>;
+text.<span class="tok-fn">includes</span>(<span class="tok-str">&#x27;язык&#x27;</span>);       <span class="tok-com">// true  — есть ли подстрока</span>
+text.<span class="tok-fn">startsWith</span>(<span class="tok-str">&#x27;Java&#x27;</span>);     <span class="tok-com">// true  — начинается ли с</span>
+text.<span class="tok-fn">endsWith</span>(<span class="tok-str">&#x27;!&#x27;</span>);          <span class="tok-com">// true  — заканчивается ли на</span>
+text.<span class="tok-fn">indexOf</span>(<span class="tok-str">&#x27;Script&#x27;</span>);      <span class="tok-com">// 4     — позиция или -1, если не найдено</span>
+text.<span class="tok-fn">search</span>(/язык/);         <span class="tok-com">// 17    — позиция по регулярному выражению</span></code></pre>
+<p>Метод <code>includes</code> чувствителен к регистру: <code>'JavaScript'.includes('javascript')</code> — это <code>false</code>. Если регистр не важен, сравнивай <code>text.toLowerCase().includes('javascript')</code>.</p></article>
+<article class="card"><h3>Обрезка, замена и разделение</h3><pre class="snippet"><code><span class="tok-kw">const</span> text = <span class="tok-str">&#x27;JavaScript — это язык!&#x27;</span>;
+
+text.<span class="tok-fn">slice</span>(<span class="tok-num">0</span>, <span class="tok-num">10</span>);            <span class="tok-com">// &#x27;JavaScript&#x27; — с 0 по 10 (10 не включается)</span>
+text.<span class="tok-fn">slice</span>(-<span class="tok-num">5</span>);               <span class="tok-com">// &#x27;язык!&#x27; — последние 5 символов</span>
+text.<span class="tok-fn">slice</span>(<span class="tok-num">11</span>);               <span class="tok-com">// &#x27;это язык!&#x27;</span>
+
+text.<span class="tok-fn">replace</span>(<span class="tok-str">&#x27;язык&#x27;</span>, <span class="tok-str">&#x27;ЯЗЫК&#x27;</span>); <span class="tok-com">// заменяет ПЕРВОЕ вхождение</span>
+text.<span class="tok-fn">replaceAll</span>(<span class="tok-str">&#x27; &#x27;</span>, <span class="tok-str">&#x27;_&#x27;</span>);    <span class="tok-com">// заменяет ВСЕ вхождения (или replace(/ /g, &#x27;_&#x27;))</span>
+
+<span class="tok-str">&#x27;кофе, чай, сок&#x27;</span>.<span class="tok-fn">split</span>(<span class="tok-str">&#x27;, &#x27;</span>); <span class="tok-com">// [&#x27;кофе&#x27;, &#x27;чай&#x27;, &#x27;сок&#x27;] — строка → массив</span>
+[<span class="tok-str">&#x27;кофе&#x27;</span>, <span class="tok-str">&#x27;чай&#x27;</span>, <span class="tok-str">&#x27;сок&#x27;</span>].<span class="tok-fn">join</span>(<span class="tok-str">&#x27; | &#x27;</span>); <span class="tok-com">// &#x27;кофе | чай | сок&#x27; — массив → строка</span>
+
+<span class="tok-str">&#x27;абв&#x27;</span>.<span class="tok-fn">split</span>(<span class="tok-str">&#x27;&#x27;</span>).<span class="tok-fn">reverse</span>().<span class="tok-fn">join</span>(<span class="tok-str">&#x27;&#x27;</span>); <span class="tok-com">// &#x27;вба&#x27; — разворот строки</span>
+<span class="tok-str">&#x27;ha&#x27;</span>.<span class="tok-fn">repeat</span>(<span class="tok-num">3</span>);               <span class="tok-com">// &#x27;hahaha&#x27;</span></code></pre>
+<p><code>substring(start, end)</code> похож на <code>slice</code>, но по-другому обрабатывает отрицательные аргументы и путает <code>start</code>/<code>end</code>; в новом коде обычно используют <code>slice</code>.</p></article>
+<article class="card"><h3>Шаблонные литералы: обратные кавычки и ${}</h3><p>Обратные кавычки <code>`</code> (клавиша ё, обычно рядом с Tab) открывают шаблонную строку. Внутри <code>${...}</code> можно вставить любое выражение, а переносы строк сохраняются.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> name = <span class="tok-str">&#x27;Аня&#x27;</span>;
+<span class="tok-kw">const</span> age = <span class="tok-num">25</span>;
+
+<span class="tok-kw">const</span> greeting = <span class="tok-str">`Привет, ${name}! Тебе ${age} лет.`</span>;
+<span class="tok-com">// &#x27;Привет, Аня! Тебе 25 лет.&#x27;</span>
+
+<span class="tok-kw">const</span> nextYear = <span class="tok-str">`В следующем году тебе будет ${age + 1}.`</span>;
+<span class="tok-com">// внутри ${} — целое выражение, а не только переменная</span>
+
+<span class="tok-kw">const</span> card = <span class="tok-str">`
+  &lt;div class=&quot;card&quot;&gt;
+    &lt;h2&gt;${name}&lt;/h2&gt;
+    &lt;p&gt;Возраст: ${age}&lt;/p&gt;
+  &lt;/div&gt;
+`</span>; <span class="tok-com">// многострочная строка — переносы сохраняются</span></code></pre>
+<p>Шаблонные литералы удобнее конкатенации через <code>+</code>: не нужно следить за пробелами и кавычками, а выражение внутри <code>${}</code> может быть вызовом функции: <code>`${user.name.toUpperCase()}`</code>.</p>
+<p class="warn"><strong>Кавычки внутри шаблона:</strong> внутри <code>${...}</code> можно использовать любые кавычки и даже другой шаблон: <code>`Внешний ${`вложенный ${1 + 1}`}`</code> — но не злоупотребляй вложенностью ради читаемости.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Напиши любой текст в поле — и увидишь, что возвращает каждый метод строки. Шаблонная строка внизу собирается заново при каждом изменении текста.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Строки и шаблонные литералы»</em></div>
+        <div class="demo-body">
+<div class="field">
+  <label for="textInput">Текст для экспериментов</label>
+  <textarea id="textInput" rows="4" spellcheck="false">  JavaScript — это язык программирования!  </textarea>
+</div>
+
+<div class="str-grid" id="strGrid"></div>
+
+<div class="tpl-card">
+  <small>Шаблонная строка · результат</small>
+  <p id="tplOut"></p>
+</div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-kw">const</span> textInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#textInput&#x27;</span>);
+<span class="tok-kw">const</span> strGrid = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#strGrid&#x27;</span>);
+<span class="tok-kw">const</span> tplOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#tplOut&#x27;</span>);
+
+<span class="tok-kw">function</span> <span class="tok-fn">escapeHtml</span>(text) {
+  <span class="tok-kw">const</span> map = { <span class="tok-str">&#x27;&amp;&#x27;</span>: <span class="tok-str">&#x27;&amp;amp;&#x27;</span>, <span class="tok-str">&#x27;&lt;&#x27;</span>: <span class="tok-str">&#x27;&amp;lt;&#x27;</span>, <span class="tok-str">&#x27;&gt;&#x27;</span>: <span class="tok-str">&#x27;&amp;gt;&#x27;</span>, <span class="tok-str">&#x27;&quot;&#x27;</span>: <span class="tok-str">&#x27;&amp;quot;&#x27;</span>, <span class="tok-str">&quot;&#x27;&quot;</span>: <span class="tok-str">&#x27;&amp;#39;&#x27;</span> };
+  <span class="tok-kw">return</span> <span class="tok-fn">String</span>(text).<span class="tok-fn">replace</span>(/[&amp;&lt;&gt;&quot;&#x27;]/g, (char) =&gt; map[char]);
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">render</span>() {
+  <span class="tok-kw">const</span> text = textInput.value;        <span class="tok-com">// исходная строка как есть</span>
+  <span class="tok-kw">const</span> trimmed = text.<span class="tok-fn">trim</span>();         <span class="tok-com">// без пробелов по краям</span>
+  <span class="tok-kw">const</span> search = <span class="tok-str">&#x27;JavaScript&#x27;</span>;
+
+  <span class="tok-com">// Разбиваем на слова: пустая строка даёт пустой массив</span>
+  <span class="tok-kw">const</span> words = trimmed === <span class="tok-str">&#x27;&#x27;</span> ? [] : trimmed.<span class="tok-fn">split</span>(/\s+/);
+
+  <span class="tok-com">// Каждая строка таблицы: [код метода, что он вернул]</span>
+  <span class="tok-kw">const</span> rows = [
+    [<span class="tok-str">&#x27;text.length&#x27;</span>, <span class="tok-fn">String</span>(text.length)],
+    [<span class="tok-str">&#x27;text.trim()&#x27;</span>, trimmed === <span class="tok-str">&#x27;&#x27;</span> ? <span class="tok-str">&#x27;(пустая строка)&#x27;</span> : trimmed],
+    [<span class="tok-str">&#x27;text.toUpperCase()&#x27;</span>, text === <span class="tok-str">&#x27;&#x27;</span> ? <span class="tok-str">&#x27;(пустая строка)&#x27;</span> : text.<span class="tok-fn">toUpperCase</span>()],
+    [<span class="tok-str">&#x27;text.toLowerCase()&#x27;</span>, text === <span class="tok-str">&#x27;&#x27;</span> ? <span class="tok-str">&#x27;(пустая строка)&#x27;</span> : text.<span class="tok-fn">toLowerCase</span>()],
+    [<span class="tok-str">&#x27;words: text.trim().split(/\\s+/).length&#x27;</span>, <span class="tok-fn">String</span>(words.length)],
+    [<span class="tok-str">&#x27;text.includes(&quot;JavaScript&quot;)&#x27;</span>, <span class="tok-fn">String</span>(text.<span class="tok-fn">includes</span>(search))],
+    [<span class="tok-str">&#x27;text.indexOf(&quot;JavaScript&quot;)&#x27;</span>, <span class="tok-fn">String</span>(text.<span class="tok-fn">indexOf</span>(search))],
+    [<span class="tok-str">&#x27;text.replaceAll(&quot; &quot;, &quot;·&quot;)&#x27;</span>, text === <span class="tok-str">&#x27;&#x27;</span> ? <span class="tok-str">&#x27;(пустая строка)&#x27;</span> : text.<span class="tok-fn">replaceAll</span>(<span class="tok-str">&#x27; &#x27;</span>, <span class="tok-str">&#x27;·&#x27;</span>)],
+    [<span class="tok-str">&#x27;text.split(&quot;&quot;).reverse().join(&quot;&quot;)&#x27;</span>, text === <span class="tok-str">&#x27;&#x27;</span> ? <span class="tok-str">&#x27;(пустая строка)&#x27;</span> : text.<span class="tok-fn">split</span>(<span class="tok-str">&#x27;&#x27;</span>).<span class="tok-fn">reverse</span>().<span class="tok-fn">join</span>(<span class="tok-str">&#x27;&#x27;</span>)],
+    [<span class="tok-str">&#x27;text.slice(0, 12) + &quot;…&quot;&#x27;</span>, text.<span class="tok-fn">slice</span>(<span class="tok-num">0</span>, <span class="tok-num">12</span>) + <span class="tok-str">&#x27;…&#x27;</span>],
+  ];
+
+  strGrid.innerHTML = rows
+    .<span class="tok-fn">map</span>(([code, result]) =&gt; (
+      <span class="tok-str">&#x27;&lt;div class=&quot;str-row&quot;&gt;&#x27;</span> +
+        <span class="tok-str">&#x27;&lt;code&gt;&#x27;</span> + <span class="tok-fn">escapeHtml</span>(code) + <span class="tok-str">&#x27;&lt;/code&gt;&#x27;</span> +
+        <span class="tok-str">&#x27;&lt;span&gt;&#x27;</span> + <span class="tok-fn">escapeHtml</span>(result) + <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span> +
+      <span class="tok-str">&#x27;&lt;/div&gt;&#x27;</span>
+    ))
+    .<span class="tok-fn">join</span>(<span class="tok-str">&#x27;&#x27;</span>);
+
+  <span class="tok-com">// Шаблонная строка: в ${} подставляются значения переменных и выражения</span>
+  <span class="tok-kw">const</span> foundText = text.<span class="tok-fn">includes</span>(search) ? <span class="tok-str">&#x27;Слово JavaScript найдено.&#x27;</span> : <span class="tok-str">&#x27;Слова JavaScript нет.&#x27;</span>;
+  tplOut.textContent = <span class="tok-str">`«${trimmed || &#x27;пустая строка&#x27;}» — ${words.length} слов, ${text.length} символов. ${foundText}`</span>;
+}
+
+<span class="tok-com">// Пересчитываем всё при каждом нажатии клавиши</span>
+textInput.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;input&#x27;</span>, render);
+
+<span class="tok-fn">render</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>Читаем исходный текст и его очищенную версию</h4><p><code>textInput.value</code> — это строка со всеми пробелами, включая пробелы по краям. <code>text.trim()</code> возвращает новую строку без них и сохраняется в <code>trimmed</code>. Обе версии используются в таблице: например, <code>text.length</code> показывает длину с пробелами, а слова считаются уже по <code>trimmed</code>.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>Методы не меняют исходную строку</h4><p><code>text.toUpperCase()</code>, <code>text.replaceAll(' ', '·')</code> и остальные методы возвращают новые значения — в таблице мы просто показываем результат вызова, а <code>text</code> остаётся прежним. В этом и состоит неизменяемость строк: каждое преобразование создаёт новую строку.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Подсчёт слов и разворот строки</h4><p><code>trimmed.split(/\s+/)</code> разрезает строку по любому количеству пробелов и переносов (регулярное выражение <code>\s+</code>), результат — массив слов. Разворот делается цепочкой <code>split('')</code> (строка → массив символов), <code>reverse()</code> (развернуть массив), <code>join('')</code> (склеить обратно в строку).</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>Шаблонная строка собирает итог</h4><p>В <code>tplOut.textContent</code> записывается значение обратных кавычек: <code>`«${trimmed || 'пустая строка'}» — ${words.length} слов, ${text.length} символов. ${foundText}`</code>. Внутри <code>${}</code> работают любые выражения: <code>trimmed || 'пустая строка'</code>, <code>words.length</code>, переменная <code>foundText</code>. Текст получается безопасно: <code>textContent</code> не интерпретирует HTML.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Таблица строится через map</h4><p>Массив <code>rows</code> содержит пары «подпись — результат». <code>map</code> превращает каждую пару в <code>&lt;div class="str-row"&gt;</code>, а <code>escapeHtml</code> защищает вёрстку от символов <code>&lt;</code>, <code>&gt;</code> и кавычек в тексте пользователя. При каждом событии <code>input</code> таблица перестраивается заново.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Строки неизменяемы: методы возвращают новую строку, исходная остаётся прежней.</li>
+        <li><code>length</code>, <code>[i]</code>, <code>at(-1)</code> — длина и доступ к символам.</li>
+        <li>Регистр: <code>toUpperCase</code>/<code>toLowerCase</code>; пробелы: <code>trim</code>/<code>trimStart</code>/<code>trimEnd</code>.</li>
+        <li>Поиск и изменение: <code>includes</code>, <code>startsWith</code>, <code>endsWith</code>, <code>indexOf</code>, <code>slice</code>, <code>replace</code>/<code>replaceAll</code>, <code>split</code>/<code>join</code>.</li>
+        <li>Шаблонные литералы в обратных кавычках: <code>`Привет, ${name}!`</code> — подставляют выражения и сохраняют переносы строк.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../10-obekty/index.html"><small>← Предыдущая</small><b>10. Объекты</b></a>
+<a class="next" href="../12-chisla-i-daty/index.html"><small>Следующая →</small><b>12. Числа, Math и Date</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

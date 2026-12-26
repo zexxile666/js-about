@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>24. Формы и валидация — JS-about</title>
+  <meta name="description" content="Событие submit, FormData, встроенные HTML-ограничения, checkValidity и понятные сообщения об ошибках.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Браузер и сеть</span><span>/</span><span>Формы и валидация</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 24 · Браузер и сеть</p>
+      <h1>Формы и валидация</h1>
+      <p class="lead">Событие submit, FormData, встроенные HTML-ограничения, checkValidity и понятные сообщения об ошибках.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Из чего состоит форма, как прочитать её данные через FormData и как проверить поля до отправки.</p>
+      <div class="cards">
+<article class="card"><h3>Форма и событие submit</h3><p>Форма — это <code>&lt;form&gt;</code> с полями внутри. У каждого поля, которое нужно отправить, должно быть имя <code>name</code>. Кнопка <code>type="submit"</code> (это тип по умолчанию для кнопки внутри формы) запускает отправку, а Enter в текстовом поле делает то же самое.</p>
+<pre class="snippet"><code>&lt;form id=&quot;signup&quot;&gt;
+  &lt;input name=&quot;name&quot; type=&quot;text&quot; required&gt;
+  &lt;input name=&quot;email&quot; type=&quot;email&quot; required&gt;
+  &lt;button type=&quot;submit&quot;&gt;Отправить&lt;/button&gt;
+  &lt;button type=&quot;button&quot;&gt;Просто кнопка — форму не отправит&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+<pre class="snippet"><code><span class="tok-kw">const</span> form = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#signup&#x27;</span>);
+
+form.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;submit&#x27;</span>, (event) =&gt; {
+  <span class="tok-com">// По умолчанию браузер отправляет форму и перезагружает страницу.</span>
+  <span class="tok-com">// Отменяем это, чтобы обработать данные в JS.</span>
+  event.<span class="tok-fn">preventDefault</span>();
+
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Отправка перехвачена&#x27;</span>);
+  console.<span class="tok-fn">log</span>(form.elements);          <span class="tok-com">// все элементы формы</span>
+  console.<span class="tok-fn">log</span>(form.elements.name.value); <span class="tok-com">// значение поля name</span>
+});</code></pre>
+<p>Если в форме есть кнопка без <code>type</code>, по умолчанию она считается <code>submit</code>. Поэтому для обычных кнопок внутри формы всегда пиши <code>type="button"</code>, иначе они будут запускать отправку.</p></article>
+<article class="card"><h3>FormData: все значения одной коллекцией</h3><p><code>new FormData(form)</code> собирает значения всех успешных полей: у элементов должны быть <code>name</code>, отключённые (<code>disabled</code>) поля пропускаются, а неотмеченный чекбокс не попадает в коллекцию вовсе.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> formData = <span class="tok-kw">new</span> <span class="tok-fn">FormData</span>(form);
+
+formData.<span class="tok-kw">get</span>(<span class="tok-str">&#x27;name&#x27;</span>);        <span class="tok-com">// &#x27;Аня&#x27; — первое значение поля name</span>
+formData.<span class="tok-kw">get</span>(<span class="tok-str">&#x27;agree&#x27;</span>);       <span class="tok-com">// &#x27;on&#x27;, если чекбокс отмечен, иначе null</span>
+formData.<span class="tok-fn">has</span>(<span class="tok-str">&#x27;agree&#x27;</span>);       <span class="tok-com">// true / false</span>
+formData.<span class="tok-fn">getAll</span>(<span class="tok-str">&#x27;tag&#x27;</span>);      <span class="tok-com">// все значения с одинаковым name (массив)</span>
+
+<span class="tok-com">// Перебор пар «имя — значение»</span>
+<span class="tok-kw">for</span> (<span class="tok-kw">const</span> [key, value] <span class="tok-kw">of</span> formData.<span class="tok-fn">entries</span>()) {
+  console.<span class="tok-fn">log</span>(key, value);
+}
+
+<span class="tok-com">// В обычный объект (все значения — строки)</span>
+<span class="tok-kw">const</span> data = Object.<span class="tok-fn">fromEntries</span>(formData);
+<span class="tok-com">// { name: &#x27;Аня&#x27;, email: &#x27;anya@mail.ru&#x27;, agree: &#x27;on&#x27; }</span></code></pre>
+<p><strong>Особенности FormData:</strong> значения всегда строки (или объект <code>File</code> для выбранных файлов); <code>get()</code> возвращает только первое значение, для повторяющихся имён нужно <code>getAll()</code>; пустое текстовое поле всё равно попадёт в данные как <code>''</code>, а неотмеченный чекбокс — нет. После исправления формы строки нужно превращать в нужные типы (<code>Number(data.age)</code>) и проверять на сервере.</p></article>
+<article class="card"><h3>Встроенная валидация HTML</h3><p>Браузер умеет проверять поля без единой строчки JavaScript — достаточно атрибутов. При отправке формы с невалидными полями браузер остановит отправку и покажет своё сообщение.</p>
+<pre class="snippet"><code>&lt;form&gt;
+  &lt;input name=&quot;name&quot; type=&quot;text&quot; required minlength=&quot;2&quot; maxlength=&quot;30&quot;&gt;
+  &lt;input name=&quot;email&quot; type=&quot;email&quot; required&gt;
+  &lt;input name=&quot;age&quot; type=&quot;number&quot; required min=&quot;18&quot; max=&quot;99&quot;&gt;
+  &lt;input name=&quot;login&quot; type=&quot;text&quot; required pattern=&quot;[A-Za-z0-9_]{3,16}&quot;&gt;
+  &lt;button type=&quot;submit&quot;&gt;Отправить&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+<p>В JavaScript есть API для той же проверки:</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> email = form.elements.email;
+
+email.value = <span class="tok-str">&#x27;не-почта&#x27;</span>;
+email.<span class="tok-fn">checkValidity</span>();        <span class="tok-com">// false — есть ошибка (событие invalid при этом срабатывает)</span>
+email.validity.valid;         <span class="tok-com">// false</span>
+email.validity.typeMismatch;  <span class="tok-com">// true — значение не похоже на e-mail</span>
+email.validationMessage;      <span class="tok-com">// сообщение браузера</span>
+
+form.<span class="tok-fn">checkValidity</span>();         <span class="tok-com">// проверяет всю форму: true, только если все поля валидны</span>
+form.<span class="tok-fn">reportValidity</span>();        <span class="tok-com">// проверяет и показывает встроенные подсказки браузера</span>
+
+email.<span class="tok-fn">setCustomValidity</span>(<span class="tok-str">&#x27;Нужен рабочий e-mail&#x27;</span>); <span class="tok-com">// своя ошибка</span>
+email.<span class="tok-fn">setCustomValidity</span>(<span class="tok-str">&#x27;&#x27;</span>);  <span class="tok-com">// сбросить свою ошибку</span></code></pre>
+<p>Полезные флаги <code>validity</code>: <code>valueMissing</code> (пустое обязательное поле), <code>typeMismatch</code> (не тот формат, например e-mail или URL), <code>tooShort</code>/<code>tooLong</code>, <code>rangeUnderflow</code>/<code>rangeOverflow</code> (число вне min/max), <code>patternMismatch</code>, <code>badInput</code> (в числовом поле не число), <code>customError</code> (после <code>setCustomValidity</code>).</p>
+<p class="tip">Если хочешь показать свои сообщения вместо браузерных, добавь форме атрибут <code>novalidate</code>: браузер не будет блокировать отправку и показывать свои подсказки, но вся проверка через <code>validity</code> останется доступной.</p></article>
+<article class="card"><h3>Своя валидация: когда, что и где показывать</h3><p>Хороший UX — не ругать пользователя за пустую форму сразу при загрузке. Обычно ошибку показывают после того, как поле покинули (<code>blur</code>), изменили (<code>change</code>) или попытались отправить форму.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> touched = <span class="tok-kw">new</span> <span class="tok-fn">WeakSet</span>(); <span class="tok-com">// какие поля пользователь уже трогал</span>
+
+<span class="tok-kw">function</span> <span class="tok-fn">showError</span>(input, message) {
+  input.classList.<span class="tok-fn">toggle</span>(<span class="tok-str">&#x27;invalid&#x27;</span>, <span class="tok-fn">Boolean</span>(message));
+  input.<span class="tok-fn">setAttribute</span>(<span class="tok-str">&#x27;aria-invalid&#x27;</span>, message ? <span class="tok-str">&#x27;true&#x27;</span> : <span class="tok-str">&#x27;false&#x27;</span>);
+  <span class="tok-kw">const</span> errorBox = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#&#x27;</span> + input.<span class="tok-fn">getAttribute</span>(<span class="tok-str">&#x27;aria-describedby&#x27;</span>));
+  errorBox.textContent = message; <span class="tok-com">// только textContent, без HTML</span>
+}
+
+form.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;submit&#x27;</span>, (event) =&gt; {
+  event.<span class="tok-fn">preventDefault</span>();
+
+  <span class="tok-com">// При отправке показываем ошибки у всех полей сразу</span>
+  <span class="tok-kw">for</span> (<span class="tok-kw">const</span> input <span class="tok-kw">of</span> form.elements) {
+    <span class="tok-kw">if</span> (!input.name) <span class="tok-kw">continue</span>; <span class="tok-com">// пропускаем кнопки без name и fieldset</span>
+    touched.<span class="tok-fn">add</span>(input);
+    <span class="tok-fn">showError</span>(input, input.validationMessage);
+  }
+
+  <span class="tok-kw">if</span> (!form.<span class="tok-fn">checkValidity</span>()) {
+    form.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;.invalid&#x27;</span>)?.<span class="tok-fn">focus</span>(); <span class="tok-com">// фокус на первое проблемное поле</span>
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-kw">const</span> data = Object.<span class="tok-fn">fromEntries</span>(<span class="tok-kw">new</span> <span class="tok-fn">FormData</span>(form));
+  <span class="tok-com">// дальше отправляем data на сервер</span>
+});</code></pre>
+<ul>
+<li><strong>Сообщение — рядом с полем.</strong> Свяжи поле и текст ошибки через <code>aria-describedby</code>, чтобы скринридер её прочитал.</li>
+<li><strong>Пиши, что делать:</strong> «Введите e-mail в формате name@example.com» лучше, чем «Ошибка».</li>
+<li><strong>Не отключай кнопку отправки</strong> как единственный индикатор: пользователь не поймёт, почему она не работает. Лучше дай нажать и покажи, что исправить.</li>
+<li><strong>Проверяй на сервере.</strong> HTML- и JS-валидацию легко обойти через DevTools или запрос в обход браузера. Клиентская проверка — для удобства, серверная — для безопасности.</li>
+</ul>
+<p class="warn"><strong>Пароли и чувствительные данные</strong> не выводи в консоль и в отладочные панели. А если вставляешь пользовательский текст на страницу — используй <code>textContent</code>, а не <code>innerHTML</code>.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Слева — форма регистрации с <code>novalidate</code>: ограничения заданы атрибутами HTML, а сообщения показывает наш JS после <code>blur</code> или отправки. Справа в реальном времени видно, что возвращает <code>new FormData(form)</code> и <code>form.checkValidity()</code>. Попробуй отправить пустую форму или ввести пароль без цифры.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Формы и валидация»</em></div>
+        <div class="demo-body">
+<div class="form-lab">
+  <form id="signupForm" class="signup-form" novalidate>
+    <div class="field">
+      <label for="regName">Имя</label>
+      <input id="regName" name="name" type="text" required minlength="2" maxlength="30" autocomplete="name" placeholder="Аня" aria-describedby="errName">
+      <p class="field-error" id="errName" aria-live="polite"></p>
+    </div>
+
+    <div class="field">
+      <label for="regEmail">E-mail</label>
+      <input id="regEmail" name="email" type="email" required autocomplete="email" placeholder="anya@mail.ru" aria-describedby="errEmail">
+      <p class="field-error" id="errEmail" aria-live="polite"></p>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="regAge">Возраст</label>
+        <input id="regAge" name="age" type="number" required min="18" max="99" step="1" inputmode="numeric" placeholder="25" aria-describedby="errAge">
+        <p class="field-error" id="errAge" aria-live="polite"></p>
+      </div>
+      <div class="field">
+        <label for="regPassword">Пароль</label>
+        <input id="regPassword" name="password" type="password" required autocomplete="new-password" placeholder="минимум 6 символов" aria-describedby="errPassword">
+        <p class="field-error" id="errPassword" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <div class="field agree-field">
+      <label class="check" for="regAgree">
+        <input id="regAgree" name="agree" type="checkbox" required aria-describedby="errAgree">
+        <span>Согласен на обработку данных</span>
+      </label>
+      <p class="field-error" id="errAgree" aria-live="polite"></p>
+    </div>
+
+    <div class="btn-row">
+      <button id="submitBtn" class="btn" type="submit">Зарегистрироваться</button>
+      <button id="resetBtn" class="btn btn-ghost" type="reset">Сбросить</button>
+    </div>
+    <p class="small muted" style="margin: 12px 0 0">Пароль: минимум 6 символов и хотя бы одна цифра. Возраст: от 18 до 99.</p>
+  </form>
+
+  <div class="form-side">
+    <div class="side-head">
+      <span class="pill pill-bad" id="validityBadge">form.checkValidity() → false</span>
+    </div>
+    <p class="small muted" style="margin: 12px 0 6px"><code>new FormData(form)</code> — то, что уйдёт на сервер:</p>
+    <pre class="output" id="formDataOut"></pre>
+    <p class="result" id="formResult">Заполни форму и нажми «Зарегистрироваться» — здесь появится итог проверки.</p>
+  </div>
+</div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// ================= ССЫЛКИ =================</span>
+<span class="tok-kw">const</span> form = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#signupForm&#x27;</span>);
+<span class="tok-kw">const</span> validityBadge = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#validityBadge&#x27;</span>);
+<span class="tok-kw">const</span> formDataOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#formDataOut&#x27;</span>);
+<span class="tok-kw">const</span> formResult = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#formResult&#x27;</span>);
+
+<span class="tok-kw">const</span> controls = {
+  name: document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#regName&#x27;</span>),
+  email: document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#regEmail&#x27;</span>),
+  age: document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#regAge&#x27;</span>),
+  password: document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#regPassword&#x27;</span>),
+  agree: document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#regAgree&#x27;</span>),
+};
+
+<span class="tok-kw">const</span> errorBoxes = {
+  name: document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#errName&#x27;</span>),
+  email: document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#errEmail&#x27;</span>),
+  age: document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#errAge&#x27;</span>),
+  password: document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#errPassword&#x27;</span>),
+  agree: document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#errAgree&#x27;</span>),
+};
+
+<span class="tok-com">// Поля, которых уже косался пользователь (blur, change или попытка отправки)</span>
+<span class="tok-kw">const</span> touched = <span class="tok-kw">new</span> <span class="tok-fn">WeakSet</span>();
+
+<span class="tok-com">// ================= ПАРОЛЬ: СВОЯ ПРОВЕРКА ЧЕРЕЗ setCustomValidity =================</span>
+<span class="tok-com">// Возвращает текст ошибки или &#x27;&#x27; — если пароль подходит.</span>
+<span class="tok-kw">function</span> <span class="tok-fn">passwordError</span>() {
+  <span class="tok-kw">const</span> value = controls.password.value;
+
+  <span class="tok-kw">if</span> (value === <span class="tok-str">&#x27;&#x27;</span>) <span class="tok-kw">return</span> <span class="tok-str">&#x27;Придумайте пароль&#x27;</span>;
+  <span class="tok-kw">if</span> (value.length &lt; <span class="tok-num">6</span>) <span class="tok-kw">return</span> <span class="tok-str">&#x27;Пароль слишком короткий: нужно минимум 6 символов&#x27;</span>;
+  <span class="tok-kw">if</span> (!/\d/.<span class="tok-fn">test</span>(value)) <span class="tok-kw">return</span> <span class="tok-str">&#x27;Добавьте в пароль хотя бы одну цифру&#x27;</span>;
+  <span class="tok-kw">return</span> <span class="tok-str">&#x27;&#x27;</span>;
+}
+
+<span class="tok-com">// Записывает ошибку пароля в его validity.customError.</span>
+<span class="tok-com">// Возвращает текст ошибки, чтобы показать его под полем.</span>
+<span class="tok-kw">function</span> <span class="tok-fn">syncPasswordValidity</span>() {
+  <span class="tok-kw">const</span> message = <span class="tok-fn">passwordError</span>();
+  controls.password.<span class="tok-fn">setCustomValidity</span>(message);
+  <span class="tok-kw">return</span> message;
+}
+
+<span class="tok-com">// ================= СООБЩЕНИЯ ДЛЯ ОСТАЛЬНЫХ ПОЛЕЙ =================</span>
+<span class="tok-com">// Читаем флаги встроенной валидации HTML и переводим их на человеческий.</span>
+<span class="tok-kw">function</span> <span class="tok-fn">nativeError</span>(control) {
+  <span class="tok-kw">const</span> v = control.validity;
+
+  <span class="tok-kw">if</span> (v.valueMissing) {
+    <span class="tok-kw">if</span> (control === controls.name) <span class="tok-kw">return</span> <span class="tok-str">&#x27;Введите имя&#x27;</span>;
+    <span class="tok-kw">if</span> (control === controls.email) <span class="tok-kw">return</span> <span class="tok-str">&#x27;Введите e-mail&#x27;</span>;
+    <span class="tok-kw">if</span> (control === controls.age) <span class="tok-kw">return</span> <span class="tok-str">&#x27;Укажите возраст&#x27;</span>;
+    <span class="tok-kw">if</span> (control === controls.agree) <span class="tok-kw">return</span> <span class="tok-str">&#x27;Нужно согласие на обработку данных&#x27;</span>;
+    <span class="tok-kw">return</span> <span class="tok-str">&#x27;Заполните поле&#x27;</span>;
+  }
+
+  <span class="tok-kw">if</span> (v.typeMismatch) <span class="tok-kw">return</span> <span class="tok-str">&#x27;Похоже, это не e-mail. Нужен формат name@example.com&#x27;</span>;
+  <span class="tok-kw">if</span> (v.tooShort) <span class="tok-kw">return</span> <span class="tok-str">&#x27;Слишком коротко: минимум &#x27;</span> + control.minLength + <span class="tok-str">&#x27; символа&#x27;</span>;
+  <span class="tok-kw">if</span> (v.badInput) <span class="tok-kw">return</span> <span class="tok-str">&#x27;Введите число, например 25&#x27;</span>;
+  <span class="tok-kw">if</span> (v.rangeUnderflow) <span class="tok-kw">return</span> <span class="tok-str">&#x27;Минимум &#x27;</span> + control.min + <span class="tok-str">&#x27; лет&#x27;</span>;
+  <span class="tok-kw">if</span> (v.rangeOverflow) <span class="tok-kw">return</span> <span class="tok-str">&#x27;Максимум &#x27;</span> + control.max + <span class="tok-str">&#x27; лет&#x27;</span>;
+
+  <span class="tok-kw">return</span> <span class="tok-str">&#x27;&#x27;</span>;
+}
+
+<span class="tok-com">// ================= ПОКАЗ ОШИБКИ ПОД ПОЛЕМ =================</span>
+<span class="tok-kw">function</span> <span class="tok-fn">showError</span>(key, message) {
+  <span class="tok-kw">const</span> control = controls[key];
+  <span class="tok-kw">const</span> box = errorBoxes[key];
+
+  box.textContent = message;
+  control.classList.<span class="tok-fn">toggle</span>(<span class="tok-str">&#x27;invalid&#x27;</span>, <span class="tok-fn">Boolean</span>(message));
+  control.<span class="tok-fn">setAttribute</span>(<span class="tok-str">&#x27;aria-invalid&#x27;</span>, message ? <span class="tok-str">&#x27;true&#x27;</span> : <span class="tok-str">&#x27;false&#x27;</span>);
+}
+
+<span class="tok-com">// Проверяет поле и, если оно уже «тронуто», показывает или скрывает ошибку.</span>
+<span class="tok-com">// Возвращает true, если поле валидно.</span>
+<span class="tok-kw">function</span> <span class="tok-fn">validateControl</span>(key) {
+  <span class="tok-kw">let</span> message;
+
+  <span class="tok-kw">if</span> (key === <span class="tok-str">&#x27;password&#x27;</span>) {
+    message = <span class="tok-fn">syncPasswordValidity</span>();
+  } <span class="tok-kw">else</span> {
+    message = <span class="tok-fn">nativeError</span>(controls[key]);
+  }
+
+  <span class="tok-kw">if</span> (touched.<span class="tok-fn">has</span>(controls[key])) {
+    <span class="tok-fn">showError</span>(key, message);
+  }
+
+  <span class="tok-kw">return</span> message === <span class="tok-str">&#x27;&#x27;</span>;
+}
+
+<span class="tok-com">// ================= ПРЕВЬЮ FORMDATA И CHECKVALIDITY =================</span>
+<span class="tok-kw">function</span> <span class="tok-fn">renderPreview</span>() {
+  <span class="tok-com">// Пароль всегда синхронизируем, иначе checkValidity() смотрел бы на старое значение</span>
+  <span class="tok-fn">syncPasswordValidity</span>();
+
+  <span class="tok-kw">const</span> formData = <span class="tok-kw">new</span> <span class="tok-fn">FormData</span>(form);
+  <span class="tok-kw">const</span> lines = [];
+
+  <span class="tok-kw">for</span> (<span class="tok-kw">const</span> [key, value] <span class="tok-kw">of</span> formData.<span class="tok-fn">entries</span>()) {
+    <span class="tok-com">// В демо пароль маскируем, хотя FormData вернул бы его строкой.</span>
+    <span class="tok-com">// В реальном приложении не выводи пароли в интерфейс и консоль.</span>
+    <span class="tok-kw">if</span> (key === <span class="tok-str">&#x27;password&#x27;</span>) {
+      lines.<span class="tok-fn">push</span>(key + <span class="tok-str">&#x27;: &#x27;</span> + <span class="tok-str">&#x27;(скрыто, символов: &#x27;</span> + <span class="tok-fn">String</span>(value).length + <span class="tok-str">&#x27;)&#x27;</span>);
+    } <span class="tok-kw">else</span> {
+      lines.<span class="tok-fn">push</span>(key + <span class="tok-str">&#x27;: &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(value));
+    }
+  }
+
+  formDataOut.textContent = lines.length &gt; <span class="tok-num">0</span>
+    ? lines.<span class="tok-fn">join</span>(<span class="tok-str">&#x27;\n&#x27;</span>)
+    : <span class="tok-str">&#x27;(пусто — ни одно поле ещё не заполнено)&#x27;</span>;
+
+  <span class="tok-kw">const</span> isValid = form.<span class="tok-fn">checkValidity</span>();
+  validityBadge.textContent = <span class="tok-str">&#x27;form.checkValidity() → &#x27;</span> + isValid;
+  validityBadge.className = <span class="tok-str">&#x27;pill &#x27;</span> + (isValid ? <span class="tok-str">&#x27;pill-ok&#x27;</span> : <span class="tok-str">&#x27;pill-bad&#x27;</span>);
+}
+
+<span class="tok-com">// ================= СОБЫТИЯ ПОЛЕЙ =================</span>
+Object.<span class="tok-fn">keys</span>(controls).<span class="tok-fn">forEach</span>((key) =&gt; {
+  <span class="tok-kw">const</span> control = controls[key];
+
+  <span class="tok-com">// Пока пользователь печатает в первый раз, ошибку не показываем —</span>
+  <span class="tok-com">// только обновляем превью. После первого blur/change ошибка обновляется на лету.</span>
+  control.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;input&#x27;</span>, () =&gt; {
+    <span class="tok-kw">if</span> (key === <span class="tok-str">&#x27;password&#x27;</span>) <span class="tok-fn">syncPasswordValidity</span>();
+    <span class="tok-kw">if</span> (touched.<span class="tok-fn">has</span>(control)) <span class="tok-fn">validateControl</span>(key);
+    <span class="tok-fn">renderPreview</span>();
+  });
+
+  <span class="tok-com">// Ушли из поля — помечаем тронутым и показываем ошибку, если есть</span>
+  control.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;blur&#x27;</span>, () =&gt; {
+    <span class="tok-kw">if</span> (control.type === <span class="tok-str">&#x27;checkbox&#x27;</span>) <span class="tok-kw">return</span>; <span class="tok-com">// у чекбокса проверяем по change</span>
+    touched.<span class="tok-fn">add</span>(control);
+    <span class="tok-fn">validateControl</span>(key);
+    <span class="tok-fn">renderPreview</span>();
+  });
+
+  <span class="tok-com">// Чекбокс и числовое поле (стрелки/колесо) удобнее ловить по change</span>
+  control.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;change&#x27;</span>, () =&gt; {
+    touched.<span class="tok-fn">add</span>(control);
+    <span class="tok-fn">validateControl</span>(key);
+    <span class="tok-fn">renderPreview</span>();
+  });
+});
+
+<span class="tok-com">// ================= ОТПРАВКА =================</span>
+form.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;submit&#x27;</span>, (event) =&gt; {
+  event.<span class="tok-fn">preventDefault</span>(); <span class="tok-com">// без этого браузер перезагрузил бы страницу</span>
+
+  <span class="tok-kw">const</span> keys = Object.<span class="tok-fn">keys</span>(controls);
+
+  <span class="tok-com">// При отправке показываем ошибки у ВСЕХ полей, даже нетронутых</span>
+  keys.<span class="tok-fn">forEach</span>((key) =&gt; touched.<span class="tok-fn">add</span>(controls[key]));
+
+  <span class="tok-kw">const</span> allValid = keys.<span class="tok-fn">map</span>((key) =&gt; <span class="tok-fn">validateControl</span>(key)).<span class="tok-fn">every</span>(Boolean);
+  <span class="tok-fn">renderPreview</span>();
+
+  <span class="tok-kw">if</span> (!allValid) {
+    formResult.textContent = <span class="tok-str">&#x27;Форма не прошла проверку: исправь поля, отмеченные красным, и попробуй снова.&#x27;</span>;
+    formResult.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+
+    <span class="tok-com">// Фокус на первое невалидное поле — удобно и для клавиатуры</span>
+    <span class="tok-kw">const</span> firstInvalid = keys.<span class="tok-fn">map</span>((key) =&gt; controls[key]).<span class="tok-fn">find</span>((control) =&gt; !control.validity.valid);
+    <span class="tok-kw">if</span> (firstInvalid) firstInvalid.<span class="tok-fn">focus</span>();
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-com">// Все поля валидны: собираем данные так же, как отправили бы на сервер</span>
+  <span class="tok-kw">const</span> data = Object.<span class="tok-fn">fromEntries</span>(<span class="tok-kw">new</span> <span class="tok-fn">FormData</span>(form).<span class="tok-fn">entries</span>());
+
+  formResult.textContent =
+    <span class="tok-str">&#x27;✅ checkValidity() → true. Данные собраны: имя «&#x27;</span> + data.name +
+    <span class="tok-str">&#x27;», e-mail &#x27;</span> + data.email + <span class="tok-str">&#x27;, возраст &#x27;</span> + data.age +
+    <span class="tok-str">&#x27;. В реальном приложении дальше был бы fetch() на сервер — а сервер проверил бы всё ещё раз.&#x27;</span>;
+  formResult.className = <span class="tok-str">&#x27;result good&#x27;</span>;
+});
+
+<span class="tok-com">// ================= СБРОС =================</span>
+form.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;reset&#x27;</span>, () =&gt; {
+  <span class="tok-com">// Событие reset срабатывает ДО очистки значений, поэтому откладываем код</span>
+  <span class="tok-fn">setTimeout</span>(() =&gt; {
+    Object.<span class="tok-fn">keys</span>(controls).<span class="tok-fn">forEach</span>((key) =&gt; {
+      touched.<span class="tok-kw">delete</span>(controls[key]);
+      <span class="tok-fn">showError</span>(key, <span class="tok-str">&#x27;&#x27;</span>);
+    });
+    controls.password.<span class="tok-fn">setCustomValidity</span>(<span class="tok-str">&#x27;&#x27;</span>);
+    <span class="tok-fn">renderPreview</span>();
+    formResult.textContent = <span class="tok-str">&#x27;Форма сброшена: поля пустые, ошибки скрыты, FormData снова пуста.&#x27;</span>;
+    formResult.className = <span class="tok-str">&#x27;result&#x27;</span>;
+  }, <span class="tok-num">0</span>);
+});
+
+<span class="tok-com">// ================= СТАРТ =================</span>
+<span class="tok-fn">syncPasswordValidity</span>();
+<span class="tok-fn">renderPreview</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>novalidate и собственные сообщения</h4><p>В теге формы стоит <code>novalidate</code>, поэтому браузер не показывает свои всплывающие подсказки и не блокирует отправку. Но атрибуты <code>required</code>, <code>type="email"</code>, <code>minlength</code>, <code>min</code>/<code>max</code> по-прежнему работают: JS читает их результат через <code>validity</code> и <code>validationMessage</code>. Функция <code>nativeError(control)</code> переводит флаги <code>valueMissing</code>, <code>typeMismatch</code>, <code>tooShort</code>, <code>rangeUnderflow</code> и другие в понятные фразы.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>Свой пароль через setCustomValidity</h4><p>Для пароля мало встроенных правил, поэтому функция <code>passwordError()</code> проверяет длину и наличие цифры, а <code>syncPasswordValidity()</code> записывает результат в <code>setCustomValidity(message)</code>. Если строка не пустая, у поля появляется <code>validity.customError = true</code>, и <code>form.checkValidity()</code> возвращает <code>false</code>. Когда пароль исправлен, <code>setCustomValidity('')</code> снимает ошибку.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>touched: когда показывать ошибку</h4><p><code>WeakSet</code> <code>touched</code> хранит поля, с которыми пользователь уже взаимодействовал: поле попадает туда на <code>blur</code>, <code>change</code> или при нажатии «Зарегистрироваться». Пока поля нет в <code>touched</code>, ошибка не показывается — форма не краснеет с первой секунды. <code>validateControl(key)</code> записывает текст в <code>errorBoxes[key]</code>, переключает класс <code>invalid</code> и <code>aria-invalid</code>.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>FormData и checkValidity в реальном времени</h4><p>После каждого <code>input</code> вызывается <code>renderPreview()</code>. <code>new FormData(form)</code> собирает только поля с <code>name</code>, неотмеченный чекбокс <code>agree</code> в выводе не появляется — отметь его, и строка <code>agree: "on"</code> возникнет. Пароль в демо замаскирован, но важно помнить: настоящий <code>FormData</code> вернул бы его строкой. <code>form.checkValidity()</code> обновляет бейдж «true/false».</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>submit: preventDefault, фокус и сбор данных</h4><p>Обработчик <code>submit</code> первым делом вызывает <code>event.preventDefault()</code> — иначе браузер попытался бы отправить форму и перезагрузить страницу. Затем все поля добавляются в <code>touched</code>, проверяются, и при ошибке фокус переводится на первое невалидное поле. Если всё хорошо, <code>Object.fromEntries(new FormData(form))</code> превращает данные в объект, который в реальном проекте отправили бы на сервер.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Отправку формы перехватывает событие <code>submit</code> на <code>&lt;form&gt;</code>; вызывай <code>event.preventDefault()</code>, чтобы страница не перезагружалась. Кнопки внутри формы без <code>type</code> — это <code>submit</code>.</li>
+        <li><code>new FormData(form)</code> собирает поля с <code>name</code>; значения — строки, неотмеченный чекбокс отсутствует, повторяющиеся имена берутся через <code>getAll()</code>, в объект — через <code>Object.fromEntries</code>.</li>
+        <li>Встроенная валидация: <code>required</code>, <code>type</code>, <code>minlength</code>, <code>min</code>/<code>max</code>, <code>pattern</code>; проверка — <code>checkValidity()</code>, <code>reportValidity()</code>, флаги <code>validity</code> и <code>validationMessage</code>.</li>
+        <li>Своя ошибка: <code>input.setCustomValidity('текст')</code>, сброс — <code>setCustomValidity('')</code>; <code>novalidate</code> отключает браузерные подсказки, но не проверку.</li>
+        <li>Ошибки показывай после <code>blur</code>/<code>change</code>/<code>submit</code>, рядом с полем, через <code>textContent</code>; на сервере данные проверяй заново.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../23-sobytiya/index.html"><small>← Предыдущая</small><b>23. События и обработчики</b></a>
+<a class="next" href="../25-hranilishche/index.html"><small>Следующая →</small><b>25. Хранение данных в браузере</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

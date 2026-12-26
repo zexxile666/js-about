@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>05. Циклы — JS-about</title>
+  <meta name="description" content="for, while, do...while, for...of и for...in — повторяем действия без копипаста.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Основы</span><span>/</span><span>Циклы</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 05 · Основы</p>
+      <h1>Циклы</h1>
+      <p class="lead">for, while, do...while, for...of и for...in — повторяем действия без копипаста.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Четыре вида циклов, их различия и две команды управления — break и continue.</p>
+      <div class="cards">
+<article class="card"><h3>Зачем нужны циклы</h3><p>Представь, что нужно вывести числа от 1 до 100. Копировать <code>console.log</code> сто раз — плохая идея. Цикл позволяет описать правило один раз и повторить его нужное число раз.</p>
+<p>Любой цикл состоит из трёх частей: <strong>начало</strong> (откуда стартуем), <strong>условие</strong> (пока оно истинно — повторяем) и <strong>шаг</strong> (что меняется после каждой итерации).</p></article>
+<article class="card"><h3>for — когда известно число повторений</h3><p>Классический <code>for</code> собирает все три части в одной строке:</p>
+<pre class="snippet"><code><span class="tok-kw">for</span> (<span class="tok-kw">let</span> i = <span class="tok-num">1</span>; i &lt;= <span class="tok-num">5</span>; i++) {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Шаг &#x27;</span> + i);
+}
+<span class="tok-com">// Шаг 1, Шаг 2, Шаг 3, Шаг 4, Шаг 5</span></code></pre>
+<ul>
+<li><code>let i = 1</code> — начальное значение, выполняется один раз;</li>
+<li><code>i &lt;= 5</code> — условие; пока истинно, тело цикла выполняется;</li>
+<li><code>i++</code> — шаг, выполняется после каждого круга.</li>
+</ul>
+<p>Цикл <code>for (let i = 0; i &lt; array.length; i++)</code> — классический способ пройтись по массиву по индексам.</p></article>
+<article class="card"><h3>while и do...while</h3><p><code>while</code> проверяет условие <em>перед</em> каждым кругом. Его берут, когда число повторений заранее неизвестно: например, «пока в копилке меньше 1000 рублей».</p>
+<pre class="snippet"><code><span class="tok-kw">let</span> money = <span class="tok-num">0</span>;
+<span class="tok-kw">let</span> days = <span class="tok-num">0</span>;
+
+<span class="tok-kw">while</span> (money &lt; <span class="tok-num">1000</span>) {
+  money += <span class="tok-num">150</span>;
+  days++;
+}
+console.<span class="tok-fn">log</span>(days); <span class="tok-com">// 7 — на седьмой день станет 1050</span></code></pre>
+<p><code>do...while</code> сначала выполняет тело, а потом проверяет условие — значит, тело гарантированно выполнится хотя бы один раз:</p>
+<pre class="snippet"><code><span class="tok-kw">let</span> answer;
+<span class="tok-kw">do</span> {
+  answer = <span class="tok-fn">prompt</span>(<span class="tok-str">&#x27;Введи число больше 10&#x27;</span>);
+} <span class="tok-kw">while</span> (<span class="tok-fn">Number</span>(answer) &lt;= <span class="tok-num">10</span>);</code></pre>
+<p class="warn"><strong>Бесконечный цикл:</strong> если внутри <code>while</code> не менять переменную из условия (например, забыть <code>days++</code>), цикл никогда не закончится и вкладка зависнет. Всегда проверяй, что условие рано или поздно станет ложным.</p></article>
+<article class="card"><h3>for...of и for...in</h3><p>Современные циклы для перебора коллекций:</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> fruits = [<span class="tok-str">&#x27;яблоко&#x27;</span>, <span class="tok-str">&#x27;банан&#x27;</span>, <span class="tok-str">&#x27;вишня&#x27;</span>];
+
+<span class="tok-kw">for</span> (<span class="tok-kw">const</span> fruit <span class="tok-kw">of</span> fruits) {      <span class="tok-com">// значения массива</span>
+  console.<span class="tok-fn">log</span>(fruit);
+}
+
+<span class="tok-kw">const</span> user = { name: <span class="tok-str">&#x27;Аня&#x27;</span>, age: <span class="tok-num">25</span> };
+
+<span class="tok-kw">for</span> (<span class="tok-kw">const</span> key <span class="tok-kw">in</span> user) {          <span class="tok-com">// ключи объекта</span>
+  console.<span class="tok-fn">log</span>(key, user[key]);
+}</code></pre>
+<ul>
+<li><code>for...of</code> перебирает <strong>значения</strong> массива, строки, <code>Set</code>, <code>Map</code>. Для массивов это самый удобный способ.</li>
+<li><code>for...in</code> перебирает <strong>ключи</strong> объекта. Для массивов его лучше не использовать: он может выдать не только индексы, но и служебные свойства.</li>
+</ul></article>
+<article class="card"><h3>break и continue</h3><p>Две команды, которые меняют ход цикла:</p>
+<pre class="snippet"><code><span class="tok-kw">for</span> (<span class="tok-kw">let</span> i = <span class="tok-num">1</span>; i &lt;= <span class="tok-num">10</span>; i++) {
+  <span class="tok-kw">if</span> (i === <span class="tok-num">3</span>) <span class="tok-kw">continue</span>;  <span class="tok-com">// пропустить этот круг и перейти к следующему</span>
+  <span class="tok-kw">if</span> (i === <span class="tok-num">6</span>) <span class="tok-kw">break</span>;     <span class="tok-com">// полностью выйти из цикла</span>
+  console.<span class="tok-fn">log</span>(i);         <span class="tok-com">// 1, 2, 4, 5</span>
+}</code></pre>
+<p><code>continue</code> — «переходи сразу к следующей итерации», <code>break</code> — «выйти из цикла совсем». Они работают и в <code>for</code>, и в <code>while</code>.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Выбери границы и вид цикла — программа «пройдёт» по числам и покажет каждый шаг: значение счётчика, сумму и количество итераций.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Циклы»</em></div>
+        <div class="demo-body">
+<div class="field-row-3">
+  <div>
+    <label for="fromInput">С какого числа</label>
+    <input id="fromInput" type="number" value="1">
+  </div>
+  <div>
+    <label for="toInput">По какое число</label>
+    <input id="toInput" type="number" value="5">
+  </div>
+  <div>
+    <label for="loopSelect">Какой цикл</label>
+    <select id="loopSelect">
+      <option value="for">for</option>
+      <option value="while">while</option>
+      <option value="forof">for...of</option>
+    </select>
+  </div>
+</div>
+
+<div class="btn-row">
+  <button id="runBtn" class="btn" type="button">Запустить цикл</button>
+</div>
+
+<div class="chips" id="loopLog" aria-live="polite"></div>
+
+<div class="stats">
+  <div class="stat"><small>Сумма чисел</small><b id="sumOut">—</b></div>
+  <div class="stat"><small>Шагов выполнено</small><b id="stepsOut">—</b></div>
+</div>
+
+<p class="result" id="loopMsg">Выбери границы и нажми кнопку — увидишь каждый шаг цикла.</p>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-kw">const</span> fromInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#fromInput&#x27;</span>);
+<span class="tok-kw">const</span> toInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#toInput&#x27;</span>);
+<span class="tok-kw">const</span> loopSelect = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#loopSelect&#x27;</span>);
+<span class="tok-kw">const</span> runBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#runBtn&#x27;</span>);
+<span class="tok-kw">const</span> loopLog = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#loopLog&#x27;</span>);
+<span class="tok-kw">const</span> sumOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#sumOut&#x27;</span>);
+<span class="tok-kw">const</span> stepsOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#stepsOut&#x27;</span>);
+<span class="tok-kw">const</span> loopMsg = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#loopMsg&#x27;</span>);
+
+<span class="tok-kw">let</span> timerId = <span class="tok-const">null</span>; <span class="tok-com">// id таймера, чтобы не запускать второй цикл одновременно</span>
+
+<span class="tok-com">// Три разных цикла, которые собирают одинаковый список чисел.</span>
+<span class="tok-com">// Так видно, что результат один, а запись — разная.</span>
+<span class="tok-kw">function</span> <span class="tok-fn">collectNumbers</span>(<span class="tok-kw">from</span>, to, kind) {
+  <span class="tok-kw">const</span> numbers = [];
+
+  <span class="tok-kw">if</span> (kind === <span class="tok-str">&#x27;for&#x27;</span>) {
+    <span class="tok-com">// Классический for: начало; условие; шаг</span>
+    <span class="tok-kw">for</span> (<span class="tok-kw">let</span> i = <span class="tok-kw">from</span>; i &lt;= to; i++) {
+      numbers.<span class="tok-fn">push</span>(i);
+    }
+  } <span class="tok-kw">else</span> <span class="tok-kw">if</span> (kind === <span class="tok-str">&#x27;while&#x27;</span>) {
+    <span class="tok-com">// while: переменную и её изменение объявляем снаружи</span>
+    <span class="tok-kw">let</span> i = <span class="tok-kw">from</span>;
+    <span class="tok-kw">while</span> (i &lt;= to) {
+      numbers.<span class="tok-fn">push</span>(i);
+      i++;
+    }
+  } <span class="tok-kw">else</span> {
+    <span class="tok-com">// for...of перебирает значения массива</span>
+    <span class="tok-kw">const</span> range = [];
+    <span class="tok-kw">for</span> (<span class="tok-kw">let</span> i = <span class="tok-kw">from</span>; i &lt;= to; i++) {
+      range.<span class="tok-fn">push</span>(i);
+    }
+    <span class="tok-kw">for</span> (<span class="tok-kw">const</span> n <span class="tok-kw">of</span> range) {
+      numbers.<span class="tok-fn">push</span>(n);
+    }
+  }
+
+  <span class="tok-kw">return</span> numbers;
+}
+
+runBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-com">// Пока идёт анимация, повторный запуск не нужен</span>
+  <span class="tok-kw">if</span> (timerId !== <span class="tok-const">null</span>) <span class="tok-kw">return</span>;
+
+  <span class="tok-kw">if</span> (fromInput.value.<span class="tok-fn">trim</span>() === <span class="tok-str">&#x27;&#x27;</span> || toInput.value.<span class="tok-fn">trim</span>() === <span class="tok-str">&#x27;&#x27;</span>) {
+    loopMsg.textContent = <span class="tok-str">&#x27;Ошибка: заполни оба поля числами.&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-kw">let</span> <span class="tok-kw">from</span> = Math.<span class="tok-fn">trunc</span>(<span class="tok-fn">Number</span>(fromInput.value));
+  <span class="tok-kw">let</span> to = Math.<span class="tok-fn">trunc</span>(<span class="tok-fn">Number</span>(toInput.value));
+  <span class="tok-kw">const</span> kind = loopSelect.value;
+
+  <span class="tok-kw">if</span> (!Number.<span class="tok-fn">isFinite</span>(<span class="tok-kw">from</span>) || !Number.<span class="tok-fn">isFinite</span>(to)) {
+    loopMsg.textContent = <span class="tok-str">&#x27;Ошибка: нужны целые числа.&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-com">// Если from &gt; to, условие цикла сразу ложно</span>
+  <span class="tok-kw">if</span> (<span class="tok-kw">from</span> &gt; to) {
+    loopLog.innerHTML = <span class="tok-str">&#x27;&#x27;</span>;
+    sumOut.textContent = <span class="tok-str">&#x27;—&#x27;</span>;
+    stepsOut.textContent = <span class="tok-str">&#x27;0&#x27;</span>;
+    loopMsg.textContent = <span class="tok-str">&#x27;Цикл не выполнил ни одного шага: условие i &lt;= to оказалось ложным сразу.&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-com">// Защита от слишком длинного цикла: максимум 24 шага</span>
+  <span class="tok-kw">let</span> note = <span class="tok-str">&#x27;&#x27;</span>;
+  <span class="tok-kw">if</span> (to - <span class="tok-kw">from</span> + <span class="tok-num">1</span> &gt; <span class="tok-num">24</span>) {
+    to = <span class="tok-kw">from</span> + <span class="tok-num">23</span>;
+    note = <span class="tok-str">&#x27; Чтобы пример не тянулся слишком долго, цикл ограничен 24 шагами.&#x27;</span>;
+  }
+
+  <span class="tok-kw">const</span> numbers = <span class="tok-fn">collectNumbers</span>(<span class="tok-kw">from</span>, to, kind);
+  <span class="tok-kw">const</span> names = { <span class="tok-kw">for</span>: <span class="tok-str">&#x27;for&#x27;</span>, <span class="tok-kw">while</span>: <span class="tok-str">&#x27;while&#x27;</span>, forof: <span class="tok-str">&#x27;for...of&#x27;</span> };
+
+  <span class="tok-com">// Сбрасываем экран перед новым запуском</span>
+  loopLog.innerHTML = <span class="tok-str">&#x27;&#x27;</span>;
+  sumOut.textContent = <span class="tok-str">&#x27;0&#x27;</span>;
+  stepsOut.textContent = <span class="tok-str">&#x27;0&#x27;</span>;
+  loopMsg.textContent = <span class="tok-str">&#x27;Цикл выполняется…&#x27;</span>;
+  runBtn.disabled = <span class="tok-const">true</span>;
+  runBtn.textContent = <span class="tok-str">&#x27;Цикл идёт…&#x27;</span>;
+
+  <span class="tok-kw">let</span> index = <span class="tok-num">0</span>;
+  <span class="tok-kw">let</span> sum = <span class="tok-num">0</span>;
+
+  <span class="tok-com">// Каждые 280 мс показываем очередной шаг цикла</span>
+  timerId = <span class="tok-fn">setInterval</span>(() =&gt; {
+    <span class="tok-kw">if</span> (index &gt;= numbers.length) {
+      <span class="tok-fn">clearInterval</span>(timerId);
+      timerId = <span class="tok-const">null</span>;
+      runBtn.disabled = <span class="tok-const">false</span>;
+      runBtn.textContent = <span class="tok-str">&#x27;Запустить цикл&#x27;</span>;
+      loopMsg.textContent =
+        <span class="tok-str">&#x27;Цикл &#x27;</span> + names[kind] + <span class="tok-str">&#x27; завершён: шагов — &#x27;</span> + numbers.length + <span class="tok-str">&#x27;, сумма — &#x27;</span> + sum + <span class="tok-str">&#x27;.&#x27;</span> + note;
+      <span class="tok-kw">return</span>;
+    }
+
+    <span class="tok-kw">const</span> n = numbers[index];
+    sum += n;
+    index++;
+
+    <span class="tok-kw">const</span> pill = document.<span class="tok-fn">createElement</span>(<span class="tok-str">&#x27;span&#x27;</span>);
+    pill.className = <span class="tok-str">&#x27;pill&#x27;</span>;
+    pill.textContent = <span class="tok-str">&#x27;i = &#x27;</span> + n;
+    loopLog.<span class="tok-fn">append</span>(pill);
+
+    sumOut.textContent = <span class="tok-fn">String</span>(sum);
+    stepsOut.textContent = <span class="tok-fn">String</span>(index);
+  }, <span class="tok-num">280</span>);
+});</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>collectNumbers() показывает три цикла</h4><p>Все три ветки <code>if / else if / else</code> делают одно и то же — собирают числа от <code>from</code> до <code>to</code> в массив <code>numbers</code>. <code>for</code> держит счётчик <code>i</code> внутри себя, <code>while</code> объявляет <code>let i = from</code> снаружи и увеличивает <code>i++</code> в теле, а <code>for...of</code> сначала создаёт массив <code>range</code>, а потом перебирает его значения.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>Проверки до запуска</h4><p>Обработчик сначала проверяет пустые поля (иначе <code>Number('')</code> даст <code>0</code>), затем <code>Number.isFinite</code>. Если <code>from &gt; to</code>, условие <code>i &lt;= to</code> ложно с самого начала — цикл не сделает ни одного шага, и мы честно об этом пишем. Если шагов больше 24, верхняя граница урезается, чтобы анимация не длилась минуту.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Анимация — это setInterval</h4><p><code>setInterval(..., 280)</code> запускает функцию каждые 280 мс. На каждом «тике» берём следующее число <code>numbers[index]</code>, прибавляем к сумме, увеличиваем <code>index</code>, добавляем на страницу <code>span</code> с классом <code>pill</code> и обновляем статистику. Когда <code>index</code> доходит до длины массива, вызываем <code>clearInterval(timerId)</code> — таймер останавливается.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>Защита от повторного запуска</h4><p>Пока <code>timerId !== null</code>, второй клик игнорируется, а кнопка отключена через <code>runBtn.disabled = true</code>. После завершения <code>timerId = null</code>, кнопка включается обратно. Так пользователь не запустит два таймера одновременно.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li><code>for (начало; условие; шаг)</code> — когда число повторений известно или нужен индекс.</li>
+        <li><code>while</code> проверяет условие до тела, <code>do...while</code> — после, поэтому тело <code>do...while</code> выполнится хотя бы раз.</li>
+        <li><code>for...of</code> — значения массива/строки, <code>for...in</code> — ключи объекта.</li>
+        <li><code>break</code> выходит из цикла, <code>continue</code> пропускает остаток текущей итерации.</li>
+        <li>Следи, чтобы условие цикла могло стать ложным, иначе получишь бесконечный цикл.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../04-usloviya/index.html"><small>← Предыдущая</small><b>04. Условия</b></a>
+<a class="next" href="../06-funkcii/index.html"><small>Следующая →</small><b>06. Функции</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

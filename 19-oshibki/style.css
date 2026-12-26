@@ -1,0 +1,31 @@
+/* Стили именно для темы «Ошибки и try…catch». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #dc2626; }
+
+.demo-col {
+  min-width: 0;
+}
+.demo-col .btn-row {
+  margin-top: 12px;
+}
+.demo-col .output {
+  margin-top: 14px;
+  min-height: 190px;
+  font-size: 0.82rem;
+}
+#jsonInput {
+  font-family: var(--mono);
+  font-size: 0.84rem;
+}
+.output.ok {
+  color: #a7f0c8;
+  box-shadow: inset 3px 0 0 #34b37a;
+}
+.output.err {
+  color: #ffc0c0;
+  box-shadow: inset 3px 0 0 #e05d5d;
+}
+@media (max-width: 720px) {
+  .grid-2 {
+    gap: 28px;
+  }
+}

@@ -1,0 +1,27 @@
+/* Стили именно для темы «Типы данных». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #0e7490; }
+
+#typeStats {
+  margin-top: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+#typeStats .stat:first-child {
+  grid-column: 1 / -1;
+}
+#typeStats .stat b {
+  font-family: var(--mono);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+#typeStats .stat:first-child b {
+  font-size: 1.25rem;
+  color: var(--accent);
+}
+#typeHint {
+  margin-top: 16px;
+}
+.chip {
+  font-family: var(--mono);
+  font-weight: 500;
+}

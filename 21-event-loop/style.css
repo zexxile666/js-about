@@ -1,0 +1,58 @@
+/* Стили именно для темы «Event loop». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #0369a1; }
+
+.loop-code {
+  margin-top: 16px;
+  margin-bottom: 0;
+  font-size: 0.84rem;
+  max-height: 380px;
+}
+#loopLog {
+  min-height: 44px;
+  margin-top: 10px;
+}
+#loopLog:empty::before {
+  content: "Здесь появятся сообщения в том порядке, в котором их выведет JavaScript…";
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.log-item {
+  align-items: center;
+  font-family: var(--sans);
+  font-size: 0.94rem;
+  animation: pop 0.22s ease;
+}
+.log-badge {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.log-item.sync .log-badge {
+  background: #e3edff;
+  color: #1d4ed8;
+}
+.log-item.micro .log-badge {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+.log-item.macro .log-badge {
+  background: #fff1d6;
+  color: #a15c07;
+}
+.log-item.micro {
+  background: #fbf7ff;
+  border-color: #eadcff;
+}
+.log-item.macro {
+  background: #fffaf0;
+  border-color: #ffe7bf;
+}
+#loopSummary {
+  margin-top: 14px;
+  margin-bottom: 0;
+}

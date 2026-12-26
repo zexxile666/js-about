@@ -1,0 +1,52 @@
+/* Стили именно для темы «Замыкания». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #9333ea; }
+
+.counters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.counter-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #f8f9fc;
+  text-align: center;
+}
+.counter-card .pill {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.counter-value {
+  font-size: 2.8rem;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.counter-card small {
+  font-size: 0.8rem;
+}
+.counter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+#counterMsg {
+  margin-top: 16px;
+  margin-bottom: 0;
+}
+@media (max-width: 560px) {
+  .counters {
+    grid-template-columns: 1fr;
+  }
+}

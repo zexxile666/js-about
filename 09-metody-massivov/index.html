@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>09. Методы массивов — JS-about</title>
+  <meta name="description" content="map, filter, reduce, find, some, every и sort — декларативный стиль перебора.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Основы</span><span>/</span><span>Методы массивов</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 09 · Основы</p>
+      <h1>Методы массивов</h1>
+      <p class="lead">map, filter, reduce, find, some, every и sort — декларативный стиль перебора.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Шесть методов, которые закрывают почти все задачи с массивами, и правило: исходный массив не меняется.</p>
+      <div class="cards">
+<article class="card"><h3>Цикл против метода: в чём разница</h3><p>Задача: взять цены и оставить только те, что больше 500. Ручной цикл выглядит так:</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> prices = [<span class="tok-num">1200</span>, <span class="tok-num">450</span>, <span class="tok-num">890</span>, <span class="tok-num">300</span>];
+<span class="tok-kw">const</span> result = [];
+<span class="tok-kw">for</span> (<span class="tok-kw">let</span> i = <span class="tok-num">0</span>; i &lt; prices.length; i++) {
+  <span class="tok-kw">if</span> (prices[i] &gt; <span class="tok-num">500</span>) result.<span class="tok-fn">push</span>(prices[i]);
+}</code></pre>
+<p>А с методом <code>filter</code> — так:</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> result = prices.<span class="tok-fn">filter</span>(price =&gt; price &gt; <span class="tok-num">500</span>);
+<span class="tok-com">// [1200, 890]</span></code></pre>
+<p>Смысл читается сразу: «отфильтруй цены, которые больше 500». <code>map</code>, <code>filter</code> и <code>reduce</code> <strong>не меняют исходный массив</strong>, а возвращают новый результат.</p></article>
+<article class="card"><h3>map — преобразовать каждый элемент</h3><p><code>map</code> проходит по всем элементам и возвращает <strong>новый массив той же длины</strong>, где каждый элемент заменён результатом функции.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> prices = [<span class="tok-num">1000</span>, <span class="tok-num">500</span>, <span class="tok-num">200</span>];
+<span class="tok-kw">const</span> withVat = prices.<span class="tok-fn">map</span>(price =&gt; price * <span class="tok-num">1.2</span>);
+<span class="tok-com">// [1200, 600, 240]</span>
+
+<span class="tok-kw">const</span> users = [<span class="tok-str">&#x27;аня&#x27;</span>, <span class="tok-str">&#x27;ира&#x27;</span>, <span class="tok-str">&#x27;оля&#x27;</span>];
+<span class="tok-kw">const</span> names = users.<span class="tok-fn">map</span>(name =&gt; name[<span class="tok-num">0</span>].<span class="tok-fn">toUpperCase</span>() + name.<span class="tok-fn">slice</span>(<span class="tok-num">1</span>));
+<span class="tok-com">// [&#x27;Аня&#x27;, &#x27;Ира&#x27;, &#x27;Оля&#x27;]</span>
+
+<span class="tok-kw">const</span> products = [{ title: <span class="tok-str">&#x27;Кофе&#x27;</span>, price: <span class="tok-num">150</span> }];
+<span class="tok-kw">const</span> titles = products.<span class="tok-fn">map</span>(product =&gt; product.title); <span class="tok-com">// [&#x27;Кофе&#x27;]</span></code></pre>
+<p>Если функция ничего не возвращает, в новом массиве будут <code>undefined</code>. <code>map</code> используют, когда нужно <em>столько же</em> элементов, сколько было.</p></article>
+<article class="card"><h3>filter — оставить подходящие</h3><p><code>filter</code> возвращает <strong>новый массив</strong> только из тех элементов, для которых функция-предикат вернула истину. Длина может уменьшиться, порядок сохраняется.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> nums = [<span class="tok-num">3</span>, <span class="tok-num">8</span>, <span class="tok-num">1</span>, <span class="tok-num">12</span>, <span class="tok-num">5</span>];
+<span class="tok-kw">const</span> big = nums.<span class="tok-fn">filter</span>(n =&gt; n &gt;= <span class="tok-num">8</span>);       <span class="tok-com">// [8, 12]</span>
+<span class="tok-kw">const</span> odd = nums.<span class="tok-fn">filter</span>(n =&gt; n % <span class="tok-num">2</span> !== <span class="tok-num">0</span>);  <span class="tok-com">// [3, 1, 5]</span>
+
+<span class="tok-kw">const</span> users = [
+  { name: <span class="tok-str">&#x27;Аня&#x27;</span>, active: <span class="tok-const">true</span> },
+  { name: <span class="tok-str">&#x27;Ира&#x27;</span>, active: <span class="tok-const">false</span> },
+];
+<span class="tok-kw">const</span> activeUsers = users.<span class="tok-fn">filter</span>(user =&gt; user.active); <span class="tok-com">// [{ name: &#x27;Аня&#x27;, active: true }]</span></code></pre>
+<p>Если ни один элемент не подошёл, вернётся пустой массив <code>[]</code> — не <code>undefined</code>.</p></article>
+<article class="card"><h3>reduce — свернуть массив в одно значение</h3><p><code>reduce((аккумулятор, элемент) =&gt; ..., начальноеЗначение)</code> собирает из массива один результат: сумму, максимум, объект, строку — что угодно.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> prices = [<span class="tok-num">1200</span>, <span class="tok-num">450</span>, <span class="tok-num">890</span>];
+
+<span class="tok-kw">const</span> total = prices.<span class="tok-fn">reduce</span>((sum, price) =&gt; sum + price, <span class="tok-num">0</span>);
+<span class="tok-com">// 2540</span>
+
+<span class="tok-kw">const</span> max = prices.<span class="tok-fn">reduce</span>((best, price) =&gt; price &gt; best ? price : best, prices[<span class="tok-num">0</span>]);
+<span class="tok-com">// 1200</span>
+
+<span class="tok-com">// Сгруппировать по статусу</span>
+<span class="tok-kw">const</span> orders = [
+  { status: <span class="tok-str">&#x27;new&#x27;</span>, sum: <span class="tok-num">500</span> },
+  { status: <span class="tok-str">&#x27;done&#x27;</span>, sum: <span class="tok-num">800</span> },
+  { status: <span class="tok-str">&#x27;new&#x27;</span>, sum: <span class="tok-num">300</span> },
+];
+<span class="tok-kw">const</span> byStatus = orders.<span class="tok-fn">reduce</span>((acc, order) =&gt; {
+  <span class="tok-kw">if</span> (!acc[order.status]) acc[order.status] = <span class="tok-num">0</span>;
+  acc[order.status] += order.sum;
+  <span class="tok-kw">return</span> acc;
+}, {});
+<span class="tok-com">// { new: 800, done: 800 }</span></code></pre>
+<p class="warn"><strong>Всегда указывай начальное значение</strong> — второй аргумент <code>reduce</code>. Без него на пустом массиве будет ошибка <code>TypeError</code>, а на массиве из одного элемента всё «случайно» сработает иначе.</p></article>
+<article class="card"><h3>find, some, every, forEach, sort — коротко</h3><pre class="snippet"><code><span class="tok-kw">const</span> users = [
+  { id: <span class="tok-num">1</span>, name: <span class="tok-str">&#x27;Аня&#x27;</span>, age: <span class="tok-num">25</span> },
+  { id: <span class="tok-num">2</span>, name: <span class="tok-str">&#x27;Ира&#x27;</span>, age: <span class="tok-num">17</span> },
+];
+
+users.<span class="tok-fn">find</span>(user =&gt; user.id === <span class="tok-num">2</span>);   <span class="tok-com">// { id: 2, name: &#x27;Ира&#x27;, age: 17 } или undefined</span>
+users.<span class="tok-fn">some</span>(user =&gt; user.age &lt; <span class="tok-num">18</span>);   <span class="tok-com">// true  — хотя бы один подходит</span>
+users.<span class="tok-fn">every</span>(user =&gt; user.age &gt;= <span class="tok-num">18</span>); <span class="tok-com">// false — подходят ли все</span>
+users.<span class="tok-fn">findIndex</span>(user =&gt; user.id === <span class="tok-num">1</span>); <span class="tok-com">// 0 или -1</span>
+
+users.<span class="tok-fn">forEach</span>(user =&gt; console.<span class="tok-fn">log</span>(user.name)); <span class="tok-com">// перебор без результата (undefined)</span>
+
+<span class="tok-kw">const</span> ages = [<span class="tok-num">25</span>, <span class="tok-num">17</span>, <span class="tok-num">32</span>];
+ages.<span class="tok-fn">sort</span>((a, b) =&gt; a - b); <span class="tok-com">// [17, 25, 32] — сортирует ИСХОДНЫЙ массив</span></code></pre>
+<ul>
+<li><code>find</code> возвращает первый подходящий элемент или <code>undefined</code>.</li>
+<li><code>some</code> — «есть ли хотя бы один?», <code>every</code> — «подходят ли все?». На пустом массиве <code>some</code> даёт <code>false</code>, а <code>every</code> — <code>true</code> (!).</li>
+<li><code>forEach</code> просто перебирает элементы, его результат — <code>undefined</code>; <code>break</code> внутри не работает.</li>
+<li><code>sort</code> и <code>reverse</code> меняют исходный массив — если это нежелательно, сначала сделай копию <code>[...arr]</code>.</li>
+</ul></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Сервис доставки: фильтруй заказы по статусу, сортируй их, а статистика считается через <code>reduce</code>, <code>some</code> и <code>every</code>. Под списком показано, какая цепочка методов сработала.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Методы массивов»</em></div>
+        <div class="demo-body">
+<div class="tabs" id="statusTabs" role="tablist" aria-label="Фильтр по статусу">
+  <button class="tab active" type="button" data-status="all">Все</button>
+  <button class="tab" type="button" data-status="new">Новые</button>
+  <button class="tab" type="button" data-status="cooking">Готовятся</button>
+  <button class="tab" type="button" data-status="delivered">Доставлены</button>
+</div>
+
+<div class="row" style="margin-bottom: 14px">
+  <div class="grow">
+    <label for="sortSelect">Сортировка (sort по копии массива)</label>
+    <select id="sortSelect">
+      <option value="id">По номеру заказа</option>
+      <option value="price-asc">По цене: сначала дешёвые</option>
+      <option value="price-desc">По цене: сначала дорогие</option>
+    </select>
+  </div>
+</div>
+
+<ul class="orders" id="ordersList"></ul>
+<div class="stats" id="orderStats"></div>
+<pre class="output" id="chainOut"></pre>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// Исходные данные: массив объектов-заказов. Мы его не меняем.</span>
+<span class="tok-kw">const</span> orders = [
+  { id: <span class="tok-num">101</span>, customer: <span class="tok-str">&#x27;Аня&#x27;</span>, dish: <span class="tok-str">&#x27;Пицца Маргарита&#x27;</span>, price: <span class="tok-num">650</span>, status: <span class="tok-str">&#x27;delivered&#x27;</span>, urgent: <span class="tok-const">false</span> },
+  { id: <span class="tok-num">102</span>, customer: <span class="tok-str">&#x27;Ира&#x27;</span>, dish: <span class="tok-str">&#x27;Паста Карбонара&#x27;</span>, price: <span class="tok-num">520</span>, status: <span class="tok-str">&#x27;cooking&#x27;</span>, urgent: <span class="tok-const">true</span> },
+  { id: <span class="tok-num">103</span>, customer: <span class="tok-str">&#x27;Олег&#x27;</span>, dish: <span class="tok-str">&#x27;Салат Цезарь&#x27;</span>, price: <span class="tok-num">430</span>, status: <span class="tok-str">&#x27;new&#x27;</span>, urgent: <span class="tok-const">false</span> },
+  { id: <span class="tok-num">104</span>, customer: <span class="tok-str">&#x27;Петя&#x27;</span>, dish: <span class="tok-str">&#x27;Пицца Пепперони&#x27;</span>, price: <span class="tok-num">720</span>, status: <span class="tok-str">&#x27;delivered&#x27;</span>, urgent: <span class="tok-const">true</span> },
+  { id: <span class="tok-num">105</span>, customer: <span class="tok-str">&#x27;Маша&#x27;</span>, dish: <span class="tok-str">&#x27;Лимонад&#x27;</span>, price: <span class="tok-num">180</span>, status: <span class="tok-str">&#x27;new&#x27;</span>, urgent: <span class="tok-const">false</span> },
+  { id: <span class="tok-num">106</span>, customer: <span class="tok-str">&#x27;Коля&#x27;</span>, dish: <span class="tok-str">&#x27;Суп Том Ям&#x27;</span>, price: <span class="tok-num">590</span>, status: <span class="tok-str">&#x27;cooking&#x27;</span>, urgent: <span class="tok-const">false</span> },
+];
+
+<span class="tok-kw">const</span> statusLabels = {
+  <span class="tok-kw">new</span>: <span class="tok-str">&#x27;Новый&#x27;</span>,
+  cooking: <span class="tok-str">&#x27;Готовится&#x27;</span>,
+  delivered: <span class="tok-str">&#x27;Доставлен&#x27;</span>,
+};
+
+<span class="tok-kw">const</span> statusTabs = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#statusTabs&#x27;</span>);
+<span class="tok-kw">const</span> sortSelect = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#sortSelect&#x27;</span>);
+<span class="tok-kw">const</span> ordersList = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#ordersList&#x27;</span>);
+<span class="tok-kw">const</span> orderStats = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#orderStats&#x27;</span>);
+<span class="tok-kw">const</span> chainOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#chainOut&#x27;</span>);
+
+<span class="tok-kw">let</span> activeStatus = <span class="tok-str">&#x27;all&#x27;</span>;
+
+<span class="tok-kw">function</span> <span class="tok-fn">formatPrice</span>(amount) {
+  <span class="tok-kw">return</span> amount.<span class="tok-fn">toLocaleString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>) + <span class="tok-str">&#x27; ₽&#x27;</span>;
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">escapeHtml</span>(text) {
+  <span class="tok-kw">const</span> map = { <span class="tok-str">&#x27;&amp;&#x27;</span>: <span class="tok-str">&#x27;&amp;amp;&#x27;</span>, <span class="tok-str">&#x27;&lt;&#x27;</span>: <span class="tok-str">&#x27;&amp;lt;&#x27;</span>, <span class="tok-str">&#x27;&gt;&#x27;</span>: <span class="tok-str">&#x27;&amp;gt;&#x27;</span>, <span class="tok-str">&#x27;&quot;&#x27;</span>: <span class="tok-str">&#x27;&amp;quot;&#x27;</span>, <span class="tok-str">&quot;&#x27;&quot;</span>: <span class="tok-str">&#x27;&amp;#39;&#x27;</span> };
+  <span class="tok-kw">return</span> <span class="tok-fn">String</span>(text).<span class="tok-fn">replace</span>(/[&amp;&lt;&gt;&quot;&#x27;]/g, (char) =&gt; map[char]);
+}
+
+<span class="tok-com">// filter: оставляем заказы с нужным статусом (или все)</span>
+<span class="tok-kw">function</span> <span class="tok-fn">filterOrders</span>(list, status) {
+  <span class="tok-kw">if</span> (status === <span class="tok-str">&#x27;all&#x27;</span>) <span class="tok-kw">return</span> list;
+  <span class="tok-kw">return</span> list.<span class="tok-fn">filter</span>((order) =&gt; order.status === status);
+}
+
+<span class="tok-com">// sort: сортируем КОПИЮ, чтобы не менять исходный массив</span>
+<span class="tok-kw">function</span> <span class="tok-fn">sortOrders</span>(list, mode) {
+  <span class="tok-kw">const</span> copy = [...list]; <span class="tok-com">// копия массива (объекты внутри те же, но порядок — свой)</span>
+  <span class="tok-kw">if</span> (mode === <span class="tok-str">&#x27;price-asc&#x27;</span>) {
+    copy.<span class="tok-fn">sort</span>((a, b) =&gt; a.price - b.price);
+  } <span class="tok-kw">else</span> <span class="tok-kw">if</span> (mode === <span class="tok-str">&#x27;price-desc&#x27;</span>) {
+    copy.<span class="tok-fn">sort</span>((a, b) =&gt; b.price - a.price);
+  } <span class="tok-kw">else</span> {
+    copy.<span class="tok-fn">sort</span>((a, b) =&gt; a.id - b.id);
+  }
+  <span class="tok-kw">return</span> copy;
+}
+
+<span class="tok-com">// reduce: сумма цен</span>
+<span class="tok-kw">function</span> <span class="tok-fn">sumPrices</span>(list) {
+  <span class="tok-kw">return</span> list.<span class="tok-fn">reduce</span>((sum, order) =&gt; sum + order.price, <span class="tok-num">0</span>);
+}
+
+<span class="tok-com">// Одна карточка заказа (обычная функция возвращает HTML-строку)</span>
+<span class="tok-kw">function</span> <span class="tok-fn">orderCard</span>(order) {
+  <span class="tok-kw">return</span> (
+    <span class="tok-str">&#x27;&lt;li class=&quot;order&quot;&gt;&#x27;</span> +
+      <span class="tok-str">&#x27;&lt;div class=&quot;order-main&quot;&gt;&#x27;</span> +
+        <span class="tok-str">&#x27;&lt;div class=&quot;order-top&quot;&gt;&#x27;</span> +
+          <span class="tok-str">&#x27;&lt;b&gt;&#x27;</span> + <span class="tok-fn">escapeHtml</span>(order.customer) + <span class="tok-str">&#x27;&lt;/b&gt;&#x27;</span> +
+          <span class="tok-str">&#x27;&lt;span class=&quot;order-id&quot;&gt;#&#x27;</span> + order.id + <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span> +
+          (order.urgent ? <span class="tok-str">&#x27;&lt;span class=&quot;pill urgent&quot;&gt;срочно&lt;/span&gt;&#x27;</span> : <span class="tok-str">&#x27;&#x27;</span>) +
+        <span class="tok-str">&#x27;&lt;/div&gt;&#x27;</span> +
+        <span class="tok-str">&#x27;&lt;span class=&quot;order-dish&quot;&gt;&#x27;</span> + <span class="tok-fn">escapeHtml</span>(order.dish) + <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span> +
+      <span class="tok-str">&#x27;&lt;/div&gt;&#x27;</span> +
+      <span class="tok-str">&#x27;&lt;div class=&quot;order-side&quot;&gt;&#x27;</span> +
+        <span class="tok-str">&#x27;&lt;span class=&quot;status status-&#x27;</span> + order.status + <span class="tok-str">&#x27;&quot;&gt;&#x27;</span> + statusLabels[order.status] + <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span> +
+        <span class="tok-str">&#x27;&lt;b&gt;&#x27;</span> + <span class="tok-fn">formatPrice</span>(order.price) + <span class="tok-str">&#x27;&lt;/b&gt;&#x27;</span> +
+      <span class="tok-str">&#x27;&lt;/div&gt;&#x27;</span> +
+    <span class="tok-str">&#x27;&lt;/li&gt;&#x27;</span>
+  );
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">render</span>() {
+  <span class="tok-com">// 1. filter — оставить нужные</span>
+  <span class="tok-kw">const</span> filtered = <span class="tok-fn">filterOrders</span>(orders, activeStatus);
+  <span class="tok-com">// 2. sort — упорядочить копию</span>
+  <span class="tok-kw">const</span> visible = <span class="tok-fn">sortOrders</span>(filtered, sortSelect.value);
+
+  <span class="tok-com">// 3. map — превратить каждый объект в HTML-строку и склеить</span>
+  ordersList.innerHTML = visible.length === <span class="tok-num">0</span>
+    ? <span class="tok-str">&#x27;&lt;li class=&quot;empty&quot;&gt;Заказов с таким статусом нет — filter вернул пустой массив.&lt;/li&gt;&#x27;</span>
+    : visible.<span class="tok-fn">map</span>(orderCard).<span class="tok-fn">join</span>(<span class="tok-str">&#x27;&#x27;</span>);
+
+  <span class="tok-com">// Статистика через reduce, some и every</span>
+  <span class="tok-kw">const</span> total = <span class="tok-fn">sumPrices</span>(visible);
+  <span class="tok-kw">const</span> average = visible.length &gt; <span class="tok-num">0</span> ? Math.<span class="tok-fn">round</span>(total / visible.length) : <span class="tok-num">0</span>;
+  <span class="tok-kw">const</span> hasUrgent = visible.<span class="tok-fn">some</span>((order) =&gt; order.urgent);
+  <span class="tok-kw">const</span> allFrom300 = visible.length &gt; <span class="tok-num">0</span> &amp;&amp; visible.<span class="tok-fn">every</span>((order) =&gt; order.price &gt;= <span class="tok-num">300</span>);
+
+  orderStats.innerHTML =
+    <span class="tok-str">&#x27;&lt;div class=&quot;stat&quot;&gt;&lt;small&gt;Показано · filter&lt;/small&gt;&lt;b&gt;&#x27;</span> + visible.length + <span class="tok-str">&#x27; из &#x27;</span> + orders.length + <span class="tok-str">&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;</span> +
+    <span class="tok-str">&#x27;&lt;div class=&quot;stat&quot;&gt;&lt;small&gt;Сумма · reduce&lt;/small&gt;&lt;b&gt;&#x27;</span> + <span class="tok-fn">formatPrice</span>(total) + <span class="tok-str">&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;</span> +
+    <span class="tok-str">&#x27;&lt;div class=&quot;stat&quot;&gt;&lt;small&gt;Средний чек&lt;/small&gt;&lt;b&gt;&#x27;</span> + (visible.length ? <span class="tok-fn">formatPrice</span>(average) : <span class="tok-str">&#x27;—&#x27;</span>) + <span class="tok-str">&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;</span> +
+    <span class="tok-str">&#x27;&lt;div class=&quot;stat&quot;&gt;&lt;small&gt;some: есть срочные&lt;/small&gt;&lt;b&gt;&#x27;</span> + (hasUrgent ? <span class="tok-str">&#x27;да&#x27;</span> : <span class="tok-str">&#x27;нет&#x27;</span>) + <span class="tok-str">&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;</span> +
+    <span class="tok-str">&#x27;&lt;div class=&quot;stat&quot;&gt;&lt;small&gt;every: все от 300 ₽&lt;/small&gt;&lt;b&gt;&#x27;</span> + (allFrom300 ? <span class="tok-str">&#x27;да&#x27;</span> : <span class="tok-str">&#x27;нет&#x27;</span>) + <span class="tok-str">&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;</span>;
+
+  <span class="tok-kw">const</span> filterLine = activeStatus === <span class="tok-str">&#x27;all&#x27;</span>
+    ? <span class="tok-str">&#x27;orders&#x27;</span>
+    : <span class="tok-str">&#x27;orders.filter((order) =&gt; order.status === &quot;&#x27;</span> + activeStatus + <span class="tok-str">&#x27;&quot;)&#x27;</span>;
+
+  chainOut.textContent =
+    filterLine + <span class="tok-str">&#x27;\n&#x27;</span> +
+    <span class="tok-str">&#x27;  .sort(...)                 // &#x27;</span> + sortSelect.selectedOptions[<span class="tok-num">0</span>].textContent + <span class="tok-str">&#x27;\n&#x27;</span> +
+    <span class="tok-str">&#x27;  .map(orderCard)            // → HTML-карточки\n&#x27;</span> +
+    <span class="tok-str">&#x27;  .join(&quot;&quot;)                  // → одна строка для innerHTML\n\n&#x27;</span> +
+    <span class="tok-str">&#x27;// Статистика:\n&#x27;</span> +
+    <span class="tok-str">&#x27;reduce((sum, order) =&gt; sum + order.price, 0) → &#x27;</span> + <span class="tok-fn">formatPrice</span>(total) + <span class="tok-str">&#x27;\n&#x27;</span> +
+    <span class="tok-str">&#x27;some((order) =&gt; order.urgent) → &#x27;</span> + hasUrgent + <span class="tok-str">&#x27;\n&#x27;</span> +
+    <span class="tok-str">&#x27;every((order) =&gt; order.price &gt;= 300) → &#x27;</span> + allFrom300;
+}
+
+<span class="tok-com">// Переключение вкладок-фильтров</span>
+statusTabs.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">const</span> tab = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;.tab&#x27;</span>);
+  <span class="tok-kw">if</span> (!tab) <span class="tok-kw">return</span>;
+
+  activeStatus = tab.dataset.status;
+  statusTabs.<span class="tok-fn">querySelectorAll</span>(<span class="tok-str">&#x27;.tab&#x27;</span>).<span class="tok-fn">forEach</span>((button) =&gt; {
+    button.classList.<span class="tok-fn">toggle</span>(<span class="tok-str">&#x27;active&#x27;</span>, button === tab);
+  });
+  <span class="tok-fn">render</span>();
+});
+
+<span class="tok-com">// Смена сортировки</span>
+sortSelect.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;change&#x27;</span>, render);
+
+<span class="tok-fn">render</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>filter выбирает заказы по статусу</h4><p>Функция <code>filterOrders(list, status)</code> для статуса <code>'all'</code> возвращает весь массив, а для остальных вызывает <code>list.filter((order) =&gt; order.status === status)</code>. Колбэк возвращает <code>true</code> или <code>false</code> — <code>filter</code> оставляет только те элементы, где получилось <code>true</code>. Исходный <code>orders</code> не меняется.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>sort сортирует копию, а не оригинал</h4><p><code>sortOrders</code> сначала делает копию <code>const copy = [...list]</code>, а уже потом вызывает <code>copy.sort((a, b) =&gt; a.price - b.price)</code>. Если бы мы сортировали <code>orders</code> напрямую, исходный порядок заказов терялся бы при каждом переключении сортировки. Компаратор возвращает отрицательное число (a раньше b), положительное (b раньше a) или ноль.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>map превращает объекты в карточки</h4><p><code>visible.map(orderCard)</code> вызывает функцию <code>orderCard</code> для каждого заказа и собирает массив HTML-строк. Потом <code>join('')</code> склеивает их без разделителя, и <code>ordersList.innerHTML</code> вставляет разметку. Длина массива карточек равна длине <code>visible</code>.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>reduce, some, every считают статистику</h4><p><code>sumPrices</code> делает <code>list.reduce((sum, order) =&gt; sum + order.price, 0)</code>: аккумулятор <code>sum</code> стартует с нуля и накапливает цены. <code>some</code> отвечает, есть ли хотя бы один срочный заказ, <code>every</code> — все ли заказы стоят от 300 ₽. Для пустого результата <code>every</code> формально вернул бы <code>true</code>, поэтому мы добавили проверку <code>visible.length &gt; 0</code>.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Обработчики переключают состояние и вызывают render()</h4><p>Клик по вкладке меняет переменную <code>activeStatus</code>, переключает класс <code>active</code> у кнопок и заново вызывает <code>render()</code>. Смена сортировки тоже вызывает <code>render()</code>. Вся логика отрисовки живёт в одной функции — легко понять, откуда берётся то, что видно на экране.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li><code>map</code> — преобразует все элементы, возвращает новый массив той же длины; <code>filter</code> — оставляет подходящие, длина может уменьшиться.</li>
+        <li><code>reduce((acc, item) =&gt; ..., начальноеЗначение)</code> — сворачивает массив в одно значение; всегда передавай начальное значение.</li>
+        <li><code>find</code> возвращает первый подходящий элемент или <code>undefined</code>; <code>some</code>/<code>every</code> — булевы ответы «есть хотя бы один?» / «все?».</li>
+        <li><code>map</code>, <code>filter</code>, <code>reduce</code>, <code>find</code> не меняют исходный массив; <code>sort</code>, <code>reverse</code>, <code>splice</code> — меняют.</li>
+        <li>Методы можно объединять в цепочки: <code>orders.filter(...).map(...).reduce(...)</code>.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../08-massivy/index.html"><small>← Предыдущая</small><b>08. Массивы</b></a>
+<a class="next" href="../10-obekty/index.html"><small>Следующая →</small><b>10. Объекты</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>02. Типы данных — JS-about</title>
+  <meta name="description" content="Строки, числа, boolean, null, undefined, bigint, symbol и объекты — что это и как узнать тип.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Основы</span><span>/</span><span>Типы данных</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 02 · Основы</p>
+      <h1>Типы данных</h1>
+      <p class="lead">Строки, числа, boolean, null, undefined, bigint, symbol и объекты — что это и как узнать тип.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Семь примитивных типов, объекты и один оператор, который отвечает на вопрос «что это за значение?».</p>
+      <div class="cards">
+<article class="card"><h3>Примитивы: семь простых типов</h3><ul>
+<li><strong>string</strong> — текст в кавычках: <code>'привет'</code>, <code>"JS"</code>, <code>`шаблон`</code>.</li>
+<li><strong>number</strong> — любые числа, целые и дробные: <code>42</code>, <code>3.14</code>, <code>-7</code>. Отдельного «целого» типа нет.</li>
+<li><strong>boolean</strong> — только <code>true</code> или <code>false</code>.</li>
+<li><strong>null</strong> — «специально пусто», значение задано вручную.</li>
+<li><strong>undefined</strong> — «значения ещё нет», так бывает у переменной без начального значения.</li>
+<li><strong>bigint</strong> — очень большие целые числа: <code>9007199254740993n</code>.</li>
+<li><strong>symbol</strong> — уникальный идентификатор, обычно для скрытых свойств объектов.</li>
+</ul>
+<p>Всё остальное — <strong>объекты</strong>: обычные объекты <code>{ }</code>, массивы <code>[ ]</code>, функции, даты, карты и т. д.</p></article>
+<article class="card"><h3>typeof — узнать тип значения</h3><p>Оператор <code>typeof</code> возвращает строку с названием типа:</p>
+<pre class="snippet"><code><span class="tok-kw">typeof</span> <span class="tok-num">42</span>          <span class="tok-com">// &#x27;number&#x27;</span>
+<span class="tok-kw">typeof</span> <span class="tok-str">&#x27;привет&#x27;</span>    <span class="tok-com">// &#x27;string&#x27;</span>
+<span class="tok-kw">typeof</span> <span class="tok-const">true</span>        <span class="tok-com">// &#x27;boolean&#x27;</span>
+<span class="tok-kw">typeof</span> <span class="tok-const">undefined</span>   <span class="tok-com">// &#x27;undefined&#x27;</span>
+<span class="tok-kw">typeof</span> 42n         <span class="tok-com">// &#x27;bigint&#x27;</span>
+<span class="tok-kw">typeof</span> <span class="tok-fn">Symbol</span>()    <span class="tok-com">// &#x27;symbol&#x27;</span>
+<span class="tok-kw">typeof</span> {}          <span class="tok-com">// &#x27;object&#x27;</span>
+<span class="tok-kw">typeof</span> []          <span class="tok-com">// &#x27;object&#x27;  ← массив тоже объект</span>
+<span class="tok-kw">typeof</span> (() =&gt; {})  <span class="tok-com">// &#x27;function&#x27;</span></code></pre>
+<p class="warn"><strong>Ловушка:</strong> <code>typeof null</code> возвращает <code>'object'</code>. Это ошибка первых версий JavaScript, которую оставили для совместимости. Настоящий тип <code>null</code> проверяют так: <code>value === null</code>.</p></article>
+<article class="card"><h3>Массив — это объект, и как его отличить</h3><p>У массива <code>typeof</code> показывает <code>'object'</code>, поэтому для массивов есть отдельный метод <code>Array.isArray()</code>:</p>
+<pre class="snippet"><code>Array.<span class="tok-fn">isArray</span>([<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>])   <span class="tok-com">// true</span>
+Array.<span class="tok-fn">isArray</span>({ a: <span class="tok-num">1</span> })    <span class="tok-com">// false</span>
+Array.<span class="tok-fn">isArray</span>(<span class="tok-str">&#x27;123&#x27;</span>)       <span class="tok-com">// false</span></code></pre>
+<p>Более точное имя типа можно получить через <code>Object.prototype.toString.call(value)</code>: для массива это <code>'[object Array]'</code>, для даты — <code>'[object Date]'</code>.</p></article>
+<article class="card"><h3>Приведение типов: JS умеет превращать одно в другое</h3><p>Когда типы не совпадают, JavaScript часто преобразует значения автоматически — это называется <strong>приведением типов</strong> (type coercion).</p>
+<pre class="snippet"><code><span class="tok-str">&#x27;5&#x27;</span> + <span class="tok-num">1</span>      <span class="tok-com">// &#x27;51&#x27;  — число превратилось в строку</span>
+<span class="tok-str">&#x27;5&#x27;</span> - <span class="tok-num">1</span>      <span class="tok-com">// 4     — строка превратилась в число</span>
+<span class="tok-num">1</span> + <span class="tok-const">true</span>     <span class="tok-com">// 2     — true стал единицей</span>
+<span class="tok-fn">Boolean</span>(<span class="tok-num">0</span>)   <span class="tok-com">// false</span>
+<span class="tok-fn">Boolean</span>(<span class="tok-str">&#x27;0&#x27;</span>) <span class="tok-com">// true  — непустая строка всегда true</span>
+<span class="tok-fn">Number</span>(<span class="tok-str">&#x27;42&#x27;</span>) <span class="tok-com">// 42</span>
+<span class="tok-fn">Number</span>(<span class="tok-str">&#x27;abc&#x27;</span>)<span class="tok-com">// NaN   — «Not a Number»</span></code></pre>
+<p>Чтобы не полагаться на случай, преобразуй явно: <code>Number(value)</code>, <code>String(value)</code>, <code>Boolean(value)</code>. А для сравнения используй <code>===</code>, а не <code>==</code>.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Выбирай значение-образец и смотри, что о нём говорят <code>typeof</code>, <code>Array.isArray</code>, <code>Boolean()</code> и <code>Number()</code>. Отдельно обрати внимание на <code>null</code> и <code>Symbol</code>.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Типы данных»</em></div>
+        <div class="demo-body">
+<div class="chips" id="typeChips" role="group" aria-label="Примеры значений">
+  <button class="chip active" type="button" data-sample="number">42</button>
+  <button class="chip" type="button" data-sample="string">'42'</button>
+  <button class="chip" type="button" data-sample="boolean">true</button>
+  <button class="chip" type="button" data-sample="null">null</button>
+  <button class="chip" type="button" data-sample="undefined">undefined</button>
+  <button class="chip" type="button" data-sample="bigint">42n</button>
+  <button class="chip" type="button" data-sample="symbol">Symbol('id')</button>
+  <button class="chip" type="button" data-sample="array">[1, 2, 3]</button>
+  <button class="chip" type="button" data-sample="object">{ name: 'Аня' }</button>
+  <button class="chip" type="button" data-sample="function">() => {}</button>
+</div>
+
+<div class="stats" id="typeStats"></div>
+<p class="result" id="typeHint"></p>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// Образцы значений. Ключ — то, что написано в data-sample у кнопки.</span>
+<span class="tok-kw">const</span> samples = {
+  number: {
+    value: <span class="tok-num">42</span>,
+    hint: <span class="tok-str">&#x27;number — обычное число. В JavaScript все числа хранятся как числа с плавающей точкой.&#x27;</span>,
+  },
+  string: {
+    value: <span class="tok-str">&#x27;42&#x27;</span>,
+    hint: <span class="tok-str">&#x27;string — строка. Выглядит как число, но это текст: сложение со строкой склеивает, а не складывает.&#x27;</span>,
+  },
+  boolean: {
+    value: <span class="tok-const">true</span>,
+    hint: <span class="tok-str">&#x27;boolean — только true или false. Результат любого сравнения имеет этот тип.&#x27;</span>,
+  },
+  <span class="tok-const">null</span>: {
+    value: <span class="tok-const">null</span>,
+    hint: <span class="tok-str">&#x27;typeof null возвращает &quot;object&quot; — это историческая ошибка языка. Настоящий тип здесь null, проверяется через value === null.&#x27;</span>,
+  },
+  <span class="tok-const">undefined</span>: {
+    value: <span class="tok-const">undefined</span>,
+    hint: <span class="tok-str">&#x27;undefined значит «значение не задано». Появляется у переменных без инициализации и у отсутствующих свойств объекта.&#x27;</span>,
+  },
+  bigint: {
+    value: 42n,
+    hint: <span class="tok-str">&#x27;bigint — целое число произвольной точности. Нужен, когда обычного number не хватает (больше 2^53 − 1).&#x27;</span>,
+  },
+  symbol: {
+    value: <span class="tok-fn">Symbol</span>(<span class="tok-str">&#x27;id&#x27;</span>),
+    hint: <span class="tok-str">&#x27;symbol — уникальный идентификатор. Number(Symbol()) бросает TypeError: символ нельзя превратить в число.&#x27;</span>,
+  },
+  array: {
+    value: [<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>],
+    hint: <span class="tok-str">&#x27;Массив — это объект. typeof показывает &quot;object&quot;, а Array.isArray() честно отвечает true.&#x27;</span>,
+  },
+  object: {
+    value: { name: <span class="tok-str">&#x27;Аня&#x27;</span> },
+    hint: <span class="tok-str">&#x27;Обычный объект: набор пар «ключ — значение». typeof всегда возвращает &quot;object&quot;.&#x27;</span>,
+  },
+  <span class="tok-kw">function</span>: {
+    value: () =&gt; {},
+    hint: <span class="tok-str">&#x27;Функция — особый вид объекта. typeof для неё возвращает &quot;function&quot;, чтобы её было легко отличить.&#x27;</span>,
+  },
+};
+
+<span class="tok-kw">const</span> chips = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#typeChips&#x27;</span>);
+<span class="tok-kw">const</span> stats = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#typeStats&#x27;</span>);
+<span class="tok-kw">const</span> hint = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#typeHint&#x27;</span>);
+
+<span class="tok-com">// Как показать значение так, чтобы было понятно, какого оно типа</span>
+<span class="tok-kw">function</span> <span class="tok-fn">formatValue</span>(value) {
+  <span class="tok-kw">if</span> (<span class="tok-kw">typeof</span> value === <span class="tok-str">&#x27;string&#x27;</span>) <span class="tok-kw">return</span> <span class="tok-str">&#x27;&quot;&#x27;</span> + value + <span class="tok-str">&#x27;&quot;&#x27;</span>;
+  <span class="tok-kw">if</span> (<span class="tok-kw">typeof</span> value === <span class="tok-str">&#x27;bigint&#x27;</span>) <span class="tok-kw">return</span> value + <span class="tok-str">&#x27;n&#x27;</span>;
+  <span class="tok-kw">if</span> (<span class="tok-kw">typeof</span> value === <span class="tok-str">&#x27;symbol&#x27;</span>) <span class="tok-kw">return</span> value.<span class="tok-fn">toString</span>();
+  <span class="tok-kw">if</span> (<span class="tok-kw">typeof</span> value === <span class="tok-str">&#x27;function&#x27;</span>) <span class="tok-kw">return</span> <span class="tok-str">&#x27;() =&gt; {}&#x27;</span>;
+  <span class="tok-kw">if</span> (Array.<span class="tok-fn">isArray</span>(value)) <span class="tok-kw">return</span> <span class="tok-str">&#x27;[&#x27;</span> + value.<span class="tok-fn">map</span>(formatValue).<span class="tok-fn">join</span>(<span class="tok-str">&#x27;, &#x27;</span>) + <span class="tok-str">&#x27;]&#x27;</span>;
+  <span class="tok-kw">if</span> (value !== <span class="tok-const">null</span> &amp;&amp; <span class="tok-kw">typeof</span> value === <span class="tok-str">&#x27;object&#x27;</span>) <span class="tok-kw">return</span> JSON.<span class="tok-fn">stringify</span>(value);
+  <span class="tok-kw">return</span> <span class="tok-fn">String</span>(value); <span class="tok-com">// number, boolean, null, undefined</span>
+}
+
+<span class="tok-com">// «Настоящее» имя типа с обходом ловушки typeof null</span>
+<span class="tok-kw">function</span> <span class="tok-fn">exactType</span>(value) {
+  <span class="tok-kw">if</span> (value === <span class="tok-const">null</span>) <span class="tok-kw">return</span> <span class="tok-str">&#x27;null&#x27;</span>;
+  <span class="tok-kw">if</span> (Array.<span class="tok-fn">isArray</span>(value)) <span class="tok-kw">return</span> <span class="tok-str">&#x27;array&#x27;</span>;
+  <span class="tok-kw">return</span> <span class="tok-kw">typeof</span> value;
+}
+
+<span class="tok-com">// Показать данные выбранного образца</span>
+<span class="tok-kw">function</span> <span class="tok-fn">showSample</span>(key) {
+  <span class="tok-kw">const</span> item = samples[key];
+  <span class="tok-kw">const</span> value = item.value;
+
+  <span class="tok-com">// Boolean(value) показывает, считается ли значение истинным</span>
+  <span class="tok-kw">const</span> asBoolean = <span class="tok-fn">Boolean</span>(value);
+
+  <span class="tok-com">// Number(value) может бросить ошибку для Symbol — поэтому try/catch</span>
+  <span class="tok-kw">let</span> asNumber;
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">const</span> converted = <span class="tok-fn">Number</span>(value);
+    asNumber = Number.<span class="tok-fn">isNaN</span>(converted) ? <span class="tok-str">&#x27;NaN (не число)&#x27;</span> : <span class="tok-fn">String</span>(converted);
+  } <span class="tok-kw">catch</span> (error) {
+    asNumber = error.name + <span class="tok-str">&#x27;: символ нельзя превратить в число&#x27;</span>;
+  }
+
+  stats.innerHTML =
+    <span class="tok-str">&#x27;&lt;div class=&quot;stat&quot;&gt;&lt;small&gt;Значение&lt;/small&gt;&lt;b&gt;&#x27;</span> + <span class="tok-fn">formatValue</span>(value) + <span class="tok-str">&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;</span> +
+    <span class="tok-str">&#x27;&lt;div class=&quot;stat&quot;&gt;&lt;small&gt;typeof value&lt;/small&gt;&lt;b&gt;&#x27;</span> + <span class="tok-kw">typeof</span> value + <span class="tok-str">&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;</span> +
+    <span class="tok-str">&#x27;&lt;div class=&quot;stat&quot;&gt;&lt;small&gt;Настоящий тип&lt;/small&gt;&lt;b&gt;&#x27;</span> + <span class="tok-fn">exactType</span>(value) + <span class="tok-str">&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;</span> +
+    <span class="tok-str">&#x27;&lt;div class=&quot;stat&quot;&gt;&lt;small&gt;Boolean(value)&lt;/small&gt;&lt;b&gt;&#x27;</span> + asBoolean + <span class="tok-str">&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;</span> +
+    <span class="tok-str">&#x27;&lt;div class=&quot;stat&quot;&gt;&lt;small&gt;Number(value)&lt;/small&gt;&lt;b&gt;&#x27;</span> + asNumber + <span class="tok-str">&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;</span>;
+
+  hint.textContent = item.hint;
+}
+
+<span class="tok-com">// Один обработчик на все кнопки-чипсы (делегирование событий)</span>
+chips.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">const</span> chip = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;.chip&#x27;</span>);
+  <span class="tok-kw">if</span> (!chip) <span class="tok-kw">return</span>;
+
+  chips.<span class="tok-fn">querySelectorAll</span>(<span class="tok-str">&#x27;.chip&#x27;</span>).<span class="tok-fn">forEach</span>((button) =&gt; {
+    button.classList.<span class="tok-fn">toggle</span>(<span class="tok-str">&#x27;active&#x27;</span>, button === chip);
+  });
+
+  <span class="tok-fn">showSample</span>(chip.dataset.sample);
+});
+
+<span class="tok-com">// При загрузке показываем первый образец</span>
+<span class="tok-fn">showSample</span>(<span class="tok-str">&#x27;number&#x27;</span>);</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>Образцы лежат в объекте samples</h4><p>У каждой кнопки есть атрибут <code>data-sample="..."</code> с ключом. В объекте <code>samples</code> этому ключу соответствует настоящий JS-значение (не строка, а именно <code>42</code>, <code>null</code>, <code>42n</code>, массив, функция) и подсказка. Так демо работает с реальными типами, а не с текстом на кнопках.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>formatValue() красиво печатает значение</h4><p>Строку показываем в кавычках, <code>bigint</code> — с буквой <code>n</code>, массив — рекурсивно через <code>map(formatValue)</code>, объект — через <code>JSON.stringify</code>. Так сразу видно, что <code>"42"</code> и <code>42</code> — разные вещи.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>exactType() обходит ловушку typeof null</h4><p>Сначала отдельно проверяем <code>value === null</code> и возвращаем <code>'null'</code>, потом <code>Array.isArray(value)</code> — <code>'array'</code>, и только затем <code>typeof</code>. Поэтому в карточке «Настоящий тип» для <code>null</code> написано <code>null</code>, хотя <code>typeof</code> показывает <code>object</code>.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>Boolean() и Number() показывают приведение типов</h4><p><code>Boolean(value)</code> отвечает, истинно ли значение: <code>0</code>, <code>''</code>, <code>null</code>, <code>undefined</code>, <code>NaN</code> и <code>false</code> — ложные, всё остальное истинно (даже пустой массив и строка <code>'0'</code>). <code>Number(value)</code> превращает значение в число, а для <code>Symbol</code> бросает <code>TypeError</code> — поэтому вызов обёрнут в <code>try/catch</code>.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Делегирование событий на чипсах</h4><p>Вместо десяти обработчиков мы вешаем один <code>click</code> на контейнер <code>#typeChips</code>. Через <code>event.target.closest('.chip')</code> узнаём, по какой кнопке кликнули, переключаем класс <code>active</code> и вызываем <code>showSample(chip.dataset.sample)</code>.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Примитивы: <code>string</code>, <code>number</code>, <code>boolean</code>, <code>null</code>, <code>undefined</code>, <code>bigint</code>, <code>symbol</code>. Всё остальное — объекты.</li>
+        <li><code>typeof</code> возвращает тип строкой, но <code>typeof null === 'object'</code> и <code>typeof [] === 'object'</code>.</li>
+        <li>Массив проверяй через <code>Array.isArray()</code>, <code>null</code> — через <code>=== null</code>.</li>
+        <li>JS сам приводит типы (<code>'5' + 1 → '51'</code>); надёжнее приводить явно: <code>Number()</code>, <code>String()</code>, <code>Boolean()</code>.</li>
+        <li>Ложные значения: <code>false</code>, <code>0</code>, <code>''</code>, <code>null</code>, <code>undefined</code>, <code>NaN</code>. Пустые массив и объект — истинные.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../01-peremennye/index.html"><small>← Предыдущая</small><b>01. Переменные</b></a>
+<a class="next" href="../03-operatory/index.html"><small>Следующая →</small><b>03. Операторы</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

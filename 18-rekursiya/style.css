@@ -1,0 +1,64 @@
+/* Стили именно для темы «Рекурсия». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #0f766e; }
+
+.demo-col {
+  min-width: 0;
+}
+.demo-col .result {
+  margin-top: 14px;
+  margin-bottom: 0;
+}
+#factOut {
+  margin-top: 12px;
+  min-height: 250px;
+  font-size: 0.8rem;
+  max-height: 340px;
+}
+.fib-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+.fib-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: #f8f9fc;
+  min-width: 0;
+}
+.fib-box small {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.fib-box b {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.fib-box span {
+  font-size: 0.82rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+#fibMsg {
+  margin-top: 14px;
+  margin-bottom: 0;
+}
+@media (max-width: 560px) {
+  .fib-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .grid-2 {
+    gap: 28px;
+  }
+}

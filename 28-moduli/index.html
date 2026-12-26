@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>28. Модули: import и export — JS-about</title>
+  <meta name="description" content="Как разбивать код на файлы, экспортировать и импортировать значения и запускать модули в браузере.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Браузер и сеть</span><span>/</span><span>Модули: import и export</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 28 · Браузер и сеть</p>
+      <h1>Модули: import и export</h1>
+      <p class="lead">Как разбивать код на файлы, экспортировать и импортировать значения и запускать модули в браузере.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Синтаксис export/import, именованные и default-экспорты, подключение через &lt;script type=&quot;module&quot;&gt; и типичные грабли.</p>
+      <div class="cards">
+<article class="card"><h3>Зачем модули</h3><p>В большом проекте один файл быстро превращается в свалку: глобальные переменные конфликтуют, непонятно, кто что использует, а изменение одной функции ломает другую часть. Модули решают три задачи:</p>
+<ul>
+<li><strong>Изоляция.</strong> Код модуля не попадает в глобальную область. Всё, что не экспортировано, доступно только внутри файла.</li>
+<li><strong>Явные зависимости.</strong> В начале файла видно, что он берёт из других модулей: <code>import { fetchUser } from './api.js'</code>.</li>
+<li><strong>Переиспользование.</strong> Один и тот же модуль можно импортировать в разные места; браузер загрузит и выполнит его один раз.</li>
+</ul>
+<pre class="snippet"><code><span class="tok-com">// math.js</span>
+<span class="tok-kw">const</span> SECRET = <span class="tok-str">&#x27;видно только внутри math.js&#x27;</span>;
+<span class="tok-kw">export</span> <span class="tok-kw">function</span> <span class="tok-fn">add</span>(a, b) { <span class="tok-kw">return</span> a + b; }
+<span class="tok-kw">export</span> <span class="tok-kw">const</span> PI = <span class="tok-num">3.14159</span>;
+<span class="tok-kw">export</span> <span class="tok-kw">function</span> <span class="tok-fn">unusedHelper</span>() { <span class="tok-com">/* не экспортируется — снаружи недоступна */</span> }
+
+<span class="tok-com">// main.js</span>
+<span class="tok-kw">import</span> { add, PI } <span class="tok-kw">from</span> <span class="tok-str">&#x27;./math.js&#x27;</span>;
+console.<span class="tok-fn">log</span>(<span class="tok-fn">add</span>(<span class="tok-num">2</span>, <span class="tok-num">3</span>), PI); <span class="tok-com">// 5 3.14159</span>
+<span class="tok-com">// console.log(SECRET);      // ReferenceError: SECRET не экспортирован</span></code></pre>
+<p>Модули в браузере и Node.js следуют стандарту <strong>ES Modules (ESM)</strong>. Особенности модульного кода: он всегда работает в строгом режиме (<code>'use strict'</code>), <code>this</code> на верхнем уровне равен <code>undefined</code>, а <code>import</code>/<code>export</code> можно писать только на верхнем уровне файла (не внутри <code>if</code> или функции).</p>
+<p>Отдельный файл обычно отвечает за одну вещь: <code>math.js</code> — расчёты, <code>cart.js</code> — состояние корзины, <code>api.js</code> — запросы к серверу, <code>main.js</code> — связывает всё со страницей.</p></article>
+<article class="card"><h3>export и import: все формы</h3><p><strong>Именованный экспорт</strong> — самое частое. Экспортировать можно объявление сразу или списком в конце файла.</p>
+<pre class="snippet"><code><span class="tok-com">// math.js</span>
+<span class="tok-kw">export</span> <span class="tok-kw">const</span> PI = <span class="tok-num">3.14159</span>;
+<span class="tok-kw">export</span> <span class="tok-kw">function</span> <span class="tok-fn">formatPrice</span>(amount) {
+  <span class="tok-kw">return</span> amount.<span class="tok-fn">toLocaleString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>) + <span class="tok-str">&#x27; ₽&#x27;</span>;
+}
+
+<span class="tok-kw">const</span> CURRENCY = <span class="tok-str">&#x27;₽&#x27;</span>;
+<span class="tok-kw">function</span> <span class="tok-fn">round</span>(value) { <span class="tok-kw">return</span> Math.<span class="tok-fn">round</span>(value * <span class="tok-num">100</span>) / <span class="tok-num">100</span>; }
+<span class="tok-kw">export</span> { CURRENCY, round as roundValue }; <span class="tok-com">// список; можно переименовать</span></code></pre>
+<p><strong>Импорт именованных экспортов</strong> — в фигурных скобках, имена должны совпадать (или переименовываются через <code>as</code>):</p>
+<pre class="snippet"><code><span class="tok-kw">import</span> { formatPrice, PI } <span class="tok-kw">from</span> <span class="tok-str">&#x27;./math.js&#x27;</span>;
+<span class="tok-kw">import</span> { CURRENCY as symbol } <span class="tok-kw">from</span> <span class="tok-str">&#x27;./math.js&#x27;</span>;
+
+<span class="tok-com">// Все экспорты разом — объект-пространство имён</span>
+<span class="tok-kw">import</span> * as math <span class="tok-kw">from</span> <span class="tok-str">&#x27;./math.js&#x27;</span>;
+math.PI;            <span class="tok-com">// 3.14159</span>
+math.<span class="tok-fn">formatPrice</span>(<span class="tok-num">100</span>); <span class="tok-com">// &#x27;100 ₽&#x27;</span>
+
+<span class="tok-com">// Импорт ради побочного эффекта (например, подключение стилей или полифила)</span>
+<span class="tok-kw">import</span> <span class="tok-str">&#x27;./analytics.js&#x27;</span>;</code></pre>
+<p><strong>Экспорт по умолчанию (default)</strong> — один на модуль. Его импортируют без фигурных скобок и под любым именем:</p>
+<pre class="snippet"><code><span class="tok-com">// logger.js</span>
+<span class="tok-kw">export</span> <span class="tok-kw">default</span> <span class="tok-kw">function</span> <span class="tok-fn">log</span>(message) {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;[log] &#x27;</span> + message);
+}
+
+<span class="tok-com">// main.js</span>
+<span class="tok-kw">import</span> log <span class="tok-kw">from</span> <span class="tok-str">&#x27;./logger.js&#x27;</span>;     <span class="tok-com">// имя выбирает тот, кто импортирует</span>
+<span class="tok-kw">import</span> writeLog <span class="tok-kw">from</span> <span class="tok-str">&#x27;./logger.js&#x27;</span>; <span class="tok-com">// это тот же экспорт</span></code></pre>
+<p>Именованные и default-экспорты можно комбинировать в одном модуле:</p>
+<pre class="snippet"><code><span class="tok-com">// user.js</span>
+<span class="tok-kw">export</span> <span class="tok-kw">default</span> <span class="tok-kw">class</span> User { <span class="tok-com">/* ... */</span> }
+<span class="tok-kw">export</span> <span class="tok-kw">const</span> ROLE_ADMIN = <span class="tok-str">&#x27;admin&#x27;</span>;
+<span class="tok-kw">export</span> <span class="tok-kw">function</span> <span class="tok-fn">isAdmin</span>(user) { <span class="tok-kw">return</span> user.role === ROLE_ADMIN; }
+
+<span class="tok-com">// main.js</span>
+<span class="tok-kw">import</span> User, { isAdmin, ROLE_ADMIN as ADMIN } <span class="tok-kw">from</span> <span class="tok-str">&#x27;./user.js&#x27;</span>;</code></pre>
+<p><strong>Реэкспорт</strong> позволяет собрать экспорты нескольких файлов в одном «фасаде»:</p>
+<pre class="snippet"><code><span class="tok-com">// index.js</span>
+<span class="tok-kw">export</span> { formatPrice } <span class="tok-kw">from</span> <span class="tok-str">&#x27;./math.js&#x27;</span>;
+<span class="tok-kw">export</span> * <span class="tok-kw">from</span> <span class="tok-str">&#x27;./cart.js&#x27;</span>;
+<span class="tok-kw">export</span> { <span class="tok-kw">default</span> as Logger } <span class="tok-kw">from</span> <span class="tok-str">&#x27;./logger.js&#x27;</span>;</code></pre>
+<p class="warn"><strong>Не путай:</strong> <code>export default</code> — это не «главная функция модуля», а просто ещё один вид экспорта. Для утилит и функций предпочтительнее именованные экспорты: их имена одинаковы во всех файлах, удобнее искать и рефакторить. <code>import</code> — только для чтения: переприсвоить импортированную переменную нельзя. Но если экспортируется <code>let</code>, импорт увидит его новые значения (live bindings).</p></article>
+<article class="card"><h3>Подключение модулей в браузере</h3><p>В HTML модуль подключают тегом <code>&lt;script&gt;</code> с атрибутом <code>type="module"</code>:</p>
+<pre class="snippet"><code>&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;ru&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;title&gt;Магазин&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;button id=&quot;addBtn&quot;&gt;Добавить в корзину&lt;/button&gt;
+
+  &lt;!-- точка входа; все остальные файлы она импортирует сама --&gt;
+  &lt;script type=&quot;module&quot; src=&quot;./main.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<pre class="snippet"><code><span class="tok-com">// main.js — путь к файлу указывается относительно текущего файла и с расширением</span>
+<span class="tok-kw">import</span> { addItem, getSummary } <span class="tok-kw">from</span> <span class="tok-str">&#x27;./cart.js&#x27;</span>;
+<span class="tok-kw">import</span> formatPrice <span class="tok-kw">from</span> <span class="tok-str">&#x27;./format.js&#x27;</span>;
+
+<span class="tok-com">// ./ — тот же каталог, ../ — на уровень выше</span>
+<span class="tok-com">// абсолютный путь от корня сайта: &#x27;/js/api.js&#x27;</span></code></pre>
+<p>Что важно знать про <code>type="module"</code>:</p>
+<ul>
+<li><strong>Строгий режим.</strong> Модули всегда выполняются как <code>'use strict'</code>.</li>
+<li><strong>Своя область видимости.</strong> Переменные модуля не видны в других скриптах; общаться нужно через <code>import</code>/<code>export</code>. Глобальные функции из <code>main.js</code> не появятся в <code>window</code>.</li>
+<li><strong>Отложенное выполнение.</strong> Модули загружаются асинхронно и выполняются после разбора HTML, как <code>defer</code>: DOM к моменту запуска уже готов.</li>
+<li><strong>Нужен HTTP.</strong> Модули подчиняются CORS. При открытии <code>index.html</code> через <code>file://</code> браузер заблокирует импорт соседних файлов. Запусти локальный сервер в папке проекта: <code>python3 -m http.server 8000</code> — и открой <code>http://localhost:8000</code>.</li>
+<li><strong>Импорт статический.</strong> Путь в <code>import</code> — строка <code>'./cart.js'</code>, а не переменная. Он разрешается до выполнения кода.</li>
+</ul>
+<p><strong>Динамический импорт</strong> загружает модуль в нужный момент и возвращает промис — полезно для «ленивых» тяжёлых частей:</p>
+<pre class="snippet"><code>button.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, <span class="tok-kw">async</span> () =&gt; {
+  <span class="tok-kw">const</span> { openChart } = <span class="tok-kw">await</span> <span class="tok-kw">import</span>(<span class="tok-str">&#x27;./chart.js&#x27;</span>); <span class="tok-com">// загрузится только по клику</span>
+  <span class="tok-fn">openChart</span>(document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#chart&#x27;</span>));
+});</code></pre>
+<p>В коде, который запускается в Node.js, вместо тега <code>script</code> модуль указывают в <code>package.json</code>: <code>"type": "module"</code> (для <code>.js</code>) или используют расширение <code>.mjs</code>. Старый формат CommonJS с <code>require()</code> и <code>module.exports</code> в браузере напрямую не работает.</p></article>
+<article class="card"><h3>Практика: структура и типичные ошибки</h3><p>Пример структуры небольшого проекта:</p>
+<pre class="snippet"><code>project/
+├── index.html          &lt;script type=&quot;module&quot; src=&quot;./src/main.js&quot;&gt;&lt;/script&gt;
+└── src/
+    ├── main.js         точка входа: обработчики, отрисовка
+    ├── math.js         formatPrice, applyDiscount
+    ├── cart.js         состояние корзины + расчёты
+    └── api.js          запросы fetch</code></pre>
+<ul>
+<li><strong>Забыто расширение или точка.</strong> <code>import { x } from 'math.js'</code> или <code>'./math'</code> в браузере не сработают: нужен <code>'./math.js'</code>. Голые имена вроде <code>import dayjs from 'dayjs'</code> в браузере требуют <code>import map</code> или сборщика.</li>
+<li><strong>Несколько файлов связаны циклически.</strong> <code>a.js</code> импортирует <code>b.js</code>, а <code>b.js</code> — <code>a.js</code>: часть импортов окажется не инициализирована к моменту использования. Вынеси общее в третий модуль.</li>
+<li><strong>Нет экспорта.</strong> <code>import { foo } from './x.js'</code>, а в <code>x.js</code> нет <code>export</code> у <code>foo</code> — браузер выдаст ошибку загрузки модуля. Проверяй консоль и вкладку Network.</li>
+<li><strong>Модуль — не «просто скрипт».</strong> Код из старого урока с глобальными переменными, который соседние скрипты используют через <code>window</code>, с модулями не заработает, пока не добавишь экспорт/импорт.</li>
+<li><strong>Сборщик.</strong> В больших проектах модули обрабатывает сборщик (Vite, webpack, Rollup): он собирает много файлов в один или несколько бандлов, поддерживает голые импорты из <code>node_modules</code> и оптимизирует загрузку. Синтаксис <code>import</code>/<code>export</code> при этом остаётся тем же.</li>
+</ul>
+<p class="tip">В демо ниже три модуля показаны внутри одного <code>script.js</code>: это имитация, чтобы страница работала и при открытии через <code>file://</code>. Настоящий код модулей лежит во вкладках справа — его можно разложить по файлам <code>math.js</code>, <code>cart.js</code> и <code>main.js</code> и запустить через локальный сервер.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Слева работает корзина: добавляй товары и меняй скидку. Справа — вкладки с настоящим кодом трёх модулей и схема зависимостей: <code>math.js</code> → <code>cart.js</code> → <code>main.js</code>. Щёлкни по вкладке или блоку схемы, чтобы прочитать соответствующий файл. В этом демо модули имитируются функциями с явными зависимостями внутри одного скрипта — вкладки показывают, как они выглядели бы в отдельных файлах.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Модули: import и export»</em></div>
+        <div class="demo-body">
+<div class="modules-lab">
+  <div class="cart-panel">
+    <h3>🛒 Корзина</h3>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="productSelect">Товар</label>
+        <select id="productSelect">
+          <option value="mug">Кружка — 790 ₽</option>
+          <option value="tee">Футболка — 1490 ₽</option>
+          <option value="stickers">Стикеры — 290 ₽</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="qtyInput">Количество, шт.</label>
+        <input id="qtyInput" type="number" min="1" max="20" step="1" value="1">
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="discountSelect">Скидка</label>
+        <select id="discountSelect">
+          <option value="0">без скидки</option>
+          <option value="10">10%</option>
+          <option value="15">15%</option>
+          <option value="20">20%</option>
+        </select>
+      </div>
+      <div class="field add-field">
+        <button id="addBtn" class="btn" type="button">Добавить: addItem()</button>
+      </div>
+    </div>
+
+    <ul class="cart-list" id="cartList"></ul>
+
+    <div class="cart-summary">
+      <div><small>Подытог</small><b id="subtotalOut">0 ₽</b></div>
+      <div><small>Скидка <span id="discountLabel">0%</span></small><b id="savingsOut">0 ₽</b></div>
+      <div class="total"><small>Итого</small><b id="totalOut">0 ₽</b></div>
+    </div>
+
+    <div class="btn-row" style="margin-top: 14px">
+      <button id="clearCartBtn" class="btn btn-ghost btn-sm" type="button">Очистить: cart.clear()</button>
+    </div>
+
+    <p class="result" id="cartMsg">Добавь товар — увидишь, какие функции модулей вызываются.</p>
+  </div>
+
+  <div class="module-panel">
+    <div class="tabs module-tabs" id="moduleTabs" role="tablist" aria-label="Файлы модулей">
+      <button class="tab active" type="button" role="tab" aria-selected="true" data-module="math">math.js</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-module="cart">cart.js</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-module="main">main.js</button>
+    </div>
+
+    <pre class="snippet module-code"><code id="moduleCode"></code></pre>
+
+    <div class="flow" id="moduleFlow" aria-label="Схема зависимостей модулей">
+      <button class="flow-node" type="button" data-module="math">
+        <small>math.js</small><b>formatPrice · applyDiscount</b>
+      </button>
+      <span class="flow-arrow">→ import →</span>
+      <button class="flow-node" type="button" data-module="cart">
+        <small>cart.js</small><b>addItem · clear · getSummary</b>
+      </button>
+      <span class="flow-arrow">→ import →</span>
+      <button class="flow-node" type="button" data-module="main">
+        <small>main.js</small><b>DOM · обработчики</b>
+      </button>
+    </div>
+
+    <p class="small muted" id="moduleNote" style="margin: 12px 0 0"></p>
+    <p class="small muted" style="margin: 10px 0 0">В настоящем проекте: <code>&lt;script type="module" src="./main.js"&gt;&lt;/script&gt;</code> и запуск через локальный HTTP-сервер.</p>
+  </div>
+</div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// ======================================================================</span>
+<span class="tok-com">// ТРИ «МОДУЛЯ» ВНУТРИ ОДНОГО ФАЙЛА</span>
+<span class="tok-com">// В настоящем проекте это были бы math.js, cart.js и main.js.</span>
+<span class="tok-com">// Здесь зависимости передаются явно: MathModule → CartModule → main.</span>
+<span class="tok-com">// ======================================================================</span>
+
+<span class="tok-com">// ---------- math.js: чистые функции, ничего не знают о DOM ----------</span>
+<span class="tok-kw">const</span> MathModule = (() =&gt; {
+  <span class="tok-kw">const</span> CURRENCY = <span class="tok-str">&#x27;₽&#x27;</span>;
+
+  <span class="tok-kw">function</span> <span class="tok-fn">formatPrice</span>(amount) {
+    <span class="tok-kw">return</span> amount.<span class="tok-fn">toLocaleString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>) + <span class="tok-str">&#x27; &#x27;</span> + CURRENCY;
+  }
+
+  <span class="tok-kw">function</span> <span class="tok-fn">applyDiscount</span>(amount, percent) {
+    <span class="tok-kw">const</span> safePercent = Math.<span class="tok-fn">min</span>(<span class="tok-num">100</span>, Math.<span class="tok-fn">max</span>(<span class="tok-num">0</span>, percent));
+    <span class="tok-kw">return</span> Math.<span class="tok-fn">round</span>(amount * (<span class="tok-num">1</span> - safePercent / <span class="tok-num">100</span>));
+  }
+
+  <span class="tok-com">// Аналог: export { CURRENCY, formatPrice, applyDiscount }</span>
+  <span class="tok-kw">return</span> { CURRENCY, formatPrice, applyDiscount };
+})();
+
+<span class="tok-com">// ---------- cart.js: состояние корзины, зависит от math.js ----------</span>
+<span class="tok-com">// Деструктуризация параметра имитирует:</span>
+<span class="tok-com">// import { formatPrice, applyDiscount } from &#x27;./math.js&#x27;;</span>
+<span class="tok-kw">const</span> CartModule = (({ formatPrice, applyDiscount }) =&gt; {
+  <span class="tok-kw">const</span> items = []; <span class="tok-com">// приватная переменная модуля: снаружи недоступна</span>
+
+  <span class="tok-kw">function</span> <span class="tok-fn">addItem</span>(product, quantity = <span class="tok-num">1</span>) {
+    <span class="tok-kw">const</span> existing = items.<span class="tok-fn">find</span>((item) =&gt; item.id === product.id);
+
+    <span class="tok-kw">if</span> (existing) {
+      existing.quantity += quantity;
+    } <span class="tok-kw">else</span> {
+      items.<span class="tok-fn">push</span>({ ...product, quantity });
+    }
+
+    <span class="tok-kw">return</span> items.length; <span class="tok-com">// количество позиций в корзине</span>
+  }
+
+  <span class="tok-kw">function</span> <span class="tok-fn">clear</span>() {
+    items.length = <span class="tok-num">0</span>;
+  }
+
+  <span class="tok-kw">function</span> <span class="tok-fn">getSummary</span>(discountPercent = <span class="tok-num">0</span>) {
+    <span class="tok-kw">const</span> subtotal = items.<span class="tok-fn">reduce</span>((sum, item) =&gt; sum + item.price * item.quantity, <span class="tok-num">0</span>);
+    <span class="tok-kw">const</span> total = <span class="tok-fn">applyDiscount</span>(subtotal, discountPercent);
+
+    <span class="tok-kw">return</span> {
+      items: items.<span class="tok-fn">map</span>((item) =&gt; ({ ...item })), <span class="tok-com">// копии, чтобы снаружи не меняли items напрямую</span>
+      subtotalText: <span class="tok-fn">formatPrice</span>(subtotal),
+      savingsText: <span class="tok-fn">formatPrice</span>(subtotal - total),
+      totalText: <span class="tok-fn">formatPrice</span>(total),
+    };
+  }
+
+  <span class="tok-com">// Аналог: export { addItem, clear, getSummary }</span>
+  <span class="tok-kw">return</span> { addItem, clear, getSummary };
+})(MathModule);
+
+<span class="tok-com">// ---------- main.js: точка входа, связывает модули с DOM ----------</span>
+<span class="tok-com">// Аналог:</span>
+<span class="tok-com">// import { formatPrice } from &#x27;./math.js&#x27;;</span>
+<span class="tok-com">// import { addItem, clear, getSummary } from &#x27;./cart.js&#x27;;</span>
+<span class="tok-kw">const</span> { formatPrice } = MathModule;
+<span class="tok-kw">const</span> { addItem, clear, getSummary } = CartModule;
+
+<span class="tok-kw">const</span> PRODUCTS = [
+  { id: <span class="tok-str">&#x27;mug&#x27;</span>, title: <span class="tok-str">&#x27;Кружка&#x27;</span>, price: <span class="tok-num">790</span> },
+  { id: <span class="tok-str">&#x27;tee&#x27;</span>, title: <span class="tok-str">&#x27;Футболка&#x27;</span>, price: <span class="tok-num">1490</span> },
+  { id: <span class="tok-str">&#x27;stickers&#x27;</span>, title: <span class="tok-str">&#x27;Стикеры&#x27;</span>, price: <span class="tok-num">290</span> },
+];
+
+<span class="tok-com">// ---------- ССЫЛКИ НА DOM ----------</span>
+<span class="tok-kw">const</span> productSelect = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#productSelect&#x27;</span>);
+<span class="tok-kw">const</span> qtyInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#qtyInput&#x27;</span>);
+<span class="tok-kw">const</span> discountSelect = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#discountSelect&#x27;</span>);
+<span class="tok-kw">const</span> addBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#addBtn&#x27;</span>);
+<span class="tok-kw">const</span> clearCartBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#clearCartBtn&#x27;</span>);
+<span class="tok-kw">const</span> cartList = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#cartList&#x27;</span>);
+<span class="tok-kw">const</span> subtotalOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#subtotalOut&#x27;</span>);
+<span class="tok-kw">const</span> savingsOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#savingsOut&#x27;</span>);
+<span class="tok-kw">const</span> totalOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#totalOut&#x27;</span>);
+<span class="tok-kw">const</span> discountLabel = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#discountLabel&#x27;</span>);
+<span class="tok-kw">const</span> cartMsg = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#cartMsg&#x27;</span>);
+
+<span class="tok-kw">const</span> moduleTabs = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#moduleTabs&#x27;</span>);
+<span class="tok-kw">const</span> moduleCode = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#moduleCode&#x27;</span>);
+<span class="tok-kw">const</span> moduleFlow = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#moduleFlow&#x27;</span>);
+<span class="tok-kw">const</span> moduleNote = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#moduleNote&#x27;</span>);
+
+<span class="tok-com">// ---------- ОТРИСОВКА КОРЗИНЫ (main.js) ----------</span>
+<span class="tok-kw">function</span> <span class="tok-fn">renderCart</span>() {
+  <span class="tok-kw">const</span> discount = <span class="tok-fn">Number</span>(discountSelect.value);
+  <span class="tok-kw">const</span> summary = <span class="tok-fn">getSummary</span>(discount);
+
+  <span class="tok-com">// Список товаров: товары статические, поэтому шаблонные строки безопасны</span>
+  <span class="tok-kw">if</span> (summary.items.length === <span class="tok-num">0</span>) {
+    cartList.innerHTML = <span class="tok-str">&#x27;&lt;li class=&quot;cart-empty&quot;&gt;Корзина пуста — выбери товар и нажми «Добавить»&lt;/li&gt;&#x27;</span>;
+  } <span class="tok-kw">else</span> {
+    cartList.innerHTML = summary.items
+      .<span class="tok-fn">map</span>((item) =&gt; {
+        <span class="tok-kw">const</span> lineTotal = <span class="tok-fn">formatPrice</span>(item.price * item.quantity);
+        <span class="tok-kw">return</span> (
+          <span class="tok-str">&#x27;&lt;li class=&quot;cart-item&quot;&gt;&#x27;</span> +
+            <span class="tok-str">&#x27;&lt;div&gt;&#x27;</span> +
+              <span class="tok-str">&#x27;&lt;b&gt;&#x27;</span> + item.title + <span class="tok-str">&#x27;&lt;/b&gt;&#x27;</span> +
+              <span class="tok-str">&#x27;&lt;small&gt;&#x27;</span> + item.quantity + <span class="tok-str">&#x27; × &#x27;</span> + <span class="tok-fn">formatPrice</span>(item.price) + <span class="tok-str">&#x27;&lt;/small&gt;&#x27;</span> +
+            <span class="tok-str">&#x27;&lt;/div&gt;&#x27;</span> +
+            <span class="tok-str">&#x27;&lt;span&gt;&#x27;</span> + lineTotal + <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span> +
+          <span class="tok-str">&#x27;&lt;/li&gt;&#x27;</span>
+        );
+      })
+      .<span class="tok-fn">join</span>(<span class="tok-str">&#x27;&#x27;</span>);
+  }
+
+  subtotalOut.textContent = summary.subtotalText;
+  savingsOut.textContent = summary.savingsText;
+  totalOut.textContent = summary.totalText;
+  discountLabel.textContent = discount + <span class="tok-str">&#x27;%&#x27;</span>;
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">setCartMessage</span>(text, kind) {
+  cartMsg.textContent = text;
+  cartMsg.className = <span class="tok-str">&#x27;result &#x27;</span> + (kind || <span class="tok-str">&#x27;&#x27;</span>);
+}
+
+<span class="tok-com">// ---------- ДЕЙСТВИЯ ПОЛЬЗОВАТЕЛЯ (main.js вызывает cart.js) ----------</span>
+addBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">const</span> product = PRODUCTS.<span class="tok-fn">find</span>((item) =&gt; item.id === productSelect.value);
+  <span class="tok-kw">const</span> quantity = <span class="tok-fn">Number</span>(qtyInput.value);
+
+  <span class="tok-kw">if</span> (!Number.<span class="tok-fn">isInteger</span>(quantity) || quantity &lt; <span class="tok-num">1</span> || quantity &gt; <span class="tok-num">20</span>) {
+    <span class="tok-fn">renderCart</span>();
+    <span class="tok-fn">setCartMessage</span>(<span class="tok-str">&#x27;Количество должно быть целым числом от 1 до 20 — cart.addItem() не вызывался.&#x27;</span>, <span class="tok-str">&#x27;bad&#x27;</span>);
+    qtyInput.<span class="tok-fn">focus</span>();
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-kw">const</span> positions = <span class="tok-fn">addItem</span>(product, quantity);
+  <span class="tok-fn">renderCart</span>();
+
+  <span class="tok-fn">setCartMessage</span>(
+    <span class="tok-str">&#x27;main.js вызвал addItem() из cart.js: товар «&#x27;</span> + product.title + <span class="tok-str">&#x27;» × &#x27;</span> + quantity +
+    <span class="tok-str">&#x27;. addItem() вернул &#x27;</span> + positions + <span class="tok-str">&#x27; — число позиций в корзине. Суммы пересчитал getSummary(), &#x27;</span> +
+    <span class="tok-str">&#x27;который внутри обращается к formatPrice() и applyDiscount() из math.js.&#x27;</span>,
+    <span class="tok-str">&#x27;good&#x27;</span>
+  );
+});
+
+discountSelect.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;change&#x27;</span>, () =&gt; {
+  <span class="tok-kw">const</span> discount = <span class="tok-fn">Number</span>(discountSelect.value);
+  <span class="tok-fn">renderCart</span>();
+
+  <span class="tok-fn">setCartMessage</span>(
+    <span class="tok-str">&#x27;main.js вызвал getSummary(&#x27;</span> + discount + <span class="tok-str">&#x27;) из cart.js → внутри сработал applyDiscount() из math.js. &#x27;</span> +
+    <span class="tok-str">&#x27;Скидка применена к подытогу, итог пересчитан без перезагрузки.&#x27;</span>,
+    <span class="tok-str">&#x27;good&#x27;</span>
+  );
+});
+
+clearCartBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">const</span> hadItems = <span class="tok-fn">getSummary</span>(<span class="tok-num">0</span>).items.length &gt; <span class="tok-num">0</span>;
+
+  <span class="tok-kw">if</span> (!hadItems) {
+    <span class="tok-fn">setCartMessage</span>(<span class="tok-str">&#x27;Корзина уже пуста — cart.clear() вызывать нечего.&#x27;</span>, <span class="tok-str">&#x27;&#x27;</span>);
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-fn">clear</span>();
+  <span class="tok-fn">renderCart</span>();
+  <span class="tok-fn">setCartMessage</span>(
+    <span class="tok-str">&#x27;main.js вызвал clear() из cart.js: приватный массив items очищен. getSummary() теперь возвращает нули и пустой список.&#x27;</span>,
+    <span class="tok-str">&#x27;good&#x27;</span>
+  );
+});
+
+<span class="tok-com">// ======================================================================</span>
+<span class="tok-com">// ВКЛАДКИ С НАСТОЯЩИМ КОДОМ МОДУЛЕЙ (как в отдельных файлах)</span>
+<span class="tok-com">// ======================================================================</span>
+<span class="tok-kw">const</span> MODULE_FILES = {
+  math: [
+    <span class="tok-str">&#x27;// math.js — чистые функции, ничего не знают о DOM&#x27;</span>,
+    <span class="tok-str">&quot;export const CURRENCY = &#x27;₽&#x27;;&quot;</span>,
+    <span class="tok-str">&#x27;&#x27;</span>,
+    <span class="tok-str">&#x27;export function formatPrice(amount) {&#x27;</span>,
+    <span class="tok-str">&quot;  return amount.toLocaleString(&#x27;ru-RU&#x27;) + &#x27; &#x27; + CURRENCY;&quot;</span>,
+    <span class="tok-str">&#x27;}&#x27;</span>,
+    <span class="tok-str">&#x27;&#x27;</span>,
+    <span class="tok-str">&#x27;export function applyDiscount(amount, percent) {&#x27;</span>,
+    <span class="tok-str">&#x27;  const safePercent = Math.min(100, Math.max(0, percent));&#x27;</span>,
+    <span class="tok-str">&#x27;  return Math.round(amount * (1 - safePercent / 100));&#x27;</span>,
+    <span class="tok-str">&#x27;}&#x27;</span>,
+  ].<span class="tok-fn">join</span>(<span class="tok-str">&#x27;\n&#x27;</span>),
+
+  cart: [
+    <span class="tok-str">&#x27;// cart.js — состояние корзины и правила расчёта&#x27;</span>,
+    <span class="tok-str">&quot;import { formatPrice, applyDiscount } from &#x27;./math.js&#x27;;&quot;</span>,
+    <span class="tok-str">&#x27;&#x27;</span>,
+    <span class="tok-str">&#x27;const items = []; // приватное состояние модуля&#x27;</span>,
+    <span class="tok-str">&#x27;&#x27;</span>,
+    <span class="tok-str">&#x27;export function addItem(product, quantity = 1) {&#x27;</span>,
+    <span class="tok-str">&#x27;  const existing = items.find((item) =&gt; item.id === product.id);&#x27;</span>,
+    <span class="tok-str">&#x27;  if (existing) existing.quantity += quantity;&#x27;</span>,
+    <span class="tok-str">&#x27;  else items.push({ ...product, quantity });&#x27;</span>,
+    <span class="tok-str">&#x27;  return items.length;&#x27;</span>,
+    <span class="tok-str">&#x27;}&#x27;</span>,
+    <span class="tok-str">&#x27;&#x27;</span>,
+    <span class="tok-str">&#x27;export function clear() {&#x27;</span>,
+    <span class="tok-str">&#x27;  items.length = 0;&#x27;</span>,
+    <span class="tok-str">&#x27;}&#x27;</span>,
+    <span class="tok-str">&#x27;&#x27;</span>,
+    <span class="tok-str">&#x27;export function getSummary(discountPercent = 0) {&#x27;</span>,
+    <span class="tok-str">&#x27;  const subtotal = items.reduce((sum, item) =&gt; sum + item.price * item.quantity, 0);&#x27;</span>,
+    <span class="tok-str">&#x27;  const total = applyDiscount(subtotal, discountPercent);&#x27;</span>,
+    <span class="tok-str">&#x27;  return {&#x27;</span>,
+    <span class="tok-str">&#x27;    items: items.map((item) =&gt; ({ ...item })),&#x27;</span>,
+    <span class="tok-str">&#x27;    subtotalText: formatPrice(subtotal),&#x27;</span>,
+    <span class="tok-str">&#x27;    savingsText: formatPrice(subtotal - total),&#x27;</span>,
+    <span class="tok-str">&#x27;    totalText: formatPrice(total),&#x27;</span>,
+    <span class="tok-str">&#x27;  };&#x27;</span>,
+    <span class="tok-str">&#x27;}&#x27;</span>,
+  ].<span class="tok-fn">join</span>(<span class="tok-str">&#x27;\n&#x27;</span>),
+
+  main: [
+    <span class="tok-str">&#x27;// main.js — точка входа; подключён как &lt;script type=&quot;module&quot;&gt;&#x27;</span>,
+    <span class="tok-str">&quot;import { formatPrice } from &#x27;./math.js&#x27;;&quot;</span>,
+    <span class="tok-str">&quot;import { addItem, clear, getSummary } from &#x27;./cart.js&#x27;;&quot;</span>,
+    <span class="tok-str">&#x27;&#x27;</span>,
+    <span class="tok-str">&#x27;const PRODUCTS = [&#x27;</span>,
+    <span class="tok-str">&quot;  { id: &#x27;mug&#x27;, title: &#x27;Кружка&#x27;, price: 790 },&quot;</span>,
+    <span class="tok-str">&quot;  { id: &#x27;tee&#x27;, title: &#x27;Футболка&#x27;, price: 1490 },&quot;</span>,
+    <span class="tok-str">&quot;  { id: &#x27;stickers&#x27;, title: &#x27;Стикеры&#x27;, price: 290 },&quot;</span>,
+    <span class="tok-str">&#x27;];&#x27;</span>,
+    <span class="tok-str">&#x27;&#x27;</span>,
+    <span class="tok-str">&quot;const discountSelect = document.querySelector(&#x27;#discountSelect&#x27;);&quot;</span>,
+    <span class="tok-str">&quot;const productSelect = document.querySelector(&#x27;#productSelect&#x27;);&quot;</span>,
+    <span class="tok-str">&quot;const qtyInput = document.querySelector(&#x27;#qtyInput&#x27;);&quot;</span>,
+    <span class="tok-str">&quot;const addBtn = document.querySelector(&#x27;#addBtn&#x27;);&quot;</span>,
+    <span class="tok-str">&#x27;&#x27;</span>,
+    <span class="tok-str">&#x27;function renderCart() {&#x27;</span>,
+    <span class="tok-str">&#x27;  const summary = getSummary(Number(discountSelect.value));&#x27;</span>,
+    <span class="tok-str">&quot;  // ... выводим summary.items, summary.subtotalText, summary.totalText в DOM&quot;</span>,
+    <span class="tok-str">&#x27;}&#x27;</span>,
+    <span class="tok-str">&#x27;&#x27;</span>,
+    <span class="tok-str">&quot;addBtn.addEventListener(&#x27;click&#x27;, () =&gt; {&quot;</span>,
+    <span class="tok-str">&#x27;  const product = PRODUCTS.find((p) =&gt; p.id === productSelect.value);&#x27;</span>,
+    <span class="tok-str">&#x27;  const positions = addItem(product, Number(qtyInput.value));&#x27;</span>,
+    <span class="tok-str">&#x27;  renderCart();&#x27;</span>,
+    <span class="tok-str">&quot;  console.log(&#x27;Позиций в корзине:&#x27;, positions);&quot;</span>,
+    <span class="tok-str">&#x27;});&#x27;</span>,
+  ].<span class="tok-fn">join</span>(<span class="tok-str">&#x27;\n&#x27;</span>),
+};
+
+<span class="tok-kw">const</span> MODULE_NOTES = {
+  math: <span class="tok-str">&#x27;math.js ничего не знает о корзине и DOM: только чистые функции. Их легко тестировать и использовать повторно.&#x27;</span>,
+  cart: <span class="tok-str">&#x27;cart.js импортирует математику и хранит приватный массив items. Снаружи доступны только addItem, clear и getSummary — изменять items напрямую нельзя.&#x27;</span>,
+  main: <span class="tok-str">&#x27;main.js — точка входа: импортирует оба модуля, читает поля, вызывает функции корзины и обновляет DOM. Именно его подключает &lt;script type=&quot;module&quot; src=&quot;./main.js&quot;&gt;.&#x27;</span>,
+};
+
+<span class="tok-kw">function</span> <span class="tok-fn">showModule</span>(name) {
+  <span class="tok-kw">if</span> (!MODULE_FILES[name]) <span class="tok-kw">return</span>;
+
+  moduleCode.textContent = MODULE_FILES[name];
+  moduleNote.textContent = MODULE_NOTES[name];
+
+  moduleTabs.<span class="tok-fn">querySelectorAll</span>(<span class="tok-str">&#x27;.tab&#x27;</span>).<span class="tok-fn">forEach</span>((tab) =&gt; {
+    <span class="tok-kw">const</span> active = tab.dataset.module === name;
+    tab.classList.<span class="tok-fn">toggle</span>(<span class="tok-str">&#x27;active&#x27;</span>, active);
+    tab.<span class="tok-fn">setAttribute</span>(<span class="tok-str">&#x27;aria-selected&#x27;</span>, <span class="tok-fn">String</span>(active));
+  });
+
+  moduleFlow.<span class="tok-fn">querySelectorAll</span>(<span class="tok-str">&#x27;.flow-node&#x27;</span>).<span class="tok-fn">forEach</span>((node) =&gt; {
+    node.classList.<span class="tok-fn">toggle</span>(<span class="tok-str">&#x27;active&#x27;</span>, node.dataset.module === name);
+  });
+}
+
+moduleTabs.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">const</span> tab = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;.tab&#x27;</span>);
+  <span class="tok-kw">if</span> (tab) <span class="tok-fn">showModule</span>(tab.dataset.module);
+});
+
+moduleFlow.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">const</span> node = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;.flow-node&#x27;</span>);
+  <span class="tok-kw">if</span> (node) <span class="tok-fn">showModule</span>(node.dataset.module);
+});
+
+<span class="tok-com">// ======================================================================</span>
+<span class="tok-com">// СТАРТ</span>
+<span class="tok-com">// ======================================================================</span>
+<span class="tok-fn">renderCart</span>();
+<span class="tok-fn">showModule</span>(<span class="tok-str">&#x27;math&#x27;</span>);</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>Три модуля в одном файле — и зачем так</h4><p>Страница открывается как файл, а браузер запрещает <code>import</code> из соседних файлов через <code>file://</code>. Поэтому демо имитирует модули: <code>MathModule</code> — это IIFE, которая возвращает объект с функциями (аналог экспорта), <code>CartModule</code> получает зависимости через параметр <code>({ formatPrice, applyDiscount })</code> (аналог импорта), а <code>main</code> получает нужные функции деструктуризацией. Приватные <code>items</code> и <code>CURRENCY</code> остаются внутри замыканий и снаружи не видны — ровно как в настоящих модулях.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>MathModule: чистые функции и «экспорт»</h4><p>Внутри <code>MathModule</code> объявлены <code>CURRENCY</code>, <code>formatPrice(amount)</code> и <code>applyDiscount(amount, percent)</code>. <code>applyDiscount</code> ограничивает процент диапазоном 0–100 и округляет результат. Возвращаемый объект <code>{ CURRENCY, formatPrice, applyDiscount }</code> — это те имена, которые модуль отдаёт наружу; на вкладке <code>math.js</code> то же самое записано через <code>export</code>.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>CartModule: приватный массив items</h4><p><code>items</code> объявлен внутри <code>CartModule</code> и не возвращается наружу. <code>addItem(product, quantity)</code> ищет товар по <code>id</code>: если он уже в корзине, увеличивает <code>quantity</code>, иначе добавляет копию через spread. <code>clear()</code> очищает массив. <code>getSummary(discountPercent)</code> через <code>reduce</code> считает подытог, вызывает <code>applyDiscount</code> и <code>formatPrice</code> из <code>MathModule</code> и возвращает объект с копиями товаров и готовыми строками сумм.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>main: обработчики и отрисовка</h4><p>В <code>main</code> из модулей «импортируются» <code>formatPrice</code>, <code>addItem</code>, <code>clear</code> и <code>getSummary</code>. Кнопка «Добавить» находит товар в <code>PRODUCTS</code>, проверяет количество (целое от 1 до 20), вызывает <code>addItem()</code> и перерисовывает список и суммы через <code>renderCart()</code>. Смена скидки вызывает <code>getSummary()</code> заново. При очистке вызывается <code>clear()</code>. В сообщении под корзиной видно, какие функции модулей сработали.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Вкладки, схема и переезд в настоящие файлы</h4><p>Объект <code>MODULE_FILES</code> хранит текст трёх настоящих ESM-файлов: с <code>export</code> в <code>math.js</code>, <code>import ... from './math.js'</code> в <code>cart.js</code> и <code>import</code> обоих модулей в <code>main.js</code>. <code>showModule(name)</code> выводит нужный файл в блок кода и подсвечивает вкладку и блок на схеме. Чтобы получить настоящий проект, разложи эти три текста по файлам <code>math.js</code>, <code>cart.js</code>, <code>main.js</code>, подключи <code>main.js</code> тегом <code>&lt;script type="module"&gt;</code> и запусти папку через локальный HTTP-сервер.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Модуль — отдельный файл со своей областью видимости и строгим режимом; наружу отдаёт только то, что помечено <code>export</code>, и берёт чужое через <code>import</code>.</li>
+        <li>Именованный экспорт: <code>export const x</code>, <code>export function f() {}</code>, <code>export { a as b }</code>; импорт: <code>import { x, f } from './mod.js'</code>, всё разом — <code>import * as mod</code>.</li>
+        <li>Default-экспорт один на модуль: <code>export default function f() {}</code>; импортируется без фигурных скобок и под любым именем; реэкспорт — <code>export { x } from './mod.js'</code>.</li>
+        <li>В браузере: <code>&lt;script type="module" src="./main.js"&gt;&lt;/script&gt;</code>; пути с <code>./</code> и расширением <code>.js</code>; выполнение отложенное; через <code>file://</code> импорт заблокирован — нужен HTTP-сервер.</li>
+        <li>Динамический <code>import('./mod.js')</code> возвращает промис; модуль загружается один раз; избегай циклических импортов и выноси общее в отдельный модуль.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../27-fetch-i-json/index.html"><small>← Предыдущая</small><b>27. fetch, HTTP и JSON</b></a>
+<span class="disabled"><a class="next"><small>Следующая →</small><b>Это последняя тема</b></a></span>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

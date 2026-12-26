@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>23. События и обработчики — JS-about</title>
+  <meta name="description" content="addEventListener, объект event, всплытие, погружение, делегирование и собственные события.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Браузер и сеть</span><span>/</span><span>События и обработчики</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 23 · Браузер и сеть</p>
+      <h1>События и обработчики</h1>
+      <p class="lead">addEventListener, объект event, всплытие, погружение, делегирование и собственные события.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Как подписываться на события, что лежит в объекте event, как работает всплытие и зачем делегировать обработчики.</p>
+      <div class="cards">
+<article class="card"><h3>addEventListener: подписка на событие</h3><p>У каждого элемента DOM есть метод <code>addEventListener(имяСобытия, обработчик)</code>. Он добавляет функцию, которая вызовется, когда событие произойдёт. На одно событие можно повесить сколько угодно обработчиков.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> button = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#save&#x27;</span>);
+
+<span class="tok-kw">function</span> <span class="tok-fn">handleClick</span>(event) {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Клик! Кнопка:&#x27;</span>, button.textContent);
+}
+
+button.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, handleClick);
+
+<span class="tok-com">// второй обработчик на то же событие — оба сработают</span>
+button.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Второй обработчик&#x27;</span>));
+
+<span class="tok-com">// снятие — только по ссылке на ту же функцию</span>
+button.<span class="tok-fn">removeEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, handleClick);
+
+<span class="tok-com">// одноразовый обработчик: сам удалится после первого вызова</span>
+button.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Только один раз&#x27;</span>), { once: <span class="tok-const">true</span> });</code></pre>
+<p>События: <code>click</code>, <code>input</code> (на каждое изменение поля), <code>change</code> (после выбора в списке или потери фокуса), <code>submit</code> (отправка формы), <code>keydown</code>, <code>load</code> и десятки других. Имя чувствительно к регистру.</p>
+<p class="warn"><strong>Не используй <code>onclick="..."</code> в HTML и <code>button.onclick = fn</code>.</strong> Встроенный атрибут смешивает разметку и логику, а свойство <code>onclick</code> допускает только один обработчик — новый перезапишет старый. <code>addEventListener</code> решает обе проблемы.</p></article>
+<article class="card"><h3>Объект event: что и где произошло</h3><p>Первым аргументом обработчик получает объект события. В нём есть тип события, элемент-цель, координаты мыши или нажатая клавиша.</p>
+<pre class="snippet"><code>document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#form&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;submit&#x27;</span>, (event) =&gt; {
+  event.<span class="tok-fn">preventDefault</span>();        <span class="tok-com">// отменяем стандартное поведение — перезагрузку страницы</span>
+  console.<span class="tok-fn">log</span>(event.type);       <span class="tok-com">// &#x27;submit&#x27;</span>
+  console.<span class="tok-fn">log</span>(event.target);     <span class="tok-com">// &lt;form&gt; — где событие началось</span>
+  console.<span class="tok-fn">log</span>(event.currentTarget); <span class="tok-com">// элемент, на котором висит этот обработчик</span>
+});
+
+document.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;keydown&#x27;</span>, (event) =&gt; {
+  console.<span class="tok-fn">log</span>(event.key);        <span class="tok-com">// &#x27;Enter&#x27;, &#x27;a&#x27;, &#x27;Escape&#x27;...</span>
+  <span class="tok-kw">if</span> (event.key === <span class="tok-str">&#x27;Escape&#x27;</span>) {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Закрываем модальное окно&#x27;</span>);
+  }
+});
+
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#box&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  console.<span class="tok-fn">log</span>(event.clientX, event.clientY); <span class="tok-com">// координаты клика во viewport</span>
+  event.<span class="tok-fn">stopPropagation</span>();                   <span class="tok-com">// не пускать событие выше по дереву</span>
+});</code></pre>
+<ul>
+<li><code>event.target</code> — элемент, по которому реально кликнули (может быть вложенный <code>&lt;span&gt;</code>).</li>
+<li><code>event.currentTarget</code> — элемент, к которому привязан выполняющийся сейчас обработчик.</li>
+<li><code>event.preventDefault()</code> — отменить действие браузера: переход по ссылке, отправку формы, контекстное меню.</li>
+<li><code>event.stopPropagation()</code> — остановить всплытие/погружение события.</li>
+</ul>
+<p>Объект события — это обычный объект, созданный браузером под конкретное событие; после завершения обработки он больше не нужен.</p></article>
+<article class="card"><h3>Всплытие и погружение</h3><p>Когда ты кликаешь по вложенному элементу, событие проходит три фазы:</p>
+<ol>
+<li><strong>Погружение (capturing)</strong> — от <code>window</code> и <code>document</code> вниз к цели: <code>html → body → outer → middle → inner</code>.</li>
+<li><strong>Цель (target)</strong> — событие дошло до элемента, по которому кликнули.</li>
+<li><strong>Всплытие (bubbling)</strong> — от цели вверх к корню: <code>inner → middle → outer → body → document</code>.</li>
+</ol>
+<p>По умолчанию обработчики срабатывают на фазе всплытия. Третий аргумент <code>true</code> (или <code>{ capture: true }</code>) переключает обработчик на погружение.</p>
+<pre class="snippet"><code>outer.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;outer: всплытие&#x27;</span>));
+middle.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;middle: всплытие&#x27;</span>));
+inner.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;inner: цель&#x27;</span>));
+
+<span class="tok-com">// клик по inner выведет: inner → middle → outer</span>
+
+outer.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;outer: погружение&#x27;</span>), <span class="tok-const">true</span>);
+<span class="tok-com">// теперь при клике по inner сначала сработает outer: погружение</span></code></pre>
+<p>Не все события всплывают: <code>focus</code>, <code>blur</code>, <code>mouseenter</code>, <code>mouseleave</code> — нет (у фокуса есть всплывающие <code>focusin</code>/<code>focusout</code>). <code>stopPropagation()</code> обрывает путь события, поэтому обработчики выше по дереву уже не вызовутся.</p></article>
+<article class="card"><h3>Делегирование событий</h3><p>Вместо того чтобы вешать обработчик на каждую кнопку списка, вешают один на родителя. Событие всё равно всплывёт от кнопки к списку, а внутри обработчика <code>event.target.closest()</code> находит нужный элемент.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> list = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#todo&#x27;</span>);
+
+list.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">const</span> button = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;button[data-action]&#x27;</span>);
+  <span class="tok-kw">if</span> (!button) <span class="tok-kw">return</span>;             <span class="tok-com">// клик мимо кнопки (например, по тексту) — игнорируем</span>
+
+  <span class="tok-kw">const</span> item = button.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;li&#x27;</span>);
+  <span class="tok-kw">const</span> id = item.dataset.id;
+
+  <span class="tok-kw">if</span> (button.dataset.action === <span class="tok-str">&#x27;delete&#x27;</span>) {
+    item.<span class="tok-fn">remove</span>();
+  } <span class="tok-kw">else</span> {
+    item.classList.<span class="tok-fn">toggle</span>(<span class="tok-str">&#x27;done&#x27;</span>);
+  }
+});</code></pre>
+<p><strong>Плюсы делегирования:</strong> меньше обработчиков, новые элементы работают сразу без перенавешивания, а код живёт в одном месте. Так делают списки, таблицы, меню и любые динамические наборы элементов.</p></article>
+<article class="card"><h3>Свои события, once и другие опции</h3><p>Можно создавать собственные события через <code>CustomEvent</code> и отправлять их методом <code>dispatchEvent()</code> — удобно для связи между частями приложения.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> cart = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#cart&#x27;</span>);
+
+<span class="tok-com">// подписываемся</span>
+cart.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;cart:updated&#x27;</span>, (event) =&gt; {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Товаров в корзине:&#x27;</span>, event.detail.count);
+});
+
+<span class="tok-com">// создаём и отправляем событие</span>
+<span class="tok-kw">const</span> custom = <span class="tok-kw">new</span> <span class="tok-fn">CustomEvent</span>(<span class="tok-str">&#x27;cart:updated&#x27;</span>, {
+  bubbles: <span class="tok-const">true</span>,              <span class="tok-com">// событие всплывёт к родителям</span>
+  cancelable: <span class="tok-const">true</span>,
+  detail: { count: <span class="tok-num">3</span> },       <span class="tok-com">// любые данные в detail</span>
+});
+cart.<span class="tok-fn">dispatchEvent</span>(custom);</code></pre>
+<p>Третий аргумент <code>addEventListener</code> — объект опций:</p>
+<ul>
+<li><code>once: true</code> — обработчик удалится после первого вызова.</li>
+<li><code>capture: true</code> — слушать на фазе погружения.</li>
+<li><code>passive: true</code> — обещание, что обработчик не вызовет <code>preventDefault()</code>; ускоряет прокрутку для <code>touchstart</code>/<code>wheel</code>.</li>
+<li><code>signal: controller.signal</code> — снять обработчик через <code>AbortController</code>.</li>
+</ul>
+<p class="tip"><strong>Правило:</strong> обработчик всегда получает объект <code>event</code>, даже если тебе не нужны его поля. Не забывай <code>preventDefault()</code> для форм и ссылок, если обрабатываешь их через JS.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Кликай по вложенным блокам <code>outer → middle → inner</code> и переключай фазу: <code>bubble</code> даёт порядок «изнутри наружу», <code>capture</code> — «снаружи внутрь». Галочка <code>stopPropagation()</code> обрывает цепочку на первом же обработчике. Две нижние кнопки показывают опцию <code>once</code> и собственное <code>CustomEvent</code>.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «События и обработчики»</em></div>
+        <div class="demo-body">
+<div class="event-lab">
+  <div class="event-stage">
+    <p class="small muted" style="margin-top: 0">Кликни по любому блоку. Событие идёт от <code>outer</code> к <code>inner</code> и обратно.</p>
+
+    <div class="ev-box ev-outer" id="evOuter" data-name="outer">
+      <span>outer</span>
+      <div class="ev-box ev-middle" id="evMiddle" data-name="middle">
+        <span>middle</span>
+        <div class="ev-box ev-inner" id="evInner" data-name="inner"><span>inner</span></div>
+      </div>
+    </div>
+
+    <div class="mode-row">
+      <span class="small muted">Фаза:</span>
+      <div class="chips" id="phaseChips" role="group" aria-label="Фаза события">
+        <button class="chip active" type="button" data-phase="bubble">bubble — всплытие</button>
+        <button class="chip" type="button" data-phase="capture">capture — погружение</button>
+      </div>
+    </div>
+
+    <label class="check" for="stopToggle">
+      <input type="checkbox" id="stopToggle">
+      <span><code>event.stopPropagation()</code> на первом сработавшем обработчике</span>
+    </label>
+
+    <div class="btn-row">
+      <button id="onceBtn" class="btn btn-soft btn-sm" type="button">Кнопка с { once: true }</button>
+      <button id="customBtn" class="btn btn-ghost btn-sm" type="button">dispatchEvent(CustomEvent)</button>
+    </div>
+    <p class="small muted" id="onceHint" style="margin: 10px 0 0">Обработчик <code>once</code> сработает один раз и удалится сам. <code>CustomEvent</code> всплывёт от кнопки к контейнеру.</p>
+  </div>
+
+  <div class="event-side">
+    <p class="small muted" style="margin-top: 0">Лог событий — новые строки снизу:</p>
+    <div class="log" id="eventLog" aria-live="polite"></div>
+  </div>
+</div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// ================= ДАННЫЕ И ССЫЛКИ =================</span>
+<span class="tok-kw">const</span> boxes = {
+  outer: document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#evOuter&#x27;</span>),
+  middle: document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#evMiddle&#x27;</span>),
+  inner: document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#evInner&#x27;</span>),
+};
+<span class="tok-kw">const</span> eventLog = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#eventLog&#x27;</span>);
+<span class="tok-kw">const</span> phaseChips = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#phaseChips&#x27;</span>);
+<span class="tok-kw">const</span> stopToggle = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#stopToggle&#x27;</span>);
+<span class="tok-kw">const</span> onceBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#onceBtn&#x27;</span>);
+<span class="tok-kw">const</span> onceHint = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#onceHint&#x27;</span>);
+<span class="tok-kw">const</span> customBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#customBtn&#x27;</span>);
+<span class="tok-kw">const</span> eventStage = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;.event-stage&#x27;</span>);
+
+<span class="tok-com">// Текущая фаза: &#x27;bubble&#x27; (по умолчанию) или &#x27;capture&#x27;</span>
+<span class="tok-kw">let</span> phaseMode = <span class="tok-str">&#x27;bubble&#x27;</span>;
+
+<span class="tok-com">// Названия фаз из спецификации DOM</span>
+<span class="tok-kw">const</span> PHASE_NAMES = {
+  <span class="tok-num">1</span>: <span class="tok-str">&#x27;CAPTURING_PHASE&#x27;</span>,
+  <span class="tok-num">2</span>: <span class="tok-str">&#x27;AT_TARGET&#x27;</span>,
+  <span class="tok-num">3</span>: <span class="tok-str">&#x27;BUBBLING_PHASE&#x27;</span>,
+};
+
+<span class="tok-com">// ================= ЛОГ =================</span>
+<span class="tok-com">// kind: capture | bubble | target | stop | custom | once | hint</span>
+<span class="tok-kw">function</span> <span class="tok-fn">addLog</span>(text, kind, badgeText) {
+  <span class="tok-kw">const</span> item = document.<span class="tok-fn">createElement</span>(<span class="tok-str">&#x27;div&#x27;</span>);
+  item.className = <span class="tok-str">&#x27;log-item &#x27;</span> + kind;
+
+  <span class="tok-kw">const</span> badge = document.<span class="tok-fn">createElement</span>(<span class="tok-str">&#x27;span&#x27;</span>);
+  badge.className = <span class="tok-str">&#x27;ev-badge&#x27;</span>;
+  badge.textContent = badgeText || kind;
+
+  <span class="tok-kw">const</span> message = document.<span class="tok-fn">createElement</span>(<span class="tok-str">&#x27;span&#x27;</span>);
+  message.textContent = text;
+
+  item.<span class="tok-fn">append</span>(badge, message);
+  eventLog.<span class="tok-fn">append</span>(item);
+  eventLog.scrollTop = eventLog.scrollHeight;
+}
+
+<span class="tok-com">// ================= ОБРАБОТЧИК ДЛЯ КАЖДОГО БЛОКА =================</span>
+<span class="tok-com">// Фабрика: одна и та же логика для outer, middle и inner</span>
+<span class="tok-kw">function</span> <span class="tok-fn">makeHandler</span>(phase) {
+  <span class="tok-kw">return</span> (event) =&gt; {
+    <span class="tok-com">// В демо одновременно активна только одна фаза:</span>
+    <span class="tok-com">// обработчики другой фазы просто игнорируют событие</span>
+    <span class="tok-kw">if</span> (phase !== phaseMode) <span class="tok-kw">return</span>;
+
+    <span class="tok-kw">const</span> box = event.currentTarget;
+    <span class="tok-kw">const</span> targetBox = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;.ev-box&#x27;</span>);
+
+    <span class="tok-com">// eventPhase: 1 — погружение, 2 — цель, 3 — всплытие</span>
+    <span class="tok-kw">const</span> phaseName = PHASE_NAMES[event.eventPhase] || <span class="tok-fn">String</span>(event.eventPhase);
+    <span class="tok-kw">const</span> badge = event.eventPhase === <span class="tok-num">2</span> ? <span class="tok-str">&#x27;target&#x27;</span> : phase;
+    <span class="tok-kw">const</span> kind = event.eventPhase === <span class="tok-num">2</span> ? <span class="tok-str">&#x27;target&#x27;</span> : phase;
+
+    <span class="tok-fn">addLog</span>(
+      phaseName + <span class="tok-str">&#x27; · currentTarget = &#x27;</span> + box.dataset.name +
+      <span class="tok-str">&#x27; · target = &#x27;</span> + targetBox.dataset.name,
+      kind,
+      badge + <span class="tok-str">&#x27; · phase &#x27;</span> + event.eventPhase
+    );
+
+    <span class="tok-com">// stopPropagation() вызываем только один раз — на первом сработавшем обработчике.</span>
+    <span class="tok-com">// Свойство __demoStopped хранится в самом объекте события этого клика.</span>
+    <span class="tok-kw">if</span> (stopToggle.checked &amp;&amp; !event.__demoStopped) {
+      event.__demoStopped = <span class="tok-const">true</span>;
+      event.<span class="tok-fn">stopPropagation</span>();
+      <span class="tok-fn">addLog</span>(
+        <span class="tok-str">&#x27;event.stopPropagation() — путь события оборван, следующие обработчики не вызовутся.&#x27;</span>,
+        <span class="tok-str">&#x27;stop&#x27;</span>,
+        <span class="tok-str">&#x27;stop&#x27;</span>
+      );
+    }
+  };
+}
+
+<span class="tok-com">// Вешаем на каждый блок ДВА обработчика: на всплытие и на погружение.</span>
+<span class="tok-com">// Третий аргумент true === { capture: true }.</span>
+Object.<span class="tok-fn">values</span>(boxes).<span class="tok-fn">forEach</span>((box) =&gt; {
+  box.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, <span class="tok-fn">makeHandler</span>(<span class="tok-str">&#x27;bubble&#x27;</span>), <span class="tok-const">false</span>);
+  box.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, <span class="tok-fn">makeHandler</span>(<span class="tok-str">&#x27;capture&#x27;</span>), <span class="tok-const">true</span>);
+});
+
+<span class="tok-com">// Очищаем лог в самом начале каждого клика по сцене.</span>
+<span class="tok-com">// Этот обработчик на фазе погружения срабатывает раньше остальных.</span>
+boxes.outer.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  eventLog.innerHTML = <span class="tok-str">&#x27;&#x27;</span>;
+}, <span class="tok-const">true</span>);
+
+<span class="tok-com">// ================= ПЕРЕКЛЮЧЕНИЕ ФАЗЫ =================</span>
+phaseChips.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">const</span> chip = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;.chip&#x27;</span>);
+  <span class="tok-kw">if</span> (!chip) <span class="tok-kw">return</span>;
+
+  phaseMode = chip.dataset.phase;
+
+  phaseChips.<span class="tok-fn">querySelectorAll</span>(<span class="tok-str">&#x27;.chip&#x27;</span>).<span class="tok-fn">forEach</span>((button) =&gt; {
+    button.classList.<span class="tok-fn">toggle</span>(<span class="tok-str">&#x27;active&#x27;</span>, button === chip);
+  });
+
+  eventLog.innerHTML = <span class="tok-str">&#x27;&#x27;</span>;
+  <span class="tok-fn">addLog</span>(
+    phaseMode === <span class="tok-str">&#x27;bubble&#x27;</span>
+      ? <span class="tok-str">&#x27;Фаза всплытия: кликни по блоку — обработчики пойдут от inner к outer.&#x27;</span>
+      : <span class="tok-str">&#x27;Фаза погружения: кликни по блоку — обработчики пойдут от outer к inner.&#x27;</span>,
+    <span class="tok-str">&#x27;hint&#x27;</span>
+  );
+});
+
+<span class="tok-com">// ================= ОПЦИЯ { once: true } =================</span>
+onceBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-fn">addLog</span>(
+    <span class="tok-str">&#x27;Обработчик кнопки с { once: true } сработал и автоматически удалён.&#x27;</span>,
+    <span class="tok-str">&#x27;once&#x27;</span>,
+    <span class="tok-str">&#x27;once&#x27;</span>
+  );
+  onceBtn.disabled = <span class="tok-const">true</span>;
+  onceBtn.textContent = <span class="tok-str">&#x27;once уже сработал — обработчик удалён&#x27;</span>;
+  onceHint.textContent = <span class="tok-str">&#x27;Повторный клик ничего не сделает: addEventListener сам снял обработчик после первого вызова.&#x27;</span>;
+}, { once: <span class="tok-const">true</span> });
+
+<span class="tok-com">// ================= CUSTOMEVENT =================</span>
+<span class="tok-com">// Слушаем собственное событие на контейнере: оно всплывёт сюда от кнопки</span>
+eventStage.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;demo:ping&#x27;</span>, (event) =&gt; {
+  <span class="tok-fn">addLog</span>(
+    <span class="tok-str">&#x27;CustomEvent «&#x27;</span> + event.type + <span class="tok-str">&#x27;» всплыл до .event-stage. &#x27;</span> +
+    <span class="tok-str">&#x27;detail.from = &quot;&#x27;</span> + event.detail.<span class="tok-kw">from</span> + <span class="tok-str">&#x27;&quot;&#x27;</span>,
+    <span class="tok-str">&#x27;custom&#x27;</span>,
+    <span class="tok-str">&#x27;custom&#x27;</span>
+  );
+});
+
+customBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-com">// Создаём событие с данными в detail и отправляем его из кнопки</span>
+  customBtn.<span class="tok-fn">dispatchEvent</span>(<span class="tok-kw">new</span> <span class="tok-fn">CustomEvent</span>(<span class="tok-str">&#x27;demo:ping&#x27;</span>, {
+    bubbles: <span class="tok-const">true</span>,
+    detail: { <span class="tok-kw">from</span>: <span class="tok-str">&#x27;customBtn&#x27;</span>, at: <span class="tok-str">&#x27;23-sobytiya&#x27;</span> },
+  }));
+});
+
+<span class="tok-com">// ================= СТАРТОВАЯ ПОДСКАЗКА =================</span>
+<span class="tok-fn">addLog</span>(
+  <span class="tok-str">&#x27;Кликни по outer, middle или inner. Активна фаза «всплытие» — событие пойдёт от цели вверх.&#x27;</span>,
+  <span class="tok-str">&#x27;hint&#x27;</span>
+);</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>makeHandler(phase) создаёт обработчик для фазы</h4><p>Функция <code>makeHandler('bubble')</code> возвращает функцию-обработчик, которая срабатывает только если <code>phaseMode === 'bubble'</code>. Поэтому в DOM висят оба обработчика на каждом блоке, но активен только один набор. Клик по чипсу меняет <code>phaseMode</code> и подсвечивает выбранный чип.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>Третий аргумент addEventListener задаёт фазу</h4><p>Строка <code>box.addEventListener('click', makeHandler('capture'), true)</code> регистрирует обработчик на фазе погружения, а вызов с <code>false</code> — на фазе всплытия. При клике по <code>inner</code> в режиме bubble сработают <code>inner</code> (target, phase 2), затем <code>middle</code> и <code>outer</code> (phase 3). В режиме capture — <code>outer</code> (phase 1), <code>middle</code> (phase 1), <code>inner</code> (target, phase 2).</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>event.target против event.currentTarget</h4><p>Когда клик по <code>inner</code> всплывает до <code>outer</code>, <code>event.target</code> по-прежнему указывает на <code>inner</code> (где событие началось), а <code>event.currentTarget</code> — на <code>outer</code> (где сейчас выполняется обработчик). В логе видно оба значения в одной строке. <code>closest('.ev-box')</code> нужен на случай клика по вложенному <code>&lt;span&gt;</code>.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>stopPropagation() и очистка лога</h4><p>Если включена галочка, первый же сработавший обработчик вызывает <code>event.stopPropagation()</code> и ставит служебный флаг <code>event.__demoStopped</code>, чтобы не сделать это повторно. После этого событие не поднимается/не опускается дальше, и в логе остаётся одна строка обработчика плюс строка «путь оборван». Перед каждым кликом отдельный capture-обработчик на <code>outer</code> очищает <code>eventLog</code>, чтобы лог относился только к последнему клику.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>once и CustomEvent</h4><p>Кнопка <code>#onceBtn</code> подписана с <code>{ once: true }</code>: после первого клика обработчик сам удаляется, кнопка блокируется. <code>#customBtn</code> создаёт <code>new CustomEvent('demo:ping', { bubbles: true, detail: ... })</code> и отправляет его через <code>dispatchEvent</code>. Событие всплывает от кнопки до <code>.event-stage</code>, где его ловит отдельный обработчик и читает <code>event.detail.from</code>.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Подписка: <code>element.addEventListener('click', handler)</code>; можно несколько обработчиков, снятие — <code>removeEventListener</code> с той же функцией, одноразовый — <code>{ once: true }</code>.</li>
+        <li>В объекте события важны <code>type</code>, <code>target</code> (где началось), <code>currentTarget</code> (где висит обработчик), <code>preventDefault()</code> и <code>stopPropagation()</code>.</li>
+        <li>Событие идёт тремя фазами: погружение → цель → всплытие. <code>addEventListener(..., true)</code> слушает погружение; по умолчанию — всплытие.</li>
+        <li>Делегирование: один обработчик на родителе + <code>event.target.closest('селектор')</code>; работает для существующих и будущих элементов.</li>
+        <li>Свои события: <code>new CustomEvent('имя', { bubbles: true, detail })</code> + <code>dispatchEvent()</code>; данные лежат в <code>event.detail</code>.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../22-dom/index.html"><small>← Предыдущая</small><b>22. DOM: как JavaScript управляет страницей</b></a>
+<a class="next" href="../24-formy/index.html"><small>Следующая →</small><b>24. Формы и валидация</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

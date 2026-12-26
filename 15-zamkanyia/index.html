@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>15. Замыкания — JS-about</title>
+  <meta name="description" content="Как функция запоминает переменные, даже когда внешняя функция уже завершилась.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Продвинутое</span><span>/</span><span>Замыкания</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 15 · Продвинутое</p>
+      <h1>Замыкания</h1>
+      <p class="lead">Как функция запоминает переменные, даже когда внешняя функция уже завершилась.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Что такое замыкание, как оно работает, зачем нужно и какие ловушки встречаются.</p>
+      <div class="cards">
+<article class="card"><h3>Функция помнит, где родилась</h3><p>Когда функция создаётся внутри другой функции, она запоминает переменные внешней функции. Это и есть <strong>замыкание</strong> (closure). Внешняя функция может уже завершиться — внутренняя всё равно будет видеть её переменные.</p>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">makeGreeting</span>(greeting) {
+  <span class="tok-kw">return</span> <span class="tok-kw">function</span> (name) {
+    <span class="tok-kw">return</span> greeting + <span class="tok-str">&#x27;, &#x27;</span> + name + <span class="tok-str">&#x27;!&#x27;</span>;
+  };
+}
+
+<span class="tok-kw">const</span> sayHello = <span class="tok-fn">makeGreeting</span>(<span class="tok-str">&#x27;Привет&#x27;</span>);
+<span class="tok-kw">const</span> sayBye = <span class="tok-fn">makeGreeting</span>(<span class="tok-str">&#x27;Пока&#x27;</span>);
+
+<span class="tok-fn">sayHello</span>(<span class="tok-str">&#x27;Аня&#x27;</span>); <span class="tok-com">// &#x27;Привет, Аня!&#x27; — помнит greeting = &#x27;Привет&#x27;</span>
+<span class="tok-fn">sayBye</span>(<span class="tok-str">&#x27;Аня&#x27;</span>);   <span class="tok-com">// &#x27;Пока, Аня!&#x27;   — помнит greeting = &#x27;Пока&#x27;</span></code></pre>
+<p><code>makeGreeting('Привет')</code> уже выполнилась и вернула функцию, но возвращённая функция продолжает видеть <code>greeting</code>. Каждый вызов <code>makeGreeting</code> создаёт своё окружение.</p></article>
+<article class="card"><h3>Счётчик на замыкании</h3><p>Классический пример: функция <code>createCounter</code> прячет переменную <code>count</code> внутри себя и возвращает методы для работы с ней. Снаружи доступа к <code>count</code> нет — изменить счётчик можно только через методы.</p>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">createCounter</span>(start = <span class="tok-num">0</span>) {
+  <span class="tok-kw">let</span> count = start; <span class="tok-com">// приватная переменная</span>
+
+  <span class="tok-kw">return</span> {
+    <span class="tok-fn">increment</span>() { count += <span class="tok-num">1</span>; <span class="tok-kw">return</span> count; },
+    <span class="tok-fn">decrement</span>() { count -= <span class="tok-num">1</span>; <span class="tok-kw">return</span> count; },
+    <span class="tok-fn">reset</span>()     { count = start; <span class="tok-kw">return</span> count; },
+    <span class="tok-fn">value</span>()     { <span class="tok-kw">return</span> count; },
+  };
+}
+
+<span class="tok-kw">const</span> counter = <span class="tok-fn">createCounter</span>(<span class="tok-num">0</span>);
+counter.<span class="tok-fn">increment</span>(); <span class="tok-com">// 1</span>
+counter.<span class="tok-fn">increment</span>(); <span class="tok-com">// 2</span>
+counter.<span class="tok-fn">value</span>();     <span class="tok-com">// 2</span>
+<span class="tok-com">// counter.count — undefined: снаружи переменная не видна</span></code></pre>
+<p>Это называется <strong>инкапсуляция</strong>: данные и функции для работы с ними живут вместе, а прямой доступ к данным закрыт.</p></article>
+<article class="card"><h3>Каждый вызов создаёт своё замыкание</h3><p>Два вызова одной и той же функции-фабрики дают два независимых набора переменных:</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> counterA = <span class="tok-fn">createCounter</span>(<span class="tok-num">0</span>);
+<span class="tok-kw">const</span> counterB = <span class="tok-fn">createCounter</span>(<span class="tok-num">100</span>);
+
+counterA.<span class="tok-fn">increment</span>(); <span class="tok-com">// 1</span>
+counterB.<span class="tok-fn">increment</span>(); <span class="tok-com">// 101</span>
+counterA.<span class="tok-fn">increment</span>(); <span class="tok-com">// 2</span>
+
+counterA.<span class="tok-fn">value</span>(); <span class="tok-com">// 2   — counterB не повлиял</span>
+counterB.<span class="tok-fn">value</span>(); <span class="tok-com">// 101 — counterA не повлиял</span></code></pre>
+<p>Переменная <code>count</code> создаётся заново при каждом вызове <code>createCounter</code>. Замыкание <code>counterA</code> держит свою <code>count</code>, замыкание <code>counterB</code> — свою. Это как два разных экземпляра одного механизма.</p></article>
+<article class="card"><h3>Где замыкания встречаются на практике</h3><p>Замыкания — не экзотика, они вокруг нас:</p>
+<ul>
+<li><strong>Обработчики событий</strong> помнят переменные, которые были рядом при их создании: кнопка знает свой <code>id</code> или элемент.</li>
+<li><strong>Фабрики функций</strong> вроде <code>makeGreeting</code>, <code>createCounter</code>, <code>const validate = makeValidator(min, max)</code>.</li>
+<li><strong>Мемоизация и debounce/throttle</strong> хранят кэш или таймер в замыкании.</li>
+<li><strong>Модули</strong> прячут внутренние переменные от внешнего кода.</li>
+</ul>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">once</span>(fn) {
+  <span class="tok-kw">let</span> called = <span class="tok-const">false</span>;
+  <span class="tok-kw">let</span> result;
+
+  <span class="tok-kw">return</span> <span class="tok-kw">function</span> (...args) {
+    <span class="tok-kw">if</span> (!called) {
+      result = fn.<span class="tok-fn">apply</span>(<span class="tok-kw">this</span>, args);
+      called = <span class="tok-const">true</span>;
+    }
+    <span class="tok-kw">return</span> result;
+  };
+}
+
+<span class="tok-kw">const</span> init = <span class="tok-fn">once</span>(() =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Инициализация&#x27;</span>));
+<span class="tok-fn">init</span>(); <span class="tok-com">// &#x27;Инициализация&#x27;</span>
+<span class="tok-fn">init</span>(); <span class="tok-com">// ничего: called уже true, вернётся сохранённый result</span></code></pre>
+<p class="tip"><strong>Мини-упражнение:</strong> разберись, почему <code>once</code> не выполняет <code>fn</code> второй раз. Ответ: <code>called</code> и <code>result</code> живут в замыкании возвращённой функции и сохраняют значения между вызовами.</p></article>
+<article class="card"><h3>Ловушка: var в цикле</h3><p>Классическая ошибка новичков — создавать функции в цикле с <code>var</code>:</p>
+<pre class="snippet"><code><span class="tok-kw">for</span> (<span class="tok-kw">var</span> i = <span class="tok-num">0</span>; i &lt; <span class="tok-num">3</span>; i++) {
+  <span class="tok-fn">setTimeout</span>(() =&gt; console.<span class="tok-fn">log</span>(i), <span class="tok-num">100</span>);
+}
+<span class="tok-com">// 3, 3, 3 — все три функции видят ОДНУ переменную i</span></code></pre>
+<p><code>var</code> создаёт одну переменную на всю функцию, к моменту выполнения таймеров цикл уже закончился и <code>i = 3</code>. С <code>let</code> на каждой итерации создаётся своя переменная:</p>
+<pre class="snippet"><code><span class="tok-kw">for</span> (<span class="tok-kw">let</span> i = <span class="tok-num">0</span>; i &lt; <span class="tok-num">3</span>; i++) {
+  <span class="tok-fn">setTimeout</span>(() =&gt; console.<span class="tok-fn">log</span>(i), <span class="tok-num">100</span>);
+}
+<span class="tok-com">// 0, 1, 2 — каждая стрелка замкнулась на свою i</span></code></pre>
+<p>Поэтому в циклах с асинхронными колбэками используй <code>let</code> (или создавай отдельную функцию-обёртку). Подробнее про таймеры — в теме про event loop.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Два счётчика созданы одной и той же функцией <code>createCounter</code>. Пощёлкай кнопками и убедись: у каждого своя приватная переменная <code>count</code>, а снаружи к ней доступа нет.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Замыкания»</em></div>
+        <div class="demo-body">
+<div class="counters">
+  <div class="counter-card">
+    <span class="pill">const counterA = createCounter(0)</span>
+    <b class="counter-value" id="valueA">0</b>
+    <small class="muted">приватная count внутри замыкания A</small>
+    <div class="counter-controls">
+      <button class="btn btn-ghost btn-sm" type="button" data-counter="a" data-action="dec">− 1</button>
+      <button class="btn btn-sm" type="button" data-counter="a" data-action="inc">+ 1</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-counter="a" data-action="reset">reset</button>
+    </div>
+  </div>
+
+  <div class="counter-card">
+    <span class="pill">const counterB = createCounter(100)</span>
+    <b class="counter-value" id="valueB">100</b>
+    <small class="muted">приватная count внутри замыкания B</small>
+    <div class="counter-controls">
+      <button class="btn btn-ghost btn-sm" type="button" data-counter="b" data-action="dec">− 1</button>
+      <button class="btn btn-sm" type="button" data-counter="b" data-action="inc">+ 1</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-counter="b" data-action="reset">reset</button>
+    </div>
+  </div>
+</div>
+
+<p class="result" id="counterMsg">Нажми +1 у любого счётчика — второй останется прежним.</p>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// Фабрика счётчиков: count живёт в замыкании и снаружи недоступна</span>
+<span class="tok-kw">function</span> <span class="tok-fn">createCounter</span>(start = <span class="tok-num">0</span>) {
+  <span class="tok-kw">let</span> count = start; <span class="tok-com">// приватная переменная</span>
+
+  <span class="tok-kw">return</span> {
+    <span class="tok-fn">increment</span>() { count += <span class="tok-num">1</span>; <span class="tok-kw">return</span> count; },
+    <span class="tok-fn">decrement</span>() { count -= <span class="tok-num">1</span>; <span class="tok-kw">return</span> count; },
+    <span class="tok-fn">reset</span>() { count = start; <span class="tok-kw">return</span> count; },
+    <span class="tok-fn">value</span>() { <span class="tok-kw">return</span> count; },
+  };
+}
+
+<span class="tok-com">// Два независимых вызова → два независимых замыкания</span>
+<span class="tok-kw">const</span> counterA = <span class="tok-fn">createCounter</span>(<span class="tok-num">0</span>);
+<span class="tok-kw">const</span> counterB = <span class="tok-fn">createCounter</span>(<span class="tok-num">100</span>);
+
+<span class="tok-kw">const</span> valueA = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#valueA&#x27;</span>);
+<span class="tok-kw">const</span> valueB = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#valueB&#x27;</span>);
+<span class="tok-kw">const</span> counterMsg = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#counterMsg&#x27;</span>);
+
+<span class="tok-com">// Показываем значения через методы, а не через counter.count (его не существует)</span>
+<span class="tok-kw">function</span> <span class="tok-fn">render</span>() {
+  valueA.textContent = counterA.<span class="tok-fn">value</span>();
+  valueB.textContent = counterB.<span class="tok-fn">value</span>();
+}
+
+<span class="tok-com">// Один обработчик на все кнопки обоих счётчиков</span>
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;.counters&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">const</span> button = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;button[data-action]&#x27;</span>);
+  <span class="tok-kw">if</span> (!button) <span class="tok-kw">return</span>;
+
+  <span class="tok-kw">const</span> isA = button.dataset.counter === <span class="tok-str">&#x27;a&#x27;</span>;
+  <span class="tok-kw">const</span> counter = isA ? counterA : counterB;
+  <span class="tok-kw">const</span> action = button.dataset.action;
+  <span class="tok-kw">const</span> name = isA ? <span class="tok-str">&#x27;counterA&#x27;</span> : <span class="tok-str">&#x27;counterB&#x27;</span>;
+
+  <span class="tok-kw">let</span> result;
+  <span class="tok-kw">if</span> (action === <span class="tok-str">&#x27;inc&#x27;</span>) result = counter.<span class="tok-fn">increment</span>();
+  <span class="tok-kw">else</span> <span class="tok-kw">if</span> (action === <span class="tok-str">&#x27;dec&#x27;</span>) result = counter.<span class="tok-fn">decrement</span>();
+  <span class="tok-kw">else</span> result = counter.<span class="tok-fn">reset</span>();
+
+  <span class="tok-fn">render</span>();
+
+  <span class="tok-kw">const</span> methodName = action === <span class="tok-str">&#x27;inc&#x27;</span> ? <span class="tok-str">&#x27;increment&#x27;</span> : action === <span class="tok-str">&#x27;dec&#x27;</span> ? <span class="tok-str">&#x27;decrement&#x27;</span> : <span class="tok-str">&#x27;reset&#x27;</span>;
+  counterMsg.textContent =
+    name + <span class="tok-str">&#x27;.&#x27;</span> + methodName + <span class="tok-str">&#x27;() → &#x27;</span> + result + <span class="tok-str">&#x27;. &#x27;</span> +
+    <span class="tok-str">&#x27;У другого счётчика по-прежнему &#x27;</span> + (isA ? counterB.<span class="tok-fn">value</span>() : counterA.<span class="tok-fn">value</span>()) +
+    <span class="tok-str">&#x27;: замыкания независимы.&#x27;</span>;
+});
+
+<span class="tok-fn">render</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>createCounter создаёт приватную count</h4><p>Внутри <code>createCounter</code> объявлена <code>let count = start</code>. Она существует только на время вызова функции, но возвращаемые методы <code>increment</code>, <code>decrement</code>, <code>reset</code> и <code>value</code> продолжают на неё ссылаться. Движок JS не удаляет <code>count</code>, пока живы эти функции, — так и работает замыкание.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>Методы меняют count и возвращают новое значение</h4><p><code>increment() { count += 1; return count; }</code> — это метод объекта, который возвращает <code>createCounter</code>. Вызов <code>counterA.increment()</code> увеличивает именно ту <code>count</code>, которая принадлежит замыканию A, и возвращает её новое значение. <code>reset()</code> возвращает <code>count = start</code>, то есть к начальному значению конкретного счётчика.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Почему counterA и counterB независимы</h4><p>Каждый вызов <code>createCounter</code> создаёт новое лексическое окружение. У <code>counterA</code> своя переменная <code>count</code>, стартующая с 0, у <code>counterB</code> — своя, стартующая со 100. Изменение одной никак не отражается на другой, хотя функции созданы одним и тем же кодом.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>render() читает значения только через методы</h4><p>Функция <code>render()</code> вызывает <code>counterA.value()</code> и <code>counterB.value()</code>, потому что напрямую <code>counterA.count</code> не существует — <code>count</code> не является свойством возвращённого объекта. Это и есть инкапсуляция: снаружи доступен только разрешённый интерфейс.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Обработчик выбирает счётчик и действие</h4><p>У каждой кнопки есть <code>data-counter</code> («a» или «b») и <code>data-action</code> («inc», «dec» или «reset»). Один клик-обработчик на контейнере определяет, какой счётчик и какой метод вызвать, обновляет оба значения и пишет в сообщение, что второй счётчик не изменился.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Замыкание — это функция плюс переменные из области, где она была создана; они доступны даже после завершения внешней функции.</li>
+        <li>Каждый вызов внешней функции создаёт новое независимое замыкание со своими переменными.</li>
+        <li>Замыкания дают приватные данные и инкапсуляцию: снаружи доступны только возвращённые методы.</li>
+        <li>Замыкания используются в фабриках функций, обработчиках событий, мемоизации, debounce и модулях.</li>
+        <li>В цикле с асинхронными колбэками используй <code>let</code>, а не <code>var</code>, иначе все функции увидят одну переменную.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../14-oblast-vidimosti/index.html"><small>← Предыдущая</small><b>14. Область видимости и hoisting</b></a>
+<a class="next" href="../16-this/index.html"><small>Следующая →</small><b>16. Ключевое слово this</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

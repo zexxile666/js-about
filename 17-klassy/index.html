@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>17. Классы и прототипы — JS-about</title>
+  <meta name="description" content="class, constructor, extends, super, геттеры, статические методы и прототипная цепочка.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Продвинутое</span><span>/</span><span>Классы и прототипы</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 17 · Продвинутое</p>
+      <h1>Классы и прототипы</h1>
+      <p class="lead">class, constructor, extends, super, геттеры, статические методы и прототипная цепочка.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Как объявить класс, откуда берутся методы, как работает наследование и при чём тут прототипы.</p>
+      <div class="cards">
+<article class="card"><h3>Класс — чертёж для объектов</h3><p>Класс описывает, какие свойства и методы будут у его экземпляров. <code>new</code> создаёт новый объект, вызывает <code>constructor</code> и возвращает этот объект.</p>
+<pre class="snippet"><code><span class="tok-kw">class</span> User {
+  <span class="tok-fn">constructor</span>(name, age) {
+    <span class="tok-kw">this</span>.name = name; <span class="tok-com">// свойства конкретного экземпляра</span>
+    <span class="tok-kw">this</span>.age = age;
+  }
+
+  <span class="tok-fn">greet</span>() {
+    <span class="tok-kw">return</span> <span class="tok-str">`Привет, я ${this.name}`</span>;
+  }
+}
+
+<span class="tok-kw">const</span> anya = <span class="tok-kw">new</span> <span class="tok-fn">User</span>(<span class="tok-str">&#x27;Аня&#x27;</span>, <span class="tok-num">25</span>);
+<span class="tok-kw">const</span> ira = <span class="tok-kw">new</span> <span class="tok-fn">User</span>(<span class="tok-str">&#x27;Ира&#x27;</span>, <span class="tok-num">23</span>);
+
+anya.name;            <span class="tok-com">// &#x27;Аня&#x27;</span>
+anya.<span class="tok-fn">greet</span>();         <span class="tok-com">// &#x27;Привет, я Аня&#x27;</span>
+ira.<span class="tok-fn">greet</span>();          <span class="tok-com">// &#x27;Привет, я Ира&#x27;</span>
+anya <span class="tok-kw">instanceof</span> User; <span class="tok-com">// true</span></code></pre>
+<p>Классы в JavaScript — это «синтаксический сахар» над функциями-конструкторами и прототипами. <code>typeof User</code> вернёт <code>'function'</code>, но вызвать класс без <code>new</code> нельзя — будет <code>TypeError</code>.</p></article>
+<article class="card"><h3>Прототипы под капотом</h3><p>Методы класса не копируются в каждый объект. Они лежат в одном общем месте — <strong>прототипе</strong> — и все экземпляры обращаются к ним через ссылку.</p>
+<pre class="snippet"><code><span class="tok-kw">class</span> User {
+  <span class="tok-fn">constructor</span>(name) { <span class="tok-kw">this</span>.name = name; } <span class="tok-com">// собственное свойство экземпляра</span>
+  <span class="tok-fn">greet</span>() { <span class="tok-kw">return</span> <span class="tok-str">&#x27;Привет, &#x27;</span> + <span class="tok-kw">this</span>.name; } <span class="tok-com">// метод в прототипе</span>
+}
+
+<span class="tok-kw">const</span> anya = <span class="tok-kw">new</span> <span class="tok-fn">User</span>(<span class="tok-str">&#x27;Аня&#x27;</span>);
+
+Object.<span class="tok-fn">getPrototypeOf</span>(anya) === User.prototype; <span class="tok-com">// true</span>
+anya.<span class="tok-fn">hasOwnProperty</span>(<span class="tok-str">&#x27;name&#x27;</span>);    <span class="tok-com">// true  — name принадлежит самому объекту</span>
+anya.<span class="tok-fn">hasOwnProperty</span>(<span class="tok-str">&#x27;greet&#x27;</span>);   <span class="tok-com">// false — greet лежит в прототипе</span>
+
+User.prototype.greet === anya.greet; <span class="tok-com">// true — одна и та же функция</span></code></pre>
+<p>Когда мы пишем <code>anya.greet()</code>, JavaScript сначала ищет <code>greet</code> в самом объекте, не находит и идёт в его прототип <code>User.prototype</code>. Если нет и там — в прототип прототипа, и так до <code>Object.prototype</code>, а затем до <code>null</code>. Это и есть <strong>прототипная цепочка</strong>.</p>
+<p class="tip"><strong>Зачем это знать:</strong> методы в прототипе хранятся в одном экземпляре, а не в тысяче копий — экономия памяти; и наследование в классах работает именно через прототипы.</p></article>
+<article class="card"><h3>Геттеры, сеттеры, static и приватные поля</h3><pre class="snippet"><code><span class="tok-kw">class</span> BankAccount {
+  #balance = <span class="tok-num">0</span>;                 <span class="tok-com">// приватное поле: доступно только внутри класса</span>
+
+  <span class="tok-fn">constructor</span>(owner) {
+    <span class="tok-kw">this</span>.owner = owner;
+  }
+
+  <span class="tok-kw">get</span> <span class="tok-fn">balance</span>() {               <span class="tok-com">// геттер: читается как свойство</span>
+    <span class="tok-kw">return</span> <span class="tok-kw">this</span>.#balance + <span class="tok-str">&#x27; ₽&#x27;</span>;
+  }
+
+  <span class="tok-kw">set</span> <span class="tok-fn">balance</span>(amount) {         <span class="tok-com">// сеттер: вызывается при присваивании</span>
+    <span class="tok-kw">if</span> (amount &lt; <span class="tok-num">0</span>) <span class="tok-kw">throw</span> <span class="tok-kw">new</span> <span class="tok-fn">RangeError</span>(<span class="tok-str">&#x27;Баланс не может быть отрицательным&#x27;</span>);
+    <span class="tok-kw">this</span>.#balance = amount;
+  }
+
+  <span class="tok-fn">deposit</span>(sum) {
+    <span class="tok-kw">this</span>.#balance += sum;
+    <span class="tok-kw">return</span> <span class="tok-kw">this</span>;
+  }
+
+  <span class="tok-kw">static</span> <span class="tok-fn">fromString</span>(str) {      <span class="tok-com">// статический метод: вызывается у класса, не у экземпляра</span>
+    <span class="tok-kw">return</span> <span class="tok-kw">new</span> <span class="tok-fn">BankAccount</span>(str);
+  }
+}
+
+<span class="tok-kw">const</span> account = <span class="tok-kw">new</span> <span class="tok-fn">BankAccount</span>(<span class="tok-str">&#x27;Аня&#x27;</span>);
+account.<span class="tok-fn">deposit</span>(<span class="tok-num">1000</span>).<span class="tok-fn">deposit</span>(<span class="tok-num">500</span>); <span class="tok-com">// цепочка вызовов благодаря return this</span>
+account.balance;        <span class="tok-com">// &#x27;1500 ₽&#x27; — сработал геттер</span>
+account.balance = <span class="tok-num">2000</span>; <span class="tok-com">// сработал сеттер</span>
+account.#balance;       <span class="tok-com">// SyntaxError: приватное поле недоступно снаружи</span>
+
+BankAccount.<span class="tok-fn">fromString</span>(<span class="tok-str">&#x27;Ира&#x27;</span>).owner; <span class="tok-com">// &#x27;Ира&#x27;</span></code></pre>
+<p><code>get</code> и <code>set</code> позволяют обращаться к вычисляемому значению как к обычному свойству. <code>static</code> — методы и свойства, которые принадлежат самому классу (например, <code>Array.isArray</code>, <code>Math.max</code>). Приватные поля с <code>#</code> недоступны извне и не видны в <code>Object.keys</code>.</p></article>
+<article class="card"><h3>Наследование: extends и super</h3><p><code>extends</code> говорит: «этот класс — частный случай родительского». Дочерний класс получает все методы родителя и может их переопределить.</p>
+<pre class="snippet"><code><span class="tok-kw">class</span> Animal {
+  <span class="tok-fn">constructor</span>(name) {
+    <span class="tok-kw">this</span>.name = name;
+  }
+
+  <span class="tok-fn">speak</span>() {
+    <span class="tok-kw">return</span> <span class="tok-kw">this</span>.name + <span class="tok-str">&#x27; издаёт звук&#x27;</span>;
+  }
+}
+
+<span class="tok-kw">class</span> Dog <span class="tok-kw">extends</span> Animal {
+  <span class="tok-fn">constructor</span>(name, breed) {
+    <span class="tok-kw">super</span>(name);        <span class="tok-com">// ОБЯЗАТЕЛЬНО до обращения к this</span>
+    <span class="tok-kw">this</span>.breed = breed;
+  }
+
+  <span class="tok-fn">speak</span>() {
+    <span class="tok-kw">return</span> <span class="tok-kw">super</span>.<span class="tok-fn">speak</span>() + <span class="tok-str">&#x27;: гав!&#x27;</span>; <span class="tok-com">// вызываем метод родителя и дополняем</span>
+  }
+}
+
+<span class="tok-kw">const</span> dog = <span class="tok-kw">new</span> <span class="tok-fn">Dog</span>(<span class="tok-str">&#x27;Рекс&#x27;</span>, <span class="tok-str">&#x27;корги&#x27;</span>);
+dog.<span class="tok-fn">speak</span>();             <span class="tok-com">// &#x27;Рекс издаёт звук: гав!&#x27;</span>
+dog <span class="tok-kw">instanceof</span> Dog;      <span class="tok-com">// true</span>
+dog <span class="tok-kw">instanceof</span> Animal;   <span class="tok-com">// true — вся цепочка прототипов</span>
+dog <span class="tok-kw">instanceof</span> Object;   <span class="tok-com">// true</span></code></pre>
+<p>Правила наследования:</p>
+<ul>
+<li><code>super(...)</code> в конструкторе вызывает конструктор родителя; без него <code>this</code> использовать нельзя.</li>
+<li><code>super.method()</code> вызывает одноимённый метод родителя — удобно, когда нужно дополнить поведение, а не заменить его.</li>
+<li>Если у дочернего класса нет своего конструктора, <code>super(...args)</code> вызывается автоматически.</li>
+<li><code>instanceof</code> проверяет всю цепочку прототипов, поэтому <code>dog instanceof Animal</code> — <code>true</code>.</li>
+</ul>
+<p class="warn"><strong>Не злоупотребляй наследованием.</strong> Если классы не связаны отношением «является», лучше передать объект или функцию как аргумент (композиция). Глубокие иерархии из пяти уровней трудно менять.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Гараж с тремя классами: <code>Vehicle</code> → <code>Car</code> → <code>ElectricCar</code>. Создай свой объект и посмотри, какой метод <code>info()</code> сработал, какие <code>instanceof</code> вернули <code>true</code> и как выглядит цепочка прототипов.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Классы и прототипы»</em></div>
+        <div class="demo-body">
+<div class="field-row-3">
+  <div>
+    <label for="typeSelect">Класс</label>
+    <select id="typeSelect">
+      <option value="vehicle">Vehicle</option>
+      <option value="car" selected>Car</option>
+      <option value="electric">ElectricCar</option>
+    </select>
+  </div>
+  <div>
+    <label for="brandInput">Марка</label>
+    <input id="brandInput" type="text" value="Lada" maxlength="20" autocomplete="off">
+  </div>
+  <div>
+    <label for="speedInput">Скорость, км/ч</label>
+    <input id="speedInput" type="number" min="1" max="1000" value="180">
+  </div>
+</div>
+<div class="field-row">
+  <div>
+    <label for="doorsInput">Дверей (для Car и ElectricCar)</label>
+    <input id="doorsInput" type="number" min="2" max="6" value="4">
+  </div>
+  <div>
+    <label for="rangeInput">Запас хода, км (для ElectricCar)</label>
+    <input id="rangeInput" type="number" min="50" max="2000" value="500">
+  </div>
+</div>
+<div class="btn-row">
+  <button id="createBtn" class="btn" type="button">new … — создать объект</button>
+</div>
+
+<ul class="garage" id="garageList"></ul>
+<p class="result" id="garageSummary"></p>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// Родительский класс</span>
+<span class="tok-kw">class</span> Vehicle {
+  <span class="tok-fn">constructor</span>(brand, speed) {
+    <span class="tok-kw">this</span>.brand = brand;
+    <span class="tok-kw">this</span>.speed = speed;
+  }
+
+  <span class="tok-com">// Геттер: читается как свойство</span>
+  <span class="tok-kw">get</span> <span class="tok-fn">maxSpeed</span>() {
+    <span class="tok-kw">return</span> <span class="tok-kw">this</span>.speed;
+  }
+
+  <span class="tok-fn">info</span>() {
+    <span class="tok-kw">return</span> <span class="tok-kw">this</span>.brand + <span class="tok-str">&#x27;: скорость &#x27;</span> + <span class="tok-kw">this</span>.speed + <span class="tok-str">&#x27; км/ч&#x27;</span>;
+  }
+
+  <span class="tok-com">// Статический метод: вызывается у класса, а не у экземпляра</span>
+  <span class="tok-kw">static</span> <span class="tok-fn">fastest</span>(list) {
+    <span class="tok-kw">return</span> list.<span class="tok-fn">reduce</span>((best, item) =&gt; (item.speed &gt; best.speed ? item : best));
+  }
+}
+
+<span class="tok-com">// Car наследует Vehicle</span>
+<span class="tok-kw">class</span> Car <span class="tok-kw">extends</span> Vehicle {
+  <span class="tok-fn">constructor</span>(brand, speed, doors = <span class="tok-num">4</span>) {
+    <span class="tok-kw">super</span>(brand, speed); <span class="tok-com">// вызывает constructor родителя</span>
+    <span class="tok-kw">this</span>.doors = doors;
+  }
+
+  <span class="tok-com">// Переопределяем метод и дополняем результат родителя через super</span>
+  <span class="tok-fn">info</span>() {
+    <span class="tok-kw">return</span> <span class="tok-kw">super</span>.<span class="tok-fn">info</span>() + <span class="tok-str">&#x27;, дверей: &#x27;</span> + <span class="tok-kw">this</span>.doors;
+  }
+}
+
+<span class="tok-com">// ElectricCar наследует Car, а значит и Vehicle</span>
+<span class="tok-kw">class</span> ElectricCar <span class="tok-kw">extends</span> Car {
+  <span class="tok-fn">constructor</span>(brand, speed, doors, range) {
+    <span class="tok-kw">super</span>(brand, speed, doors);
+    <span class="tok-kw">this</span>.range = range;
+  }
+
+  <span class="tok-fn">info</span>() {
+    <span class="tok-kw">return</span> <span class="tok-kw">super</span>.<span class="tok-fn">info</span>() + <span class="tok-str">&#x27;, запас хода: &#x27;</span> + <span class="tok-kw">this</span>.range + <span class="tok-str">&#x27; км&#x27;</span>;
+  }
+}
+
+<span class="tok-com">// Стартовый гараж: по одному объекту каждого класса</span>
+<span class="tok-kw">const</span> garage = [
+  <span class="tok-kw">new</span> <span class="tok-fn">Vehicle</span>(<span class="tok-str">&#x27;Самокат&#x27;</span>, <span class="tok-num">25</span>),
+  <span class="tok-kw">new</span> <span class="tok-fn">Car</span>(<span class="tok-str">&#x27;BMW&#x27;</span>, <span class="tok-num">240</span>, <span class="tok-num">4</span>),
+  <span class="tok-kw">new</span> <span class="tok-fn">ElectricCar</span>(<span class="tok-str">&#x27;Tesla&#x27;</span>, <span class="tok-num">250</span>, <span class="tok-num">4</span>, <span class="tok-num">560</span>),
+];
+
+<span class="tok-kw">const</span> typeSelect = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#typeSelect&#x27;</span>);
+<span class="tok-kw">const</span> brandInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#brandInput&#x27;</span>);
+<span class="tok-kw">const</span> speedInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#speedInput&#x27;</span>);
+<span class="tok-kw">const</span> doorsInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#doorsInput&#x27;</span>);
+<span class="tok-kw">const</span> rangeInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#rangeInput&#x27;</span>);
+<span class="tok-kw">const</span> garageList = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#garageList&#x27;</span>);
+<span class="tok-kw">const</span> garageSummary = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#garageSummary&#x27;</span>);
+
+<span class="tok-kw">function</span> <span class="tok-fn">escapeHtml</span>(text) {
+  <span class="tok-kw">const</span> map = { <span class="tok-str">&#x27;&amp;&#x27;</span>: <span class="tok-str">&#x27;&amp;amp;&#x27;</span>, <span class="tok-str">&#x27;&lt;&#x27;</span>: <span class="tok-str">&#x27;&amp;lt;&#x27;</span>, <span class="tok-str">&#x27;&gt;&#x27;</span>: <span class="tok-str">&#x27;&amp;gt;&#x27;</span>, <span class="tok-str">&#x27;&quot;&#x27;</span>: <span class="tok-str">&#x27;&amp;quot;&#x27;</span>, <span class="tok-str">&quot;&#x27;&quot;</span>: <span class="tok-str">&#x27;&amp;#39;&#x27;</span> };
+  <span class="tok-kw">return</span> <span class="tok-fn">String</span>(text).<span class="tok-fn">replace</span>(/[&amp;&lt;&gt;&quot;&#x27;]/g, (char) =&gt; map[char]);
+}
+
+<span class="tok-com">// Строим цепочку прототипов экземпляра: ElectricCar → Car → Vehicle → Object</span>
+<span class="tok-kw">function</span> <span class="tok-fn">prototypeChain</span>(object) {
+  <span class="tok-kw">const</span> names = [];
+  <span class="tok-kw">let</span> proto = Object.<span class="tok-fn">getPrototypeOf</span>(object);
+  <span class="tok-kw">while</span> (proto) {
+    names.<span class="tok-fn">push</span>(proto.constructor ? proto.constructor.name : <span class="tok-str">&#x27;Object&#x27;</span>);
+    proto = Object.<span class="tok-fn">getPrototypeOf</span>(proto);
+  }
+  <span class="tok-kw">return</span> names.<span class="tok-fn">join</span>(<span class="tok-str">&#x27; → &#x27;</span>);
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">badge</span>(label, value) {
+  <span class="tok-kw">return</span> <span class="tok-str">&#x27;&lt;span class=&quot;badge &#x27;</span> + (value ? <span class="tok-str">&#x27;yes&#x27;</span> : <span class="tok-str">&#x27;no&#x27;</span>) + <span class="tok-str">&#x27;&quot;&gt;&#x27;</span> + label + <span class="tok-str">&#x27;: &#x27;</span> + value + <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span>;
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">render</span>() {
+  garageList.innerHTML = garage
+    .<span class="tok-fn">map</span>((item) =&gt; {
+      <span class="tok-kw">const</span> className = item.constructor.name;
+      <span class="tok-kw">return</span> (
+        <span class="tok-str">&#x27;&lt;li class=&quot;vehicle-card&quot;&gt;&#x27;</span> +
+          <span class="tok-str">&#x27;&lt;div class=&quot;vehicle-top&quot;&gt;&#x27;</span> +
+            <span class="tok-str">&#x27;&lt;span class=&quot;pill vehicle-kind&quot;&gt;&#x27;</span> + className + <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span> +
+            <span class="tok-str">&#x27;&lt;b&gt;&#x27;</span> + <span class="tok-fn">escapeHtml</span>(item.brand) + <span class="tok-str">&#x27;&lt;/b&gt;&#x27;</span> +
+          <span class="tok-str">&#x27;&lt;/div&gt;&#x27;</span> +
+          <span class="tok-str">&#x27;&lt;p class=&quot;vehicle-info&quot;&gt;&#x27;</span> + <span class="tok-fn">escapeHtml</span>(item.<span class="tok-fn">info</span>()) + <span class="tok-str">&#x27;&lt;/p&gt;&#x27;</span> +
+          <span class="tok-str">&#x27;&lt;p class=&quot;vehicle-chain&quot;&gt;&lt;span&gt;прототипы:&lt;/span&gt; &#x27;</span> + <span class="tok-fn">prototypeChain</span>(item) + <span class="tok-str">&#x27;&lt;/p&gt;&#x27;</span> +
+          <span class="tok-str">&#x27;&lt;div class=&quot;vehicle-badges&quot;&gt;&#x27;</span> +
+            <span class="tok-fn">badge</span>(<span class="tok-str">&#x27;instanceof Vehicle&#x27;</span>, item <span class="tok-kw">instanceof</span> Vehicle) +
+            <span class="tok-fn">badge</span>(<span class="tok-str">&#x27;instanceof Car&#x27;</span>, item <span class="tok-kw">instanceof</span> Car) +
+            <span class="tok-fn">badge</span>(<span class="tok-str">&#x27;instanceof ElectricCar&#x27;</span>, item <span class="tok-kw">instanceof</span> ElectricCar) +
+          <span class="tok-str">&#x27;&lt;/div&gt;&#x27;</span> +
+        <span class="tok-str">&#x27;&lt;/li&gt;&#x27;</span>
+      );
+    })
+    .<span class="tok-fn">join</span>(<span class="tok-str">&#x27;&#x27;</span>);
+
+  <span class="tok-kw">const</span> fastest = Vehicle.<span class="tok-fn">fastest</span>(garage);
+  garageSummary.innerHTML =
+    <span class="tok-str">&#x27;Всего объектов: &lt;strong&gt;&#x27;</span> + garage.length + <span class="tok-str">&#x27;&lt;/strong&gt;. &#x27;</span> +
+    <span class="tok-str">&#x27;Самый быстрый по &lt;code&gt;Vehicle.fastest(garage)&lt;/code&gt;: &lt;strong&gt;&#x27;</span> +
+    <span class="tok-fn">escapeHtml</span>(fastest.brand) + <span class="tok-str">&#x27;&lt;/strong&gt; (&#x27;</span> + fastest.speed + <span class="tok-str">&#x27; км/ч, &#x27;</span> +
+    fastest.constructor.name + <span class="tok-str">&#x27;).&#x27;</span>;
+}
+
+<span class="tok-com">// Создаём объект нужного класса по данным формы</span>
+<span class="tok-kw">function</span> <span class="tok-fn">createFromForm</span>() {
+  <span class="tok-kw">const</span> brand = brandInput.value.<span class="tok-fn">trim</span>() || <span class="tok-str">&#x27;Без названия&#x27;</span>;
+  <span class="tok-kw">const</span> speed = Math.<span class="tok-fn">max</span>(<span class="tok-num">1</span>, <span class="tok-fn">Number</span>(speedInput.value) || <span class="tok-num">1</span>);
+  <span class="tok-kw">const</span> doors = Math.<span class="tok-fn">min</span>(<span class="tok-num">6</span>, Math.<span class="tok-fn">max</span>(<span class="tok-num">2</span>, <span class="tok-fn">Number</span>(doorsInput.value) || <span class="tok-num">4</span>));
+  <span class="tok-kw">const</span> range = Math.<span class="tok-fn">min</span>(<span class="tok-num">2000</span>, Math.<span class="tok-fn">max</span>(<span class="tok-num">50</span>, <span class="tok-fn">Number</span>(rangeInput.value) || <span class="tok-num">500</span>));
+
+  <span class="tok-kw">if</span> (typeSelect.value === <span class="tok-str">&#x27;vehicle&#x27;</span>) <span class="tok-kw">return</span> <span class="tok-kw">new</span> <span class="tok-fn">Vehicle</span>(brand, speed);
+  <span class="tok-kw">if</span> (typeSelect.value === <span class="tok-str">&#x27;car&#x27;</span>) <span class="tok-kw">return</span> <span class="tok-kw">new</span> <span class="tok-fn">Car</span>(brand, speed, doors);
+  <span class="tok-kw">return</span> <span class="tok-kw">new</span> <span class="tok-fn">ElectricCar</span>(brand, speed, doors, range);
+}
+
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#createBtn&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">const</span> item = <span class="tok-fn">createFromForm</span>();
+  garage.<span class="tok-fn">push</span>(item);
+  <span class="tok-fn">render</span>();
+  brandInput.<span class="tok-fn">focus</span>();
+});
+
+<span class="tok-fn">render</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>Три класса образуют цепочку наследования</h4><p><code>Vehicle</code> — базовый класс с полями <code>brand</code> и <code>speed</code> и методом <code>info()</code>. <code>Car extends Vehicle</code> добавляет <code>doors</code> и переопределяет <code>info()</code>, вызывая <code>super.info()</code>. <code>ElectricCar extends Car</code> добавляет <code>range</code> и снова дополняет <code>info()</code>. В итоге <code>ElectricCar</code> умеет всё, что умеют родители.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>super в конструкторе и в методах</h4><p>В <code>Car</code> строка <code>super(brand, speed)</code> вызывает конструктор <code>Vehicle</code> и создаёт свойства <code>brand</code> и <code>speed</code> у нового объекта. В <code>info()</code> вызов <code>super.info()</code> возвращает строку родителя, к которой дочерний метод дописывает «, дверей: 4». Без <code>super(...)</code> в конструкторе обращение к <code>this</code> бросило бы <code>ReferenceError</code>.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>instanceof проверяет всю цепочку</h4><p>Для объекта <code>ElectricCar</code> все три проверки <code>instanceof Vehicle</code>, <code>instanceof Car</code> и <code>instanceof ElectricCar</code> дают <code>true</code>, потому что его прототип связан с <code>ElectricCar.prototype</code>, затем с <code>Car.prototype</code>, затем с <code>Vehicle.prototype</code>. Для <code>new Car(...)</code> проверка <code>instanceof ElectricCar</code> уже <code>false</code>.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>prototypeChain() показывает прототипы</h4><p>Функция <code>prototypeChain(object)</code> берёт <code>Object.getPrototypeOf(object)</code> и поднимается по ссылкам, пока не дойдёт до <code>null</code>. У каждого прототипа читается <code>constructor.name</code> — имя класса. Получается наглядная цепочка <code>ElectricCar → Car → Vehicle → Object</code>. Это те самые прототипы, через которые вызываются методы.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Статический метод и создание объектов</h4><p><code>static fastest(list)</code> принадлежит классу <code>Vehicle</code>, поэтому вызывается как <code>Vehicle.fastest(garage)</code>, а не <code>item.fastest()</code>. Внутри — <code>reduce</code>, который ищет объект с максимальной скоростью. Кнопка «создать» читает поля формы, вызывает <code>new Vehicle</code> / <code>new Car</code> / <code>new ElectricCar</code> и добавляет объект в массив <code>garage</code>, после чего <code>render()</code> перерисовывает карточки.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li><code>class</code> + <code>constructor</code> — шаблон для создания объектов через <code>new</code>; методы класса лежат в прототипе и общие для всех экземпляров.</li>
+        <li><code>get</code>/<code>set</code> позволяют читать и записывать вычисляемые свойства как обычные; <code>static</code> — методы самого класса; <code>#поле</code> — приватное поле.</li>
+        <li>Наследование: <code>class B extends A</code>, <code>super(...)</code> в конструкторе, <code>super.method()</code> для вызова метода родителя.</li>
+        <li><code>instanceof</code> проверяет всю цепочку прототипов; <code>Object.getPrototypeOf()</code> показывает следующий прототип.</li>
+        <li>Методы ищутся по цепочке: собственные свойства объекта → его прототип → прототип прототипа → <code>Object.prototype</code> → <code>null</code>.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../16-this/index.html"><small>← Предыдущая</small><b>16. Ключевое слово this</b></a>
+<a class="next" href="../18-rekursiya/index.html"><small>Следующая →</small><b>18. Рекурсия</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

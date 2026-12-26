@@ -1,0 +1,58 @@
+/* Стили именно для темы «Регулярные выражения». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #0d9488; }
+
+.regex-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.regex-row .field {
+  margin-bottom: 0;
+}
+#patternInput,
+#flagsInput {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+#patternInput {
+  color: var(--accent);
+  font-weight: 600;
+}
+#presetChips {
+  margin-bottom: 14px;
+}
+#regexText {
+  font-size: 0.94rem;
+}
+#regexStatus {
+  margin: 14px 0 0;
+}
+#regexMatches {
+  margin-top: 10px;
+  min-height: 104px;
+  font-size: 0.84rem;
+}
+.matches-preview {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 0.96rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 64px;
+}
+.matches-preview mark {
+  background: #ffe08a;
+  color: #3d2c00;
+  border-radius: 4px;
+  padding: 1px 3px;
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  .regex-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>12. Числа, Math и Date — JS-about</title>
+  <meta name="description" content="Как устроены числа, что умеет Math и как работать с датами без путаницы.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Основы</span><span>/</span><span>Числа, Math и Date</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 12 · Основы</p>
+      <h1>Числа, Math и Date</h1>
+      <p class="lead">Как устроены числа, что умеет Math и как работать с датами без путаницы.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Числа и их особенности, методы Math и объект Date, включая главные ловушки.</p>
+      <div class="cards">
+<article class="card"><h3>Числа: один тип на всё</h3><p>В JavaScript нет отдельных типов для целых и дробных чисел — все они имеют тип <code>number</code> и хранятся как 64-битные числа с плавающей точкой.</p>
+<pre class="snippet"><code><span class="tok-num">42</span>;            <span class="tok-com">// целое</span>
+<span class="tok-num">3.14</span>;          <span class="tok-com">// дробное</span>
+1e6;           <span class="tok-com">// 1000000 — экспоненциальная запись</span>
+<span class="tok-num">0.1</span> + <span class="tok-num">0.2</span>;     <span class="tok-com">// 0.30000000000000004 — особенность двоичной арифметики</span>
+(<span class="tok-num">0.1</span> + <span class="tok-num">0.2</span>).<span class="tok-fn">toFixed</span>(<span class="tok-num">2</span>); <span class="tok-com">// &#x27;0.30&#x27; — строка с двумя знаками после точки</span>
+
+Number.<span class="tok-fn">isInteger</span>(<span class="tok-num">42</span>);     <span class="tok-com">// true</span>
+Number.<span class="tok-fn">isInteger</span>(<span class="tok-num">3.14</span>);   <span class="tok-com">// false</span>
+Number.<span class="tok-fn">isFinite</span>(<span class="tok-const">Infinity</span>); <span class="tok-com">// false</span>
+
+<span class="tok-num">1</span> / <span class="tok-num">0</span>;         <span class="tok-com">// Infinity</span>
+-<span class="tok-num">1</span> / <span class="tok-num">0</span>;        <span class="tok-com">// -Infinity</span>
+<span class="tok-num">0</span> / <span class="tok-num">0</span>;         <span class="tok-com">// NaN — Not a Number</span>
+Number.<span class="tok-fn">isNaN</span>(<span class="tok-const">NaN</span>); <span class="tok-com">// true</span>
+
+<span class="tok-fn">Number</span>(<span class="tok-str">&#x27;42&#x27;</span>);     <span class="tok-com">// 42</span>
+<span class="tok-fn">Number</span>(<span class="tok-str">&#x27;42px&#x27;</span>);   <span class="tok-com">// NaN</span>
+<span class="tok-fn">parseInt</span>(<span class="tok-str">&#x27;42px&#x27;</span>, <span class="tok-num">10</span>); <span class="tok-com">// 42 — читает число с начала строки</span>
+<span class="tok-fn">Number</span>(<span class="tok-str">&#x27;&#x27;</span>);       <span class="tok-com">// 0 (!) — поэтому пустое поле проверяют отдельно</span></code></pre>
+<p class="warn"><strong>Точность.</strong> Обычные числа точны до <code>Number.MAX_SAFE_INTEGER</code> (2<sup>53</sup> − 1 ≈ 9 квадриллионов). Для ещё больших целых есть <code>BigInt</code>: <code>9007199254740993n</code>. А <code>toFixed</code> возвращает строку, а не число.</p></article>
+<article class="card"><h3>Math: округление, корни, минимум/максимум</h3><p><code>Math</code> — встроенный объект с математическими функциями и константами. Вызывать его методы нужно как <code>Math.метод()</code>.</p>
+<pre class="snippet"><code>Math.<span class="tok-fn">round</span>(<span class="tok-num">3.5</span>);   <span class="tok-com">// 4  — ближайшее целое (0.5 округляется вверх)</span>
+Math.<span class="tok-fn">round</span>(<span class="tok-num">3.14</span>);  <span class="tok-com">// 3</span>
+Math.<span class="tok-fn">floor</span>(<span class="tok-num">3.9</span>);   <span class="tok-com">// 3  — вниз</span>
+Math.<span class="tok-fn">ceil</span>(<span class="tok-num">3.1</span>);    <span class="tok-com">// 4  — вверх</span>
+Math.<span class="tok-fn">trunc</span>(<span class="tok-num">3.9</span>);   <span class="tok-com">// 3  — отбрасывает дробную часть</span>
+Math.<span class="tok-fn">trunc</span>(-<span class="tok-num">3.9</span>);  <span class="tok-com">// -3</span>
+
+Math.<span class="tok-fn">abs</span>(-<span class="tok-num">7</span>);      <span class="tok-com">// 7</span>
+Math.<span class="tok-fn">sqrt</span>(<span class="tok-num">16</span>);     <span class="tok-com">// 4</span>
+Math.<span class="tok-fn">pow</span>(<span class="tok-num">2</span>, <span class="tok-num">10</span>);   <span class="tok-com">// 1024 (то же, что 2 ** 10)</span>
+Math.<span class="tok-fn">max</span>(<span class="tok-num">3</span>, <span class="tok-num">8</span>, <span class="tok-num">1</span>); <span class="tok-com">// 8</span>
+Math.<span class="tok-fn">min</span>(<span class="tok-num">3</span>, <span class="tok-num">8</span>, <span class="tok-num">1</span>); <span class="tok-com">// 1</span>
+Math.PI;           <span class="tok-com">// 3.141592653589793</span>
+Math.<span class="tok-fn">random</span>();     <span class="tok-com">// случайное число от 0 (включительно) до 1 (не включая)</span></code></pre>
+<p>Целое случайное число в диапазоне от <code>min</code> до <code>max</code> включительно:</p>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">randomInt</span>(min, max) {
+  <span class="tok-kw">return</span> Math.<span class="tok-fn">floor</span>(Math.<span class="tok-fn">random</span>() * (max - min + <span class="tok-num">1</span>)) + min;
+}
+<span class="tok-fn">randomInt</span>(<span class="tok-num">1</span>, <span class="tok-num">6</span>); <span class="tok-com">// например, 4 — как бросок кубика</span></code></pre>
+<p class="warn"><strong>Math.random() не для паролей и токенов</strong> — он предсказуем. Для безопасности используют <code>crypto.getRandomValues()</code>.</p></article>
+<article class="card"><h3>Дата и время: объект Date</h3><p><code>new Date()</code> создаёт объект с моментом времени. Внутри это просто число миллисекунд, прошедших с 1 января 1970 года по UTC, но с удобными методами для чтения и изменения даты.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> now = <span class="tok-kw">new</span> <span class="tok-fn">Date</span>();            <span class="tok-com">// текущий момент</span>
+<span class="tok-kw">const</span> d1 = <span class="tok-kw">new</span> <span class="tok-fn">Date</span>(<span class="tok-str">&#x27;2026-12-26&#x27;</span>); <span class="tok-com">// строка ISO: полночь UTC!</span>
+<span class="tok-kw">const</span> d2 = <span class="tok-kw">new</span> <span class="tok-fn">Date</span>(<span class="tok-num">2026</span>, <span class="tok-num">11</span>, <span class="tok-num">26</span>); <span class="tok-com">// 26 декабря 2026, месяцы с 0 (11 = декабрь), локальное время</span>
+
+now.<span class="tok-fn">getFullYear</span>();   <span class="tok-com">// 2026</span>
+now.<span class="tok-fn">getMonth</span>();      <span class="tok-com">// 0–11 (0 = январь, 11 = декабрь)</span>
+now.<span class="tok-fn">getDate</span>();       <span class="tok-com">// число месяца 1–31</span>
+now.<span class="tok-fn">getDay</span>();        <span class="tok-com">// день недели: 0 = воскресенье, 1 = понедельник, ... 6 = суббота</span>
+now.<span class="tok-fn">getHours</span>();      <span class="tok-com">// 0–23</span>
+now.<span class="tok-fn">getTime</span>();       <span class="tok-com">// миллисекунды с 1970 года</span>
+Date.<span class="tok-fn">now</span>();          <span class="tok-com">// то же самое число, но без создания объекта</span></code></pre>
+<p>Даты можно вычитать — получится разница в миллисекундах:</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> start = <span class="tok-kw">new</span> <span class="tok-fn">Date</span>(<span class="tok-str">&#x27;2026-01-01T00:00:00&#x27;</span>);
+<span class="tok-kw">const</span> end = <span class="tok-kw">new</span> <span class="tok-fn">Date</span>(<span class="tok-str">&#x27;2026-12-26T00:00:00&#x27;</span>);
+
+<span class="tok-kw">const</span> diffMs = end - start;                       <span class="tok-com">// миллисекунды</span>
+<span class="tok-kw">const</span> days = Math.<span class="tok-fn">round</span>(diffMs / (<span class="tok-num">1000</span> * <span class="tok-num">60</span> * <span class="tok-num">60</span> * <span class="tok-num">24</span>)); <span class="tok-com">// 359</span></code></pre>
+<p class="warn"><strong>Месяцы с нуля.</strong> <code>getMonth()</code> и <code>new Date(year, month, day)</code> считают месяцы с <code>0</code>. <code>new Date(2026, 0, 1)</code> — это 1 января, а <code>new Date(2026, 11, 26)</code> — 26 декабря. И <code>new Date('2026-12-26')</code> без времени разбирается как UTC, поэтому в западных часовых поясах может показать 25 декабря. Надёжнее передавать компоненты или строку с временем.</p></article>
+<article class="card"><h3>Форматирование даты по-русски</h3><p>Метод <code>toLocaleDateString</code> форматирует дату с учётом языка и настроек:</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> date = <span class="tok-kw">new</span> <span class="tok-fn">Date</span>(<span class="tok-num">2026</span>, <span class="tok-num">11</span>, <span class="tok-num">26</span>, <span class="tok-num">15</span>, <span class="tok-num">30</span>); <span class="tok-com">// 26 декабря 2026, 15:30 по местному времени</span>
+
+date.<span class="tok-fn">toLocaleDateString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>);
+<span class="tok-com">// &#x27;26.12.2026&#x27;</span>
+
+date.<span class="tok-fn">toLocaleDateString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>, { day: <span class="tok-str">&#x27;numeric&#x27;</span>, month: <span class="tok-str">&#x27;long&#x27;</span>, year: <span class="tok-str">&#x27;numeric&#x27;</span> });
+<span class="tok-com">// &#x27;26 декабря 2026 г.&#x27;</span>
+
+date.<span class="tok-fn">toLocaleDateString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>, { weekday: <span class="tok-str">&#x27;long&#x27;</span> });
+<span class="tok-com">// &#x27;суббота&#x27;</span>
+
+date.<span class="tok-fn">toLocaleTimeString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>, { hour: <span class="tok-str">&#x27;2-digit&#x27;</span>, minute: <span class="tok-str">&#x27;2-digit&#x27;</span> });
+<span class="tok-com">// &#x27;15:30&#x27;</span>
+
+date.<span class="tok-fn">toISOString</span>();
+<span class="tok-com">// &#x27;2026-12-26T12:30:00.000Z&#x27; (если локальное время — UTC+3) — удобно для хранения и передачи</span></code></pre>
+<p>Объект <code>Date</code> изменяемый: методы <code>setFullYear()</code>, <code>setMonth()</code>, <code>setDate()</code> меняют его же. Если нужна новая дата на основе старой, создавай новый объект: <code>new Date(date.getTime())</code>.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Слева — калькулятор возраста по дате рождения: <code>new Date</code>, разница в миллисекундах и <code>toLocaleDateString</code>. Справа — <code>Math</code>-лаборатория: выбирай метод и смотри, что он делает с числом.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Числа, Math и Date»</em></div>
+        <div class="demo-body">
+<div class="grid-2">
+  <div class="demo-col">
+    <h3>🎂 Возраст и даты</h3>
+    <div class="field">
+      <label for="birthInput">Дата рождения</label>
+      <input id="birthInput" type="date" value="2000-01-15">
+    </div>
+    <div class="btn-row">
+      <button id="ageBtn" class="btn" type="button">Посчитать</button>
+    </div>
+
+    <div class="stats" id="ageStats">
+      <div class="stat"><small>Полных лет</small><b id="ageOut">—</b></div>
+      <div class="stat"><small>Дней прожито</small><b id="daysOut">—</b></div>
+      <div class="stat"><small>День недели</small><b id="weekdayOut">—</b></div>
+      <div class="stat"><small>До дня рождения</small><b id="nextOut">—</b></div>
+    </div>
+
+    <p class="result" id="ageMsg">Выбери дату и нажми кнопку.</p>
+  </div>
+
+  <div class="demo-col">
+    <h3>🧮 Math-лаборатория</h3>
+    <div class="field">
+      <label for="numberInput">Число x</label>
+      <input id="numberInput" type="number" step="any" value="3.14159">
+    </div>
+    <p class="small muted" style="margin-bottom: 8px">Нажми метод — увидишь, что он вернёт для x.</p>
+    <div class="chips" id="mathChips"></div>
+    <pre class="output" id="mathOut"></pre>
+  </div>
+</div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-kw">const</span> birthInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#birthInput&#x27;</span>);
+<span class="tok-kw">const</span> ageOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#ageOut&#x27;</span>);
+<span class="tok-kw">const</span> daysOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#daysOut&#x27;</span>);
+<span class="tok-kw">const</span> weekdayOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#weekdayOut&#x27;</span>);
+<span class="tok-kw">const</span> nextOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#nextOut&#x27;</span>);
+<span class="tok-kw">const</span> ageMsg = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#ageMsg&#x27;</span>);
+
+<span class="tok-kw">const</span> numberInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#numberInput&#x27;</span>);
+<span class="tok-kw">const</span> mathChips = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#mathChips&#x27;</span>);
+<span class="tok-kw">const</span> mathOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#mathOut&#x27;</span>);
+
+<span class="tok-kw">const</span> MS_PER_DAY = <span class="tok-num">1000</span> * <span class="tok-num">60</span> * <span class="tok-num">60</span> * <span class="tok-num">24</span>; <span class="tok-com">// миллисекунд в одном дне</span>
+
+<span class="tok-com">// ---------- ДАТЫ: считаем возраст и дни до дня рождения ----------</span>
+<span class="tok-kw">function</span> <span class="tok-fn">updateAge</span>() {
+  <span class="tok-kw">if</span> (birthInput.value === <span class="tok-str">&#x27;&#x27;</span>) {
+    ageMsg.textContent = <span class="tok-str">&#x27;Ошибка: выбери дату рождения.&#x27;</span>;
+    ageMsg.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-com">// Добавляем T00:00:00, чтобы дата разбиралась как локальная полночь</span>
+  <span class="tok-kw">const</span> birth = <span class="tok-kw">new</span> <span class="tok-fn">Date</span>(birthInput.value + <span class="tok-str">&#x27;T00:00:00&#x27;</span>);
+
+  <span class="tok-kw">if</span> (Number.<span class="tok-fn">isNaN</span>(birth.<span class="tok-fn">getTime</span>())) {
+    ageMsg.textContent = <span class="tok-str">&#x27;Ошибка: не удалось разобрать дату.&#x27;</span>;
+    ageMsg.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-kw">const</span> today = <span class="tok-kw">new</span> <span class="tok-fn">Date</span>();
+  today.<span class="tok-fn">setHours</span>(<span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>); <span class="tok-com">// обнуляем время — сравниваем только даты</span>
+
+  <span class="tok-kw">if</span> (birth &gt; today) {
+    ageMsg.textContent = <span class="tok-str">&#x27;Дата рождения не может быть в будущем.&#x27;</span>;
+    ageMsg.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+    ageOut.textContent = <span class="tok-str">&#x27;—&#x27;</span>;
+    daysOut.textContent = <span class="tok-str">&#x27;—&#x27;</span>;
+    weekdayOut.textContent = <span class="tok-str">&#x27;—&#x27;</span>;
+    nextOut.textContent = <span class="tok-str">&#x27;—&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-com">// Полных лет: разница в годах минус 1, если день рождения ещё не прошёл</span>
+  <span class="tok-kw">let</span> years = today.<span class="tok-fn">getFullYear</span>() - birth.<span class="tok-fn">getFullYear</span>();
+  <span class="tok-kw">const</span> birthdayPassed =
+    today.<span class="tok-fn">getMonth</span>() &gt; birth.<span class="tok-fn">getMonth</span>() ||
+    (today.<span class="tok-fn">getMonth</span>() === birth.<span class="tok-fn">getMonth</span>() &amp;&amp; today.<span class="tok-fn">getDate</span>() &gt;= birth.<span class="tok-fn">getDate</span>());
+  <span class="tok-kw">if</span> (!birthdayPassed) years--;
+
+  <span class="tok-com">// Разница дат в миллисекундах → дни</span>
+  <span class="tok-kw">const</span> daysLived = Math.<span class="tok-fn">floor</span>((today - birth) / MS_PER_DAY);
+
+  <span class="tok-com">// День недели рождения через локализацию</span>
+  <span class="tok-kw">const</span> weekday = birth.<span class="tok-fn">toLocaleDateString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>, { weekday: <span class="tok-str">&#x27;long&#x27;</span> });
+
+  <span class="tok-com">// Следующий день рождения</span>
+  <span class="tok-kw">let</span> nextBirthday = <span class="tok-kw">new</span> <span class="tok-fn">Date</span>(today.<span class="tok-fn">getFullYear</span>(), birth.<span class="tok-fn">getMonth</span>(), birth.<span class="tok-fn">getDate</span>());
+  <span class="tok-kw">if</span> (nextBirthday &lt; today) {
+    nextBirthday = <span class="tok-kw">new</span> <span class="tok-fn">Date</span>(today.<span class="tok-fn">getFullYear</span>() + <span class="tok-num">1</span>, birth.<span class="tok-fn">getMonth</span>(), birth.<span class="tok-fn">getDate</span>());
+  }
+  <span class="tok-kw">const</span> daysToNext = Math.<span class="tok-fn">round</span>((nextBirthday - today) / MS_PER_DAY);
+
+  ageOut.textContent = years;
+  daysOut.textContent = daysLived.<span class="tok-fn">toLocaleString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>);
+  weekdayOut.textContent = weekday;
+  nextOut.textContent = daysToNext === <span class="tok-num">0</span> ? <span class="tok-str">&#x27;сегодня! 🎉&#x27;</span> : <span class="tok-str">&#x27;через &#x27;</span> + daysToNext + <span class="tok-str">&#x27; дн.&#x27;</span>;
+
+  ageMsg.textContent =
+    <span class="tok-str">&#x27;Дата рождения: &#x27;</span> +
+    birth.<span class="tok-fn">toLocaleDateString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>, { day: <span class="tok-str">&#x27;numeric&#x27;</span>, month: <span class="tok-str">&#x27;long&#x27;</span>, year: <span class="tok-str">&#x27;numeric&#x27;</span> }) +
+    <span class="tok-str">&#x27;. Разница дат посчитана в миллисекундах и переведена в дни.&#x27;</span>;
+  ageMsg.className = <span class="tok-str">&#x27;result&#x27;</span>;
+}
+
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#ageBtn&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, updateAge);
+
+<span class="tok-com">// ---------- MATH: кнопки-методы ----------</span>
+<span class="tok-kw">const</span> mathOps = [
+  { label: <span class="tok-str">&#x27;Math.round(x)&#x27;</span>, fn: (x) =&gt; Math.<span class="tok-fn">round</span>(x) },
+  { label: <span class="tok-str">&#x27;Math.floor(x)&#x27;</span>, fn: (x) =&gt; Math.<span class="tok-fn">floor</span>(x) },
+  { label: <span class="tok-str">&#x27;Math.ceil(x)&#x27;</span>, fn: (x) =&gt; Math.<span class="tok-fn">ceil</span>(x) },
+  { label: <span class="tok-str">&#x27;Math.trunc(x)&#x27;</span>, fn: (x) =&gt; Math.<span class="tok-fn">trunc</span>(x) },
+  { label: <span class="tok-str">&#x27;x.toFixed(2)&#x27;</span>, fn: (x) =&gt; x.<span class="tok-fn">toFixed</span>(<span class="tok-num">2</span>) },
+  { label: <span class="tok-str">&#x27;Math.abs(x)&#x27;</span>, fn: (x) =&gt; Math.<span class="tok-fn">abs</span>(x) },
+  { label: <span class="tok-str">&#x27;Math.sqrt(x)&#x27;</span>, fn: (x) =&gt; Math.<span class="tok-fn">sqrt</span>(x) },
+  { label: <span class="tok-str">&#x27;Math.pow(x, 3)&#x27;</span>, fn: (x) =&gt; Math.<span class="tok-fn">pow</span>(x, <span class="tok-num">3</span>) },
+];
+
+<span class="tok-com">// Создаём кнопки из массива описаний</span>
+mathOps.<span class="tok-fn">forEach</span>((op, index) =&gt; {
+  <span class="tok-kw">const</span> button = document.<span class="tok-fn">createElement</span>(<span class="tok-str">&#x27;button&#x27;</span>);
+  button.type = <span class="tok-str">&#x27;button&#x27;</span>;
+  button.className = <span class="tok-str">&#x27;chip&#x27;</span>;
+  button.dataset.index = <span class="tok-fn">String</span>(index);
+  button.textContent = op.label;
+  mathChips.<span class="tok-fn">append</span>(button);
+});
+
+<span class="tok-kw">function</span> <span class="tok-fn">currentX</span>() {
+  <span class="tok-kw">if</span> (numberInput.value.<span class="tok-fn">trim</span>() === <span class="tok-str">&#x27;&#x27;</span>) <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+  <span class="tok-kw">return</span> <span class="tok-fn">Number</span>(numberInput.value);
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">renderMath</span>(resultLine) {
+  <span class="tok-kw">const</span> x = <span class="tok-fn">currentX</span>();
+
+  mathOut.textContent =
+    (resultLine ? resultLine + <span class="tok-str">&#x27;\n\n&#x27;</span> : <span class="tok-str">&#x27;&#x27;</span>) +
+    <span class="tok-str">&#x27;x = &#x27;</span> + x + <span class="tok-str">&#x27;\n&#x27;</span> +
+    <span class="tok-str">&#x27;Math.abs(x) → &#x27;</span> + Math.<span class="tok-fn">abs</span>(x) + <span class="tok-str">&#x27;\n&#x27;</span> +
+    <span class="tok-str">&#x27;Math.max(x, 10) → &#x27;</span> + Math.<span class="tok-fn">max</span>(x, <span class="tok-num">10</span>) + <span class="tok-str">&#x27;\n&#x27;</span> +
+    <span class="tok-str">&#x27;Math.min(x, 10) → &#x27;</span> + Math.<span class="tok-fn">min</span>(x, <span class="tok-num">10</span>) + <span class="tok-str">&#x27;\n&#x27;</span> +
+    <span class="tok-str">&#x27;Math.PI → &#x27;</span> + Math.PI.<span class="tok-fn">toFixed</span>(<span class="tok-num">6</span>) + <span class="tok-str">&#x27;…\n&#x27;</span> +
+    <span class="tok-str">&#x27;Math.random() → &#x27;</span> + Math.<span class="tok-fn">random</span>().<span class="tok-fn">toFixed</span>(<span class="tok-num">4</span>) + <span class="tok-str">&#x27;…&#x27;</span>;
+}
+
+mathChips.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">const</span> chip = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;.chip&#x27;</span>);
+  <span class="tok-kw">if</span> (!chip) <span class="tok-kw">return</span>;
+
+  <span class="tok-kw">const</span> op = mathOps[<span class="tok-fn">Number</span>(chip.dataset.index)];
+  <span class="tok-kw">const</span> x = <span class="tok-fn">currentX</span>();
+  <span class="tok-fn">renderMath</span>(op.label + <span class="tok-str">&#x27; при x = &#x27;</span> + x + <span class="tok-str">&#x27;  →  &#x27;</span> + op.<span class="tok-fn">fn</span>(x));
+});
+
+numberInput.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;input&#x27;</span>, () =&gt; <span class="tok-fn">renderMath</span>(<span class="tok-str">&#x27;&#x27;</span>));
+
+<span class="tok-com">// Первый расчёт при загрузке страницы</span>
+<span class="tok-fn">updateAge</span>();
+<span class="tok-fn">renderMath</span>(<span class="tok-str">&#x27;&#x27;</span>);</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>Дата из поля ввода становится объектом Date</h4><p>Поле <code>type="date"</code> отдаёт строку вида <code>'2000-01-15'</code>. Мы добавляем <code>'T00:00:00'</code>, чтобы <code>new Date(...)</code> создал локальную полночь, а не UTC. Если строка некорректна, <code>birth.getTime()</code> вернёт <code>NaN</code> — это и есть проверка <code>Number.isNaN(...)</code>.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>Возраст: годы и проверка «прошёл ли день рождения»</h4><p>Сначала считаем разницу годов: <code>today.getFullYear() - birth.getFullYear()</code>. Но если в этом году день рождения ещё впереди, реальный возраст на год меньше. Условие <code>birthdayPassed</code> сравнивает месяцы, а при равных месяцах — числа: день рождения уже прошёл, если сегодняшний месяц больше или месяц тот же, а число не меньше.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Дни прожито и следующий день рождения</h4><p>При вычитании двух дат <code>today - birth</code> JavaScript сам превращает их в миллисекунды. Делим на количество миллисекунд в сутках и округляем вниз через <code>Math.floor</code>. Следующий день рождения собираем через <code>new Date(год, месяц, число)</code> (месяц с нуля — <code>birth.getMonth()</code> уже в нужном формате). Если дата уже прошла в этом году — берём следующий год.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>toLocaleDateString для русского формата</h4><p><code>birth.toLocaleDateString('ru-RU', { weekday: 'long' })</code> возвращает «суббота» для 15 января 2000 года. В сообщении под статистикой дата выводится как «15 января 2000 г.» — за счёт опций <code>day</code>, <code>month</code>, <code>year</code>. Ручная сборка строки из <code>getDate()</code> и массивов месяцев тоже возможна, но локализация короче и корректнее.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Math-панель: массив операций и делегирование</h4><p>Каждый элемент <code>mathOps</code> хранит подпись и стрелочную функцию <code>fn</code>. Из массива создаются кнопки с <code>data-index</code>; один обработчик на контейнере находит нажатую кнопку, берёт операцию по индексу и выводит <code>label при x = ... → результат</code>. <code>x.toFixed(2)</code> возвращает строку, <code>Math.sqrt(-1)</code> — <code>NaN</code>, <code>Math.round(3.5)</code> — 4; всё это видно в выводе.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Все числа в JS — <code>number</code> (64-битная плавающая точка); <code>0.1 + 0.2 !== 0.3</code>; для больших целых — <code>BigInt</code>.</li>
+        <li><code>NaN</code> проверяют через <code>Number.isNaN()</code>; <code>toFixed(n)</code> возвращает строку; <code>Number('')</code> равно <code>0</code>.</li>
+        <li><code>Math.round</code>/<code>floor</code>/<code>ceil</code>/<code>trunc</code> округляют по-разному; <code>Math.random()</code> даёт число от 0 до 1, для диапазона — <code>Math.floor(Math.random() * (max - min + 1)) + min</code>.</li>
+        <li><code>new Date()</code> — текущий момент; месяцы в JS нумеруются с 0, <code>getDay()</code> — с воскресенья (0).</li>
+        <li>Разница дат — это миллисекунды; переводи в дни делением на <code>1000 * 60 * 60 * 24</code>, а форматируй через <code>toLocaleDateString('ru-RU', {...})</code>.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../11-stroki/index.html"><small>← Предыдущая</small><b>11. Строки и шаблонные литералы</b></a>
+<a class="next" href="../13-destrukturizaciya/index.html"><small>Следующая →</small><b>13. Деструктуризация, spread и rest</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>21. Event loop — JS-about</title>
+  <meta name="description" content="Стек вызовов, Web APIs, микрозадачи и макрозадачи — в каком порядке реально выполняется код.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Продвинутое</span><span>/</span><span>Event loop</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 21 · Продвинутое</p>
+      <h1>Event loop</h1>
+      <p class="lead">Стек вызовов, Web APIs, микрозадачи и макрозадачи — в каком порядке реально выполняется код.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Как устроен цикл событий, чем микрозадачи отличаются от макрозадач и как всё это связано с async/await.</p>
+      <div class="cards">
+<article class="card"><h3>Один поток — но не блокирующий</h3><p>У JavaScript в браузере один <strong>стек вызовов</strong> (call stack): в каждый момент выполняется только одна функция. Если функция считает что-то долго, страница замирает — не обрабатываются клики и не перерисовывается интерфейс.</p>
+<pre class="snippet"><code><span class="tok-com">// Плохо: синхронный цикл блокирует страницу на пару секунд</span>
+<span class="tok-kw">const</span> start = Date.<span class="tok-fn">now</span>();
+<span class="tok-kw">while</span> (Date.<span class="tok-fn">now</span>() - start &lt; <span class="tok-num">2000</span>) {
+  <span class="tok-com">// ничего не делаем — но всё это время UI заморожен</span>
+}
+
+<span class="tok-com">// Хорошо: тяжёлую работу отдаём Web Worker или разбиваем на части</span>
+<span class="tok-fn">setTimeout</span>(() =&gt; {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Этот колбэк выполнится, когда стек освободится&#x27;</span>);
+}, <span class="tok-num">0</span>);</code></pre>
+<p>При этом браузер выполняет за нас работу вне движка JS: отсчитывает таймеры, скачивает файлы, слушает клики. Такую работу называют <strong>Web APIs</strong>. Когда она завершена, её колбэк кладётся в очередь — и ждёт, пока освободится стек.</p></article>
+<article class="card"><h3>Стек, очереди и event loop</h3><p>Схема работы браузера упрощённо выглядит так:</p>
+<ol>
+<li>Синхронный код выполняется в стеке до конца текущей задачи.</li>
+<li>Web API (таймеры, сеть, события) работают параллельно. Когда операция завершена, колбэк попадает в нужную очередь: <strong>микрозадач</strong> или <strong>макрозадач</strong>.</li>
+<li>Когда стек пуст, <strong>event loop</strong> сначала выполняет <em>все</em> микрозадачи (включая новые, которые появились по ходу), а затем берёт <em>одну</em> макрозадачу.</li>
+<li>После макрозадачи снова выполняются все микрозадачи, затем при необходимости браузер перерисовывает страницу, и цикл повторяется.</li>
+</ol>
+<pre class="snippet"><code>console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;1 — синхронно&#x27;</span>);
+
+<span class="tok-fn">setTimeout</span>(() =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;2 — макрозадача&#x27;</span>), <span class="tok-num">0</span>);
+
+Promise.<span class="tok-fn">resolve</span>().<span class="tok-fn">then</span>(() =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;3 — микрозадача&#x27;</span>));
+
+<span class="tok-fn">queueMicrotask</span>(() =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;4 — микрозадача&#x27;</span>));
+
+console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;5 — синхронно&#x27;</span>);
+
+<span class="tok-com">// Порядок в консоли: 1, 5, 3, 4, 2</span></code></pre>
+<p>Сначала выполняются оба <code>console.log</code> из основного кода (1 и 5). Колбэк <code>setTimeout</code> уходит в очередь макрозадач, колбэки <code>Promise.then</code> и <code>queueMicrotask</code> — в очередь микрозадач. Как только стек опустел, event loop опустошает очередь микрозадач (3, 4), и только потом берёт макрозадачу (2).</p></article>
+<article class="card"><h3>Микрозадачи против макрозадач</h3><p><strong>Микрозадачи</strong> (microtasks) выполняются сразу после синхронного кода, до следующей макрозадачи и до перерисовки страницы:</p>
+<ul>
+<li>колбэки <code>Promise.then</code>, <code>catch</code>, <code>finally</code>;</li>
+<li><code>queueMicrotask(fn)</code>;</li>
+<li>продолжение кода после <code>await</code> (оно тоже ставится как микрозадача);</li>
+<li><code>MutationObserver</code>.</li>
+</ul>
+<p><strong>Макрозадачи</strong> (tasks) — всё остальное, что приходит извне текущего кода:</p>
+<ul>
+<li><code>setTimeout</code>, <code>setInterval</code>;</li>
+<li>сетевые ответы и события загрузки;</li>
+<li>клики, ввод с клавиатуры, движения мыши;</li>
+<li>отрисовка кадров браузером.</li>
+</ul>
+<p class="warn"><strong>Микрозадачи могут заморить страницу.</strong> Если микрозадача бесконечно ставит новые микрозадачи, event loop никогда не доберётся до макрозадач и перерисовки — вкладка зависнет. Рекурсивный <code>Promise.resolve().then(loop)</code> не даст браузеру перерисовать страницу, в отличие от рекурсивного <code>setTimeout(loop, 0)</code>.</p></article>
+<article class="card"><h3>setTimeout(fn, 0) — это не «сразу»</h3><p>Задержка <code>0</code> означает не «выполни немедленно», а «как только сможешь, но не раньше, чем через 0 мс». Колбэк всё равно попадает в очередь макрозадач и ждёт:</p>
+<ul>
+<li>пока не завершится весь синхронный код;</li>
+<li>пока не выполнятся все микрозадачи;</li>
+<li>пока не пройдут ранее поставленные макрозадачи.</li>
+</ul>
+<pre class="snippet"><code><span class="tok-fn">setTimeout</span>(() =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;таймер&#x27;</span>), <span class="tok-num">0</span>);
+
+<span class="tok-kw">for</span> (<span class="tok-kw">let</span> i = <span class="tok-num">0</span>; i &lt; <span class="tok-num">3</span>; i++) {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;синхронно &#x27;</span> + i);
+}
+
+Promise.<span class="tok-fn">resolve</span>().<span class="tok-fn">then</span>(() =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;промис&#x27;</span>));
+
+<span class="tok-com">// синхронно 0, синхронно 1, синхронно 2, промис, таймер</span></code></pre>
+<p>Кроме того, браузеры ограничивают минимальную задержку для вложенных таймеров (обычно 4 мс после пяти уровней вложенности) и могут откладывать таймеры в фоновых вкладках. Поэтому точность <code>setTimeout</code> в миллисекундах — величина приблизительная. Для «после завершения текущего кода» лучше подходит <code>queueMicrotask</code>, а для «после отрисовки» — <code>requestAnimationFrame</code>.</p></article>
+<article class="card"><h3>async/await и event loop</h3><p>Функция с <code>async</code> выполняется синхронно до первого <code>await</code>. На <code>await</code> она приостанавливается, возвращает управление вызывающему коду, а продолжение после <code>await</code> становится микрозадачей и выполнится, как только обещание разрешится и стек освободится.</p>
+<pre class="snippet"><code><span class="tok-kw">async</span> <span class="tok-kw">function</span> <span class="tok-fn">demo</span>() {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;1 — внутри async, до await&#x27;</span>);
+  <span class="tok-kw">await</span> Promise.<span class="tok-fn">resolve</span>();
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;3 — после await (микрозадача)&#x27;</span>);
+}
+
+console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;0 — до вызова&#x27;</span>);
+<span class="tok-fn">demo</span>();
+Promise.<span class="tok-fn">resolve</span>().<span class="tok-fn">then</span>(() =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;2 — then (микрозадача)&#x27;</span>));
+console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;4 — после demo()&#x27;</span>);
+
+<span class="tok-com">// Порядок: 0 → 1 → 4 → 3 → 2</span></code></pre>
+<p>Порядок: <code>0</code>, <code>1</code>, <code>4</code> — синхронно. Затем event loop берёт микрозадачи в порядке их постановки: сначала <code>3</code> (продолжение <code>await</code>, которое зарегистрировалось в момент <code>await</code>), потом <code>2</code> (колбэк <code>then</code>, добавленный позже). </p>
+<p class="tip"><strong>Практический вывод:</strong> <code>await</code> не блокирует страницу — он лишь приостанавливает конкретную функцию. Но код <em>до</em> первого <code>await</code> и код между <code>await</code> — синхронный, и если он тяжёлый, страница всё равно замрёт. Тяжёлые вычисления выноси в Web Worker или разбивай на порции через <code>setTimeout</code>.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Нажми «Запустить код» — сообщения появятся в реальном порядке выполнения. Синие метки — синхронный код со стека, фиолетовые — микрозадачи, оранжевые — макрозадачи. Убедись, что <code>setTimeout(..., 0)</code> оказывается последним.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Event loop»</em></div>
+        <div class="demo-body">
+<div class="btn-row">
+  <button id="runLoop" class="btn" type="button">▶ Запустить код</button>
+</div>
+
+<pre class="snippet loop-code"><code><span class="tok-fn">console.log</span>(<span class="tok-str">'1 — синхронно'</span>);
+
+<span class="tok-fn">setTimeout</span>(() =&gt; {
+  <span class="tok-fn">console.log</span>(<span class="tok-str">'2 — setTimeout (макрозадача)'</span>);
+}, <span class="tok-num">0</span>);
+
+<span class="tok-fn">Promise.resolve</span>().<span class="tok-fn">then</span>(() =&gt; {
+  <span class="tok-fn">console.log</span>(<span class="tok-str">'3 — Promise.then (микрозадача)'</span>);
+});
+
+<span class="tok-fn">queueMicrotask</span>(() =&gt; {
+  <span class="tok-fn">console.log</span>(<span class="tok-str">'4 — queueMicrotask (микрозадача)'</span>);
+});
+
+<span class="tok-fn">console.log</span>(<span class="tok-str">'5 — синхронно'</span>);</code></pre>
+
+<p class="small muted" style="margin: 16px 0 0">Порядок появления сообщений:</p>
+<div class="log" id="loopLog" aria-live="polite"></div>
+<p class="result" id="loopSummary">Нажми «Запустить код» — здесь появится итоговый порядок.</p>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-kw">const</span> runLoop = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#runLoop&#x27;</span>);
+<span class="tok-kw">const</span> loopLog = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#loopLog&#x27;</span>);
+<span class="tok-kw">const</span> loopSummary = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#loopSummary&#x27;</span>);
+
+<span class="tok-com">// Подписи для меток в логе</span>
+<span class="tok-kw">const</span> kindLabels = {
+  sync: <span class="tok-str">&#x27;стек&#x27;</span>,
+  micro: <span class="tok-str">&#x27;микрозадача&#x27;</span>,
+  macro: <span class="tok-str">&#x27;макрозадача&#x27;</span>,
+};
+
+<span class="tok-kw">let</span> isRunning = <span class="tok-const">false</span>;
+
+<span class="tok-com">// Добавляем строку в лог с цветной меткой</span>
+<span class="tok-kw">function</span> <span class="tok-fn">addLog</span>(text, kind) {
+  <span class="tok-kw">const</span> item = document.<span class="tok-fn">createElement</span>(<span class="tok-str">&#x27;div&#x27;</span>);
+  item.className = <span class="tok-str">&#x27;log-item &#x27;</span> + kind;
+
+  <span class="tok-kw">const</span> badge = document.<span class="tok-fn">createElement</span>(<span class="tok-str">&#x27;span&#x27;</span>);
+  badge.className = <span class="tok-str">&#x27;log-badge&#x27;</span>;
+  badge.textContent = kindLabels[kind];
+
+  <span class="tok-kw">const</span> message = document.<span class="tok-fn">createElement</span>(<span class="tok-str">&#x27;span&#x27;</span>);
+  message.className = <span class="tok-str">&#x27;log-text&#x27;</span>;
+  message.textContent = text;
+
+  item.<span class="tok-fn">append</span>(badge, message);
+  loopLog.<span class="tok-fn">append</span>(item);
+}
+
+runLoop.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">if</span> (isRunning) <span class="tok-kw">return</span>;
+  isRunning = <span class="tok-const">true</span>;
+
+  <span class="tok-com">// Очищаем лог от предыдущего запуска</span>
+  loopLog.innerHTML = <span class="tok-str">&#x27;&#x27;</span>;
+  loopSummary.textContent = <span class="tok-str">&#x27;Код выполняется…&#x27;</span>;
+  loopSummary.className = <span class="tok-str">&#x27;result&#x27;</span>;
+  runLoop.disabled = <span class="tok-const">true</span>;
+  runLoop.textContent = <span class="tok-str">&#x27;Код выполняется…&#x27;</span>;
+
+  <span class="tok-com">// 1. СИНХРОННЫЙ КОД: выполняется сразу, строка за строкой</span>
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;1 — синхронно&#x27;</span>);
+  <span class="tok-fn">addLog</span>(<span class="tok-str">&#x27;1 — синхронно&#x27;</span>, <span class="tok-str">&#x27;sync&#x27;</span>);
+
+  <span class="tok-com">// 2. setTimeout: браузер запускает таймер (Web API).</span>
+  <span class="tok-com">//    По истечении 0 мс колбэк попадёт в очередь МАКРОЗАДАЧ.</span>
+  <span class="tok-fn">setTimeout</span>(() =&gt; {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;2 — setTimeout (макрозадача)&#x27;</span>);
+    <span class="tok-fn">addLog</span>(<span class="tok-str">&#x27;2 — setTimeout (макрозадача)&#x27;</span>, <span class="tok-str">&#x27;macro&#x27;</span>);
+  }, <span class="tok-num">0</span>);
+
+  <span class="tok-com">// 3. Promise.then: колбэк сразу ставится в очередь МИКРОЗАДАЧ.</span>
+  Promise.<span class="tok-fn">resolve</span>().<span class="tok-fn">then</span>(() =&gt; {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;3 — Promise.then (микрозадача)&#x27;</span>);
+    <span class="tok-fn">addLog</span>(<span class="tok-str">&#x27;3 — Promise.then (микрозадача)&#x27;</span>, <span class="tok-str">&#x27;micro&#x27;</span>);
+  });
+
+  <span class="tok-com">// 4. queueMicrotask: ещё одна микрозадача, встаёт после предыдущей.</span>
+  <span class="tok-fn">queueMicrotask</span>(() =&gt; {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;4 — queueMicrotask (микрозадача)&#x27;</span>);
+    <span class="tok-fn">addLog</span>(<span class="tok-str">&#x27;4 — queueMicrotask (микрозадача)&#x27;</span>, <span class="tok-str">&#x27;micro&#x27;</span>);
+  });
+
+  <span class="tok-com">// 5. Снова синхронный код — он выполняется до того, как стек опустеет.</span>
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;5 — синхронно&#x27;</span>);
+  <span class="tok-fn">addLog</span>(<span class="tok-str">&#x27;5 — синхронно&#x27;</span>, <span class="tok-str">&#x27;sync&#x27;</span>);
+
+  <span class="tok-com">// Служебный таймер: встанет в очередь макрозадач ПОСЛЕ таймера с «2»,</span>
+  <span class="tok-com">// поэтому сработает последним и подведёт итог.</span>
+  <span class="tok-fn">setTimeout</span>(() =&gt; {
+    isRunning = <span class="tok-const">false</span>;
+    runLoop.disabled = <span class="tok-const">false</span>;
+    runLoop.textContent = <span class="tok-str">&#x27;▶ Запустить ещё раз&#x27;</span>;
+    loopSummary.textContent =
+      <span class="tok-str">&#x27;Порядок: 1 → 5 (стек) → 3 → 4 (микрозадачи) → 2 (макрозадача). &#x27;</span> +
+      <span class="tok-str">&#x27;Event loop сначала опустошает весь стек, затем все микрозадачи, и только потом берёт следующую макрозадачу.&#x27;</span>;
+    loopSummary.className = <span class="tok-str">&#x27;result good&#x27;</span>;
+  }, <span class="tok-num">0</span>);
+});</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>Сначала выполняется весь синхронный код</h4><p>Обработчик клика сам является задачей. Внутри него сначала выполняются <code>console.log('1 — синхронно')</code> и <code>addLog(..., 'sync')</code>, затем регистрируются <code>setTimeout</code>, <code>Promise.then</code> и <code>queueMicrotask</code>, и только после этого — <code>console.log('5 — синхронно')</code>. Поэтому в логе первыми появляются строки 1 и 5 с синей меткой «стек».</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>setTimeout уходит в Web API, а его колбэк — в макрозадачи</h4><p>Вызов <code>setTimeout(callback, 0)</code> не выполняет <code>callback</code> сразу: браузер запускает таймер, а когда тот истекает, помещает колбэк в очередь макрозадач. К моменту истечения таймера стек ещё занят синхронным кодом, поэтому колбэк ждёт. В логе он появится последним — с оранжевой меткой «макрозадача».</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Промисы и queueMicrotask попадают в очередь микрозадач</h4><p><code>Promise.resolve().then(...)</code> и <code>queueMicrotask(...)</code> регистрируют колбэки в очереди микрозадач в том порядке, в каком были вызваны. Как только стек опустел (после строки 5), event loop выполняет все микрозадачи: сначала «3 — Promise.then», затем «4 — queueMicrotask». Обе получают фиолетовую метку.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>Служебный таймер подводит итог</h4><p>В конце обработчика ставится ещё один <code>setTimeout(..., 0)</code>. Таймеры с одинаковой задержкой выполняются в порядке регистрации, поэтому этот колбэк сработает после таймера с сообщением «2». В нём мы возвращаем кнопке активность и записываем итоговый порядок в <code>#loopSummary</code>.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Почему в консоли и на экране один и тот же порядок</h4><p>Каждый колбэк вызывает и <code>console.log</code> (чтобы можно было проверить в DevTools), и <code>addLog</code> (чтобы увидеть на странице). <code>addLog</code> создаёт <code>div.log-item</code> с меткой и текстом и добавляет его в конец <code>#loopLog</code>. Так как колбэки выполняются в реальном порядке очередей, строки в логе выстраиваются ровно так: 1, 5, 3, 4, 2.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>JavaScript однопоточный: один стек вызовов; долгий синхронный код блокирует страницу.</li>
+        <li>Синхронный код выполняется до конца, затем event loop опустошает все микрозадачи, затем берёт одну макрозадачу, затем при необходимости перерисовывает страницу.</li>
+        <li>Микрозадачи: <code>Promise.then/catch/finally</code>, <code>queueMicrotask</code>, продолжение после <code>await</code>, <code>MutationObserver</code>. Макрозадачи: <code>setTimeout/setInterval</code>, события, сетевые ответы, отрисовка.</li>
+        <li><code>setTimeout(fn, 0)</code> не выполняет <code>fn</code> сразу: колбэк ждёт окончания синхронного кода, всех микрозадач и своих предшественников в очереди.</li>
+        <li>Бесконечный поток микрозадач блокирует и макрозадачи, и перерисовку; тяжёлые вычисления выноси в Web Worker или разбивай на порции.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../20-regulyarnye-vyrazheniya/index.html"><small>← Предыдущая</small><b>20. Регулярные выражения</b></a>
+<a class="next" href="../22-dom/index.html"><small>Следующая →</small><b>22. DOM: как JavaScript управляет страницей</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

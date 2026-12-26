@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>18. Рекурсия — JS-about</title>
+  <meta name="description" content="Функция, которая вызывает саму себя: базовый случай, стек вызовов и мемоизация.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Продвинутое</span><span>/</span><span>Рекурсия</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 18 · Продвинутое</p>
+      <h1>Рекурсия</h1>
+      <p class="lead">Функция, которая вызывает саму себя: базовый случай, стек вызовов и мемоизация.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Базовый случай, стек вызовов, сравнение с циклом и мемоизация на примере чисел Фибоначчи.</p>
+      <div class="cards">
+<article class="card"><h3>Два обязательных элемента рекурсии</h3><p>В рекурсивной функции всегда есть две части:</p>
+<ul>
+<li><strong>Базовый случай</strong> — условие, при котором функция возвращает ответ без нового вызова. Это «дно», на котором рекурсия останавливается.</li>
+<li><strong>Рекурсивный шаг</strong> — вызов самой себя с задачей, которая стала проще (меньше число, короче массив, глубже ветка).</li>
+</ul>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">factorial</span>(n) {
+  <span class="tok-kw">if</span> (n &lt;= <span class="tok-num">1</span>) <span class="tok-kw">return</span> <span class="tok-num">1</span>;        <span class="tok-com">// базовый случай</span>
+  <span class="tok-kw">return</span> n * <span class="tok-fn">factorial</span>(n - <span class="tok-num">1</span>); <span class="tok-com">// рекурсивный шаг: задача меньше на единицу</span>
+}
+
+<span class="tok-fn">factorial</span>(<span class="tok-num">5</span>); <span class="tok-com">// 120 = 5 * 4 * 3 * 2 * 1</span></code></pre>
+<p>Забыть базовый случай — значит получить бесконечную рекурсию и ошибку <code>RangeError: Maximum call stack size exceeded</code>. Базовый случай должен действительно достигаться: например, <code>if (n === 0)</code> не сработает при старте с отрицательного числа.</p></article>
+<article class="card"><h3>Как работает стек вызовов</h3><p>Каждый вызов функции занимает кадр в <strong>стеке вызовов</strong> (call stack). Пока внутренний вызов не завершился, внешний ждёт. Поэтому рекурсия сначала «проваливается» вниз до базового случая, а потом возвращается наверх с результатами.</p>
+<pre class="snippet"><code><span class="tok-fn">factorial</span>(<span class="tok-num">4</span>)
+= <span class="tok-num">4</span> * <span class="tok-fn">factorial</span>(<span class="tok-num">3</span>)
+= <span class="tok-num">4</span> * (<span class="tok-num">3</span> * <span class="tok-fn">factorial</span>(<span class="tok-num">2</span>))
+= <span class="tok-num">4</span> * (<span class="tok-num">3</span> * (<span class="tok-num">2</span> * <span class="tok-fn">factorial</span>(<span class="tok-num">1</span>)))
+= <span class="tok-num">4</span> * (<span class="tok-num">3</span> * (<span class="tok-num">2</span> * <span class="tok-num">1</span>))   <span class="tok-com">// базовый случай: factorial(1) = 1</span>
+= <span class="tok-num">4</span> * (<span class="tok-num">3</span> * <span class="tok-num">2</span>)
+= <span class="tok-num">4</span> * <span class="tok-num">6</span>
+= <span class="tok-num">24</span></code></pre>
+<p>Глубина стека ограничена (в браузерах обычно десятки тысяч кадров). Рекурсия по 100 000 элементов упадёт с <code>RangeError</code>, хотя тот же обход циклом сработает. Для длинных линейных последовательностей выбирай цикл.</p></article>
+<article class="card"><h3>Рекурсия или цикл?</h3><p>Любую рекурсию можно заменить циклом и наоборот, но одно из решений обычно естественнее.</p>
+<pre class="snippet"><code><span class="tok-com">// Цикл: понятен для линейных данных</span>
+<span class="tok-kw">function</span> <span class="tok-fn">factorialLoop</span>(n) {
+  <span class="tok-kw">let</span> result = <span class="tok-num">1</span>;
+  <span class="tok-kw">for</span> (<span class="tok-kw">let</span> i = <span class="tok-num">2</span>; i &lt;= n; i++) result *= i;
+  <span class="tok-kw">return</span> result;
+}
+
+<span class="tok-com">// Рекурсия: естественна для вложенных структур</span>
+<span class="tok-kw">function</span> <span class="tok-fn">countFiles</span>(folder) {
+  <span class="tok-kw">let</span> count = folder.files.length;             <span class="tok-com">// файлы в этой папке</span>
+  <span class="tok-kw">for</span> (<span class="tok-kw">const</span> subfolder <span class="tok-kw">of</span> folder.folders) {
+    count += <span class="tok-fn">countFiles</span>(subfolder);            <span class="tok-com">// плюс файлы во вложенных папках</span>
+  }
+  <span class="tok-kw">return</span> count;
+}
+
+<span class="tok-kw">const</span> project = {
+  files: [<span class="tok-str">&#x27;index.html&#x27;</span>, <span class="tok-str">&#x27;style.css&#x27;</span>],
+  folders: [
+    { files: [<span class="tok-str">&#x27;app.js&#x27;</span>], folders: [] },
+    { files: [], folders: [{ files: [<span class="tok-str">&#x27;test.js&#x27;</span>], folders: [] }] },
+  ],
+};
+<span class="tok-fn">countFiles</span>(project); <span class="tok-com">// 4</span></code></pre>
+<p>Деревья, вложенные папки, JSON-объекты, DOM-узлы, обход лабиринта — всё, где структура сама повторяет себя, — рекурсия читается лучше цикла со своим стеком.</p></article>
+<article class="card"><h3>Мемоизация: не пересчитывать одно и то же</h3><p>Наивная рекурсия для чисел Фибоначчи <code>fib(n) = fib(n - 1) + fib(n - 2)</code> катастрофически неэффективна: одни и те же значения вычисляются миллионы раз.</p>
+<pre class="snippet"><code><span class="tok-kw">let</span> calls = <span class="tok-num">0</span>;
+<span class="tok-kw">function</span> <span class="tok-fn">fib</span>(n) {
+  calls++;
+  <span class="tok-kw">if</span> (n &lt;= <span class="tok-num">1</span>) <span class="tok-kw">return</span> n;
+  <span class="tok-kw">return</span> <span class="tok-fn">fib</span>(n - <span class="tok-num">1</span>) + <span class="tok-fn">fib</span>(n - <span class="tok-num">2</span>);
+}
+
+<span class="tok-fn">fib</span>(<span class="tok-num">30</span>);  <span class="tok-com">// 832040, но calls ≈ 2 692 537 вызовов!</span></code></pre>
+<p><strong>Мемоизация</strong> — сохранение результатов в кэше. Кэш живёт в замыкании, и повторный вызов с тем же <code>n</code> сразу возвращает готовое значение:</p>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">makeCachedFib</span>() {
+  <span class="tok-kw">const</span> cache = <span class="tok-kw">new</span> <span class="tok-fn">Map</span>(); <span class="tok-com">// кэш в замыкании</span>
+  <span class="tok-kw">let</span> calls = <span class="tok-num">0</span>;
+
+  <span class="tok-kw">function</span> <span class="tok-fn">fibMemo</span>(n) {
+    calls++;
+    <span class="tok-kw">if</span> (n &lt;= <span class="tok-num">1</span>) <span class="tok-kw">return</span> n;
+    <span class="tok-kw">if</span> (cache.<span class="tok-fn">has</span>(n)) <span class="tok-kw">return</span> cache.<span class="tok-kw">get</span>(n);  <span class="tok-com">// уже считали — вернуть сразу</span>
+
+    <span class="tok-kw">const</span> value = <span class="tok-fn">fibMemo</span>(n - <span class="tok-num">1</span>) + <span class="tok-fn">fibMemo</span>(n - <span class="tok-num">2</span>);
+    cache.<span class="tok-kw">set</span>(n, value);
+    <span class="tok-kw">return</span> value;
+  }
+
+  <span class="tok-kw">return</span> { fibMemo, getCalls: () =&gt; calls };
+}
+
+<span class="tok-kw">const</span> cached = <span class="tok-fn">makeCachedFib</span>();
+cached.<span class="tok-fn">fibMemo</span>(<span class="tok-num">30</span>);   <span class="tok-com">// 832040</span>
+cached.<span class="tok-fn">getCalls</span>();    <span class="tok-com">// около 60 вызовов вместо миллионов</span></code></pre>
+<p class="tip"><strong>Цена кэша:</strong> мемоизация тратит память и подходит для чистых функций, которые при одинаковых аргументах всегда возвращают одинаковый результат.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Слева — <code>factorial(5)</code> с полной трассировкой: видно, как вызовы уходят вниз до базы и как результаты возвращаются обратно. Справа — <code>fib(n)</code> без кэша и с кэшем: сравни количество вызовов и время.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Рекурсия»</em></div>
+        <div class="demo-body">
+<div class="grid-2">
+  <div class="demo-col">
+    <h3>📞 Факториал: стек вызовов</h3>
+    <div class="field">
+      <label for="factInput">Число n (от 0 до 10)</label>
+      <input id="factInput" type="number" min="0" max="10" value="5">
+    </div>
+    <div class="btn-row">
+      <button id="factBtn" class="btn" type="button">factorial(n)</button>
+    </div>
+    <div class="result" id="factResult">Нажми кнопку, чтобы увидеть результат.</div>
+    <pre class="output" id="factOut"></pre>
+  </div>
+
+  <div class="demo-col">
+    <h3>🐇 Фибоначчи: кэш против пересчёта</h3>
+    <div class="field">
+      <label for="fibInput">Число n (от 1 до 30)</label>
+      <input id="fibInput" type="number" min="1" max="30" value="20">
+    </div>
+    <div class="btn-row">
+      <button id="fibBtn" class="btn btn-soft" type="button">Сравнить fib(n) и fibMemo(n)</button>
+    </div>
+    <div class="fib-grid">
+      <div class="fib-box">
+        <small>fib(n) без кэша</small>
+        <b id="naiveResult">—</b>
+        <span id="naiveMeta">нажми кнопку</span>
+      </div>
+      <div class="fib-box">
+        <small>fibMemo(n) с кэшем</small>
+        <b id="memoResult">—</b>
+        <span id="memoMeta">нажми кнопку</span>
+      </div>
+    </div>
+    <p class="result" id="fibMsg">Оба метода вернут одно число, но количество вызовов будет разным.</p>
+  </div>
+</div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// ---------- ФАКТОРИАЛ С ТРАССИРОВКОЙ ----------</span>
+<span class="tok-kw">const</span> factInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#factInput&#x27;</span>);
+<span class="tok-kw">const</span> factBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#factBtn&#x27;</span>);
+<span class="tok-kw">const</span> factResult = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#factResult&#x27;</span>);
+<span class="tok-kw">const</span> factOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#factOut&#x27;</span>);
+
+<span class="tok-kw">function</span> <span class="tok-fn">factorial</span>(n, trace) {
+  <span class="tok-com">// Записываем факт вызова</span>
+  trace.<span class="tok-fn">push</span>(<span class="tok-str">&#x27;→ factorial(&#x27;</span> + n + <span class="tok-str">&#x27;)&#x27;</span>);
+
+  <span class="tok-com">// Базовый случай: дальше не спускаемся</span>
+  <span class="tok-kw">if</span> (n &lt;= <span class="tok-num">1</span>) {
+    trace.<span class="tok-fn">push</span>(<span class="tok-str">&#x27;← база: factorial(&#x27;</span> + n + <span class="tok-str">&#x27;) = 1&#x27;</span>);
+    <span class="tok-kw">return</span> <span class="tok-num">1</span>;
+  }
+
+  <span class="tok-com">// Рекурсивный шаг: сначала считаем меньшую задачу</span>
+  <span class="tok-kw">const</span> smaller = <span class="tok-fn">factorial</span>(n - <span class="tok-num">1</span>, trace);
+  <span class="tok-kw">const</span> result = n * smaller;
+
+  trace.<span class="tok-fn">push</span>(<span class="tok-str">&#x27;← возврат: &#x27;</span> + n + <span class="tok-str">&#x27; × &#x27;</span> + smaller + <span class="tok-str">&#x27; = &#x27;</span> + result);
+  <span class="tok-kw">return</span> result;
+}
+
+factBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">if</span> (factInput.value.<span class="tok-fn">trim</span>() === <span class="tok-str">&#x27;&#x27;</span>) {
+    factResult.textContent = <span class="tok-str">&#x27;Ошибка: введи число от 0 до 10.&#x27;</span>;
+    factResult.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+    factOut.textContent = <span class="tok-str">&#x27;&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-kw">const</span> n = <span class="tok-fn">Number</span>(factInput.value);
+
+  <span class="tok-kw">if</span> (!Number.<span class="tok-fn">isInteger</span>(n) || n &lt; <span class="tok-num">0</span> || n &gt; <span class="tok-num">10</span>) {
+    factResult.textContent = <span class="tok-str">&#x27;Ошибка: нужно целое число от 0 до 10 (чтобы стек вызовов не разросся).&#x27;</span>;
+    factResult.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+    factOut.textContent = <span class="tok-str">&#x27;&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-kw">const</span> trace = [];
+  <span class="tok-kw">const</span> result = <span class="tok-fn">factorial</span>(n, trace);
+
+  factOut.textContent = trace.<span class="tok-fn">join</span>(<span class="tok-str">&#x27;\n&#x27;</span>);
+  factResult.innerHTML = <span class="tok-str">&#x27;factorial(&#x27;</span> + n + <span class="tok-str">&#x27;) = &lt;strong&gt;&#x27;</span> + result + <span class="tok-str">&#x27;&lt;/strong&gt;&#x27;</span>;
+  factResult.className = <span class="tok-str">&#x27;result good&#x27;</span>;
+});
+
+<span class="tok-com">// ---------- ФИБОНАЧЧИ: ОБЫЧНАЯ РЕКУРСИЯ И МЕМОИЗАЦИЯ ----------</span>
+<span class="tok-kw">let</span> naiveCalls = <span class="tok-num">0</span>;
+
+<span class="tok-kw">function</span> <span class="tok-fn">fib</span>(n) {
+  naiveCalls += <span class="tok-num">1</span>; <span class="tok-com">// считаем каждый вызов, чтобы увидеть лишнюю работу</span>
+  <span class="tok-kw">if</span> (n &lt;= <span class="tok-num">1</span>) <span class="tok-kw">return</span> n;
+  <span class="tok-kw">return</span> <span class="tok-fn">fib</span>(n - <span class="tok-num">1</span>) + <span class="tok-fn">fib</span>(n - <span class="tok-num">2</span>);
+}
+
+<span class="tok-com">// Фабрика с кэшем в замыкании</span>
+<span class="tok-kw">function</span> <span class="tok-fn">makeCachedFib</span>() {
+  <span class="tok-kw">const</span> cache = <span class="tok-kw">new</span> <span class="tok-fn">Map</span>();
+  <span class="tok-kw">let</span> calls = <span class="tok-num">0</span>;
+
+  <span class="tok-kw">function</span> <span class="tok-fn">fibMemo</span>(n) {
+    calls += <span class="tok-num">1</span>;
+    <span class="tok-kw">if</span> (n &lt;= <span class="tok-num">1</span>) <span class="tok-kw">return</span> n;
+    <span class="tok-kw">if</span> (cache.<span class="tok-fn">has</span>(n)) <span class="tok-kw">return</span> cache.<span class="tok-kw">get</span>(n);
+
+    <span class="tok-kw">const</span> value = <span class="tok-fn">fibMemo</span>(n - <span class="tok-num">1</span>) + <span class="tok-fn">fibMemo</span>(n - <span class="tok-num">2</span>);
+    cache.<span class="tok-kw">set</span>(n, value);
+    <span class="tok-kw">return</span> value;
+  }
+
+  <span class="tok-kw">return</span> { fibMemo: fibMemo, getCalls: () =&gt; calls };
+}
+
+<span class="tok-kw">const</span> fibInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#fibInput&#x27;</span>);
+<span class="tok-kw">const</span> naiveResult = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#naiveResult&#x27;</span>);
+<span class="tok-kw">const</span> naiveMeta = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#naiveMeta&#x27;</span>);
+<span class="tok-kw">const</span> memoResult = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#memoResult&#x27;</span>);
+<span class="tok-kw">const</span> memoMeta = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#memoMeta&#x27;</span>);
+<span class="tok-kw">const</span> fibMsg = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#fibMsg&#x27;</span>);
+
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#fibBtn&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">if</span> (fibInput.value.<span class="tok-fn">trim</span>() === <span class="tok-str">&#x27;&#x27;</span>) {
+    fibMsg.textContent = <span class="tok-str">&#x27;Ошибка: введи число от 1 до 30.&#x27;</span>;
+    fibMsg.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-kw">const</span> n = <span class="tok-fn">Number</span>(fibInput.value);
+
+  <span class="tok-kw">if</span> (!Number.<span class="tok-fn">isInteger</span>(n) || n &lt; <span class="tok-num">1</span> || n &gt; <span class="tok-num">30</span>) {
+    fibMsg.textContent = <span class="tok-str">&#x27;Ошибка: нужно целое число от 1 до 30.&#x27;</span>;
+    fibMsg.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-com">// Вариант 1: обычная рекурсия</span>
+  naiveCalls = <span class="tok-num">0</span>;
+  <span class="tok-kw">const</span> startNaive = performance.<span class="tok-fn">now</span>();
+  <span class="tok-kw">const</span> naiveValue = <span class="tok-fn">fib</span>(n);
+  <span class="tok-kw">const</span> naiveTime = performance.<span class="tok-fn">now</span>() - startNaive;
+
+  <span class="tok-com">// Вариант 2: рекурсия с кэшем (каждый раз новый кэш)</span>
+  <span class="tok-kw">const</span> cached = <span class="tok-fn">makeCachedFib</span>();
+  <span class="tok-kw">const</span> startMemo = performance.<span class="tok-fn">now</span>();
+  <span class="tok-kw">const</span> memoValue = cached.<span class="tok-fn">fibMemo</span>(n);
+  <span class="tok-kw">const</span> memoTime = performance.<span class="tok-fn">now</span>() - startMemo;
+
+  naiveResult.textContent = naiveValue.<span class="tok-fn">toLocaleString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>);
+  naiveMeta.textContent = <span class="tok-str">&#x27;вызовов: &#x27;</span> + naiveCalls.<span class="tok-fn">toLocaleString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>) + <span class="tok-str">&#x27; · &#x27;</span> + naiveTime.<span class="tok-fn">toFixed</span>(<span class="tok-num">1</span>) + <span class="tok-str">&#x27; мс&#x27;</span>;
+
+  memoResult.textContent = memoValue.<span class="tok-fn">toLocaleString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>);
+  memoMeta.textContent = <span class="tok-str">&#x27;вызовов: &#x27;</span> + cached.<span class="tok-fn">getCalls</span>().<span class="tok-fn">toLocaleString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>) + <span class="tok-str">&#x27; · &#x27;</span> + memoTime.<span class="tok-fn">toFixed</span>(<span class="tok-num">2</span>) + <span class="tok-str">&#x27; мс&#x27;</span>;
+
+  fibMsg.textContent = <span class="tok-str">&#x27;Оба варианта вернули &#x27;</span> + naiveValue.<span class="tok-fn">toLocaleString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>) + <span class="tok-str">&#x27;. Кэш сократил число вызовов с &#x27;</span> +
+    naiveCalls.<span class="tok-fn">toLocaleString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>) + <span class="tok-str">&#x27; до &#x27;</span> + cached.<span class="tok-fn">getCalls</span>().<span class="tok-fn">toLocaleString</span>(<span class="tok-str">&#x27;ru-RU&#x27;</span>) + <span class="tok-str">&#x27;.&#x27;</span>;
+  fibMsg.className = <span class="tok-str">&#x27;result good&#x27;</span>;
+});
+
+<span class="tok-com">// Первый запуск, чтобы демо было наглядным сразу</span>
+factBtn.<span class="tok-fn">click</span>();
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#fibBtn&#x27;</span>).<span class="tok-fn">click</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>factorial() вызывает себя с n - 1</h4><p>Функция <code>factorial(n, trace)</code> сначала записывает вызов в массив <code>trace</code>. Если <code>n &lt;= 1</code>, срабатывает базовый случай и возвращается <code>1</code>. Иначе вызывается <code>factorial(n - 1, trace)</code>, и только когда этот вызов вернёт результат, выполняется умножение <code>n * smaller</code>.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>Трассировка показывает путь вниз и наверх</h4><p>Для <code>n = 5</code> в <code>trace</code> сначала попадут строки <code>→ factorial(5)</code>, <code>→ factorial(4)</code>, … до <code>→ factorial(1)</code> и <code>← база: factorial(1) = 1</code>. Затем по мере возврата добавятся строки <code>← возврат: 2 × 1 = 2</code>, <code>← возврат: 3 × 2 = 6</code> и так до <code>120</code>. В <code>#factOut</code> этот массив выводится через <code>join('\n')</code>.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Проверка ввода защищает стек</h4><p>Факториал растёт очень быстро, а рекурсия — стеком вызовов. Поэтому демо принимает только целые от 0 до 10: для <code>n = 0</code> сработает база <code>n &lt;= 1</code> и ответ будет 1. Если ввести <code>abc</code>, отрицательное число или 100, выводится понятная ошибка, и рекурсия не запускается.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>Две версии fib(): счётчик вызовов и время</h4><p>Обычная <code>fib(n)</code> увеличивает глобальный счётчик <code>naiveCalls</code> при каждом входе. Для <code>n = 20</code> это 21 891 вызов, для <code>n = 30</code> — почти 2,7 миллиона. Время замеряется через <code>performance.now()</code> до и после вызова. <code>makeCachedFib()</code> создаёт новый <code>Map</code> и счётчик в замыкании: <code>fibMemo</code> проверяет <code>cache.has(n)</code> и при наличии сразу возвращает сохранённое значение.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Почему кэш даёт такой выигрыш</h4><p>Без кэша <code>fib(5)</code> вызывает <code>fib(3)</code> дважды, <code>fib(2)</code> — трижды и т. д.; количество вызовов растёт экспоненциально. С кэшем каждое значение от 0 до <code>n</code> вычисляется один раз, поэтому вызовов становится порядка <code>2n</code>. Результаты обоих вариантов совпадают — это проверяется в сообщении под карточками.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Рекурсия = базовый случай (когда остановиться) + рекурсивный шаг (вызов себя с более простой задачей).</li>
+        <li>Каждый вызов занимает кадр в стеке; слишком глубокая рекурсия даёт <code>RangeError: Maximum call stack size exceeded</code>.</li>
+        <li>Рекурсия естественна для деревьев и вложенных структур; для длинных линейных последовательностей обычно лучше цикл.</li>
+        <li>Мемоизация кэширует результаты функции: кэш обычно живёт в замыкании, а <code>Map</code> хранит пары «аргумент — результат».</li>
+        <li>Мемоизация полезна для чистых функций и резко ускоряет, например, <code>fib(n)</code>: с миллионов вызовов до десятков.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../17-klassy/index.html"><small>← Предыдущая</small><b>17. Классы и прототипы</b></a>
+<a class="next" href="../19-oshibki/index.html"><small>Следующая →</small><b>19. Ошибки и try…catch</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

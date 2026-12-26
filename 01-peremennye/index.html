@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>01. Переменные — JS-about</title>
+  <meta name="description" content="let, const и var: как хранить данные и почему const не всегда «навсегда».">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Основы</span><span>/</span><span>Переменные</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 01 · Основы</p>
+      <h1>Переменные</h1>
+      <p class="lead">let, const и var: как хранить данные и почему const не всегда «навсегда».</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Три способа объявить переменную, правила имён и главное правило современного кода.</p>
+      <div class="cards">
+<article class="card"><h3>Переменная — это подписанная коробка</h3><p>Представь, что у тебя много коробок с вещами. Чтобы не путаться, на каждой наклейка с именем. В JavaScript такая коробка называется <strong>переменной</strong>: у неё есть имя, и внутри лежит значение.</p>
+<pre class="snippet"><code><span class="tok-kw">let</span> city = <span class="tok-str">&#x27;Москва&#x27;</span>;      <span class="tok-com">// в коробке city лежит строка</span>
+<span class="tok-kw">let</span> temperature = <span class="tok-num">21</span>;     <span class="tok-com">// в коробке temperature лежит число</span></code></pre>
+<p>Имя — это не само значение, а <em>ссылка</em> на него. Когда мы пишем <code>city</code>, JS смотрит, что сейчас лежит в коробке с такой наклейкой.</p></article>
+<article class="card"><h3>let — значение можно менять</h3><p><code>let</code> создаёт переменную, которую потом можно переприсвоить — положить в ту же коробку другое значение.</p>
+<pre class="snippet"><code><span class="tok-kw">let</span> score = <span class="tok-num">0</span>;
+score = score + <span class="tok-num">10</span>;   <span class="tok-com">// теперь в score лежит 10</span>
+score = <span class="tok-num">25</span>;           <span class="tok-com">// а теперь 25</span></code></pre>
+<p>Используй <code>let</code>, когда значение точно будет меняться: счётчик, счёт в игре, текущий выбранный пункт.</p></article>
+<article class="card"><h3>const — переприсвоить нельзя</h3><p><code>const</code> создаёт переменную, которую нельзя переприсвоить. Она должна получить значение сразу при объявлении.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> MAX_LEVEL = <span class="tok-num">5</span>;
+MAX_LEVEL = <span class="tok-num">99</span>;   <span class="tok-com">// TypeError: Assignment to constant variable</span></code></pre>
+<p>Попробуй нажать кнопку «Попробовать изменить const» в примере ниже — увидишь эту ошибку своими глазами.</p>
+<p class="tip"><strong>Важно:</strong> <code>const</code> запрещает менять саму переменную, но не содержимое объекта или массива. <code>const user = { name: 'Аня' };</code> — можно сделать <code>user.name = 'Ира'</code>, но нельзя <code>user = {}</code>.</p></article>
+<article class="card"><h3>var — старый способ</h3><p>До 2015 года в языке был только <code>var</code>. Он всё ещё работает, но у него сюрпризы: переменная «всплывает» наверх функции и видна за пределами блока, где создана.</p>
+<pre class="snippet"><code><span class="tok-kw">if</span> (<span class="tok-const">true</span>) {
+  <span class="tok-kw">var</span> oldWay = <span class="tok-str">&#x27;видна снаружи блока&#x27;</span>;
+  <span class="tok-kw">let</span> newWay = <span class="tok-str">&#x27;видна только внутри&#x27;</span>;
+}
+console.<span class="tok-fn">log</span>(oldWay);   <span class="tok-com">// &#x27;видна снаружи блока&#x27;</span>
+console.<span class="tok-fn">log</span>(newWay);   <span class="tok-com">// ReferenceError</span></code></pre>
+<p>В современном коде <code>var</code> не используют: есть <code>let</code> и <code>const</code>. Подробнее — в теме про область видимости.</p></article>
+<article class="card"><h3>Правила имён</h3><ul>
+<li>Имя начинается с буквы, <code>$</code> или <code>_</code>, но не с цифры: <code>score1</code> — можно, <code>1score</code> — нельзя.</li>
+<li>Регистр важен: <code>name</code> и <code>Name</code> — разные переменные.</li>
+<li>Нельзя использовать зарезервированные слова: <code>let</code>, <code>const</code>, <code>class</code>, <code>return</code> и т. п.</li>
+<li>Стиль: <code>camelCase</code> — <code>playerScore</code>, <code>maxLevel</code>. Для констант, которые не меняются никогда, иногда пишут <code>UPPER_CASE</code>: <code>MAX_LEVEL</code>.</li>
+<li>Имя должно объяснять смысл: <code>price</code> лучше, чем <code>a</code> или <code>x1</code>.</li>
+</ul>
+<p class="tip"><strong>Правило современного кода:</strong> по умолчанию <code>const</code>, а когда значение нужно менять — <code>let</code>. <code>var</code> — не используем.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Мини-игра: имя игрока и очки хранятся в <code>let</code>, а максимальный уровень — в <code>const</code>. Попробуй сменить имя, накопить очки и нарочно нарушить закон константы.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Переменные»</em></div>
+        <div class="demo-body">
+<div class="stats">
+  <div class="stat"><small>Имя игрока · let</small><b id="nameOut">Аня</b></div>
+  <div class="stat"><small>Очки · let</small><b id="scoreOut">0</b></div>
+  <div class="stat"><small>Уровень · let</small><b id="levelOut">1</b></div>
+  <div class="stat"><small>Максимум · const</small><b id="maxOut">5</b></div>
+</div>
+
+<div class="field" style="margin-top: 20px">
+  <label for="nameInput">Новое имя (запишется в let playerName)</label>
+  <div class="row">
+    <input class="grow" id="nameInput" type="text" value="Аня" maxlength="18" autocomplete="off">
+    <button class="btn btn-soft" id="nameBtn" type="button">Сменить имя</button>
+  </div>
+</div>
+
+<div class="btn-row">
+  <button class="btn" id="addBtn" type="button">+10 очков</button>
+  <button class="btn btn-ghost" id="resetBtn" type="button">Сбросить прогресс</button>
+  <button class="btn btn-ghost" id="constBtn" type="button">Попробовать изменить const</button>
+</div>
+
+<p class="result" id="msg">Нажимай кнопки и смотри, как меняются значения переменных.</p>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// Константы: их нельзя переприсвоить</span>
+<span class="tok-kw">const</span> MAX_LEVEL = <span class="tok-num">5</span>;          <span class="tok-com">// выше пятого уровня подняться нельзя</span>
+<span class="tok-kw">const</span> POINTS_PER_LEVEL = <span class="tok-num">50</span>;  <span class="tok-com">// столько очков нужно на следующий уровень</span>
+<span class="tok-kw">const</span> STEP = <span class="tok-num">10</span>;              <span class="tok-com">// сколько очков даёт одно нажатие</span>
+
+<span class="tok-com">// Переменные: их значения мы будем менять</span>
+<span class="tok-kw">let</span> playerName = <span class="tok-str">&#x27;Аня&#x27;</span>;
+<span class="tok-kw">let</span> score = <span class="tok-num">0</span>;
+<span class="tok-kw">let</span> level = <span class="tok-num">1</span>;
+
+<span class="tok-com">// Ссылки на элементы страницы (DOM). Это тоже константы:</span>
+<span class="tok-com">// сам элемент мы не заменяем, а меняем его текст внутри.</span>
+<span class="tok-kw">const</span> nameOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#nameOut&#x27;</span>);
+<span class="tok-kw">const</span> scoreOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#scoreOut&#x27;</span>);
+<span class="tok-kw">const</span> levelOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#levelOut&#x27;</span>);
+<span class="tok-kw">const</span> maxOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#maxOut&#x27;</span>);
+<span class="tok-kw">const</span> msg = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#msg&#x27;</span>);
+<span class="tok-kw">const</span> nameInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#nameInput&#x27;</span>);
+
+<span class="tok-com">// Показываем текущие значения переменных на странице</span>
+<span class="tok-kw">function</span> <span class="tok-fn">render</span>() {
+  nameOut.textContent = playerName;
+  scoreOut.textContent = score;
+  levelOut.textContent = level;
+  maxOut.textContent = MAX_LEVEL;
+}
+
+<span class="tok-com">// Вспомогательная функция для сообщений под кнопками</span>
+<span class="tok-kw">function</span> <span class="tok-fn">say</span>(text, kind) {
+  msg.textContent = text;
+  msg.className = <span class="tok-str">&#x27;result&#x27;</span> + (kind ? <span class="tok-str">&#x27; &#x27;</span> + kind : <span class="tok-str">&#x27;&#x27;</span>);
+}
+
+<span class="tok-com">// +10 очков</span>
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#addBtn&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">if</span> (level &gt;= MAX_LEVEL &amp;&amp; score &gt;= POINTS_PER_LEVEL * MAX_LEVEL) {
+    <span class="tok-fn">say</span>(<span class="tok-str">&#x27;Достигнут максимум: &#x27;</span> + MAX_LEVEL + <span class="tok-str">&#x27;-й уровень. Больше очков не нужно!&#x27;</span>, <span class="tok-str">&#x27;&#x27;</span>);
+    <span class="tok-kw">return</span>;
+  }
+
+  score += STEP; <span class="tok-com">// то же самое, что score = score + STEP</span>
+
+  <span class="tok-kw">const</span> nextLevel = Math.<span class="tok-fn">min</span>(MAX_LEVEL, Math.<span class="tok-fn">floor</span>(score / POINTS_PER_LEVEL) + <span class="tok-num">1</span>);
+  <span class="tok-kw">if</span> (nextLevel &gt; level) {
+    level = nextLevel;
+    <span class="tok-fn">say</span>(<span class="tok-str">&#x27;Новый уровень: &#x27;</span> + level + <span class="tok-str">&#x27;! Очков: &#x27;</span> + score + <span class="tok-str">&#x27;.&#x27;</span>, <span class="tok-str">&#x27;good&#x27;</span>);
+  } <span class="tok-kw">else</span> {
+    <span class="tok-fn">say</span>(<span class="tok-str">&#x27;+10 очков. Всего: &#x27;</span> + score + <span class="tok-str">&#x27;. До следующего уровня осталось &#x27;</span> + (POINTS_PER_LEVEL * level - score) + <span class="tok-str">&#x27;.&#x27;</span>, <span class="tok-str">&#x27;&#x27;</span>);
+  }
+
+  <span class="tok-fn">render</span>();
+});
+
+<span class="tok-com">// Смена имени: переприсваиваем let-переменную playerName</span>
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#nameBtn&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">const</span> nextName = nameInput.value.<span class="tok-fn">trim</span>();
+  <span class="tok-kw">if</span> (nextName === <span class="tok-str">&#x27;&#x27;</span>) {
+    <span class="tok-fn">say</span>(<span class="tok-str">&#x27;Имя не может быть пустым — в playerName осталось прежнее значение.&#x27;</span>, <span class="tok-str">&#x27;error&#x27;</span>);
+    <span class="tok-kw">return</span>;
+  }
+  playerName = nextName;
+  <span class="tok-fn">render</span>();
+  <span class="tok-fn">say</span>(<span class="tok-str">&#x27;playerName теперь равно &quot;&#x27;</span> + playerName + <span class="tok-str">&#x27;&quot;.&#x27;</span>, <span class="tok-str">&#x27;good&#x27;</span>);
+});
+
+<span class="tok-com">// Сброс прогресса</span>
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#resetBtn&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  score = <span class="tok-num">0</span>;
+  level = <span class="tok-num">1</span>;
+  playerName = <span class="tok-str">&#x27;Аня&#x27;</span>;
+  nameInput.value = <span class="tok-str">&#x27;Аня&#x27;</span>;
+  <span class="tok-fn">render</span>();
+  <span class="tok-fn">say</span>(<span class="tok-str">&#x27;Счёт, уровень и имя сброшены к начальным значениям.&#x27;</span>, <span class="tok-str">&#x27;&#x27;</span>);
+});
+
+<span class="tok-com">// Демонстрация запрета на изменение const</span>
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#constBtn&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">try</span> {
+    <span class="tok-com">// Нарочно нарушаем правило: const переприсвоить нельзя</span>
+    MAX_LEVEL = <span class="tok-num">99</span>;
+  } <span class="tok-kw">catch</span> (error) {
+    <span class="tok-fn">say</span>(<span class="tok-str">&#x27;JavaScript не дал изменить const → &#x27;</span> + error.name + <span class="tok-str">&#x27;: &#x27;</span> + error.message, <span class="tok-str">&#x27;error&#x27;</span>);
+  }
+});
+
+<span class="tok-com">// Первый показ значений при загрузке страницы</span>
+<span class="tok-fn">render</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>Объявляем три вида данных</h4><p>В начале файла созданы <code>const MAX_LEVEL</code>, <code>const POINTS_PER_LEVEL</code>, <code>const STEP</code> — это настройки, которые не должны меняться. А <code>playerName</code>, <code>score</code> и <code>level</code> объявлены через <code>let</code>, потому что кнопки будут их менять.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>Функция render() выводит переменные на экран</h4><p>Переменные живут в памяти браузера, а пользователь видит HTML. <code>render()</code> берёт текущие значения и записывает их в <code>textContent</code> нужных элементов: <code>nameOut.textContent = playerName</code>. Вызываем её после каждого изменения — и картинка на странице всегда совпадает с данными.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Кнопка «+10 очков» меняет let-переменные</h4><p>Обработчик <code>click</code> делает <code>score += STEP</code>, затем считает уровень формулой <code>Math.floor(score / 50) + 1</code> и ограничивает его сверху через <code>Math.min(MAX_LEVEL, ...)</code>. Если уровень вырос — <code>level = nextLevel</code>. Это обычное переприсваивание <code>let</code>.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>Смена имени — тоже переприсваивание</h4><p>Кнопка берёт текст из поля, обрезает пробелы через <code>trim()</code>, проверяет, что строка не пустая, и делает <code>playerName = nextName</code>. Старое значение заменяется новым, и <code>render()</code> показывает его в карточке.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Почему const выдаёт ошибку</h4><p>В обработчике последней кнопки стоит <code>MAX_LEVEL = 99</code> внутри <code>try { ... } catch (error) { ... }</code>. Присваивание константе вызывает <code>TypeError</code>, <code>catch</code> ловит ошибку, и мы выводим её текст. Без <code>try/catch</code> скрипт бы просто остановился с ошибкой в консоли.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li><code>let</code> — переменная, которую можно переприсваивать; используй, когда значение меняется.</li>
+        <li><code>const</code> — нельзя переприсвоить, значение задаётся сразу; используй по умолчанию.</li>
+        <li><code>const</code> не делает объект «замороженным»: свойства объекта менять можно, а саму переменную — нет.</li>
+        <li><code>var</code> — устаревший способ с сюрпризами области видимости; в новом коде не нужен.</li>
+        <li>Имена: латиница, цифры, <code>$</code>, <code>_</code>; не с цифры; <code>camelCase</code>; регистр важен.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<span class="disabled"><a><small>← Предыдущая</small><b>Это первая тема</b></a></span>
+<a class="next" href="../02-tipy-dannyh/index.html"><small>Следующая →</small><b>02. Типы данных</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

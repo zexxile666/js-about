@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>14. Область видимости и hoisting — JS-about</title>
+  <meta name="description" content="Где живут переменные, что такое затенение и почему var и function ведут себя странно до объявления.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Продвинутое</span><span>/</span><span>Область видимости и hoisting</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 14 · Продвинутое</p>
+      <h1>Область видимости и hoisting</h1>
+      <p class="lead">Где живут переменные, что такое затенение и почему var и function ведут себя странно до объявления.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Три вида области видимости, лексические правила, hoisting и temporal dead zone.</p>
+      <div class="cards">
+<article class="card"><h3>Три вида области видимости</h3><p><strong>Область видимости</strong> (scope) — это часть программы, где переменная доступна по имени.</p>
+<ul>
+<li><strong>Глобальная</strong> — переменная объявлена на верхнем уровне скрипта и видна везде.</li>
+<li><strong>Функциональная</strong> — переменная объявлена внутри функции и видна только внутри неё (и во вложенных функциях).</li>
+<li><strong>Блочная</strong> — переменная объявлена внутри <code>{ }</code> (<code>if</code>, <code>for</code>, просто блок) и видна только в этом блоке.</li>
+</ul>
+<pre class="snippet"><code><span class="tok-kw">const</span> globalName = <span class="tok-str">&#x27;Глобальная&#x27;</span>; <span class="tok-com">// видна везде в этом скрипте</span>
+
+<span class="tok-kw">function</span> <span class="tok-fn">demo</span>() {
+  <span class="tok-kw">const</span> localName = <span class="tok-str">&#x27;Локальная&#x27;</span>;  <span class="tok-com">// видна только внутри demo</span>
+  <span class="tok-kw">if</span> (<span class="tok-const">true</span>) {
+    <span class="tok-kw">let</span> blockName = <span class="tok-str">&#x27;Блочная&#x27;</span>;    <span class="tok-com">// видна только внутри этого if</span>
+    console.<span class="tok-fn">log</span>(globalName, localName, blockName); <span class="tok-com">// все три доступны</span>
+  }
+  console.<span class="tok-fn">log</span>(blockName); <span class="tok-com">// ReferenceError: blockName is not defined</span>
+}</code></pre>
+<p>Функция видит переменные, объявленные снаружи, а внешний код не видит переменные внутри функции.</p></article>
+<article class="card"><h3>let/const — блочная, var — функциональная</h3><p>Главное практическое отличие: <code>let</code> и <code>const</code> уважают границы блока <code>{ }</code>, а <code>var</code> — нет, для него важна только функция.</p>
+<pre class="snippet"><code><span class="tok-kw">if</span> (<span class="tok-const">true</span>) {
+  <span class="tok-kw">var</span> oldVar = <span class="tok-str">&#x27;я снаружи блока&#x27;</span>;
+  <span class="tok-kw">let</span> modern = <span class="tok-str">&#x27;я только внутри блока&#x27;</span>;
+}
+
+console.<span class="tok-fn">log</span>(oldVar); <span class="tok-com">// &#x27;я снаружи блока&#x27; — var «протёк» из блока</span>
+console.<span class="tok-fn">log</span>(modern); <span class="tok-com">// ReferenceError</span></code></pre>
+<p>В цикле <code>for (let i = 0; ...)</code> переменная <code>i</code> существует только внутри цикла. А <code>for (var i = 0; ...)</code> оставит <code>i</code> после завершения цикла. Именно поэтому в современном коде <code>var</code> не используют.</p></article>
+<article class="card"><h3>Лексическая область видимости и затенение</h3><p>JavaScript определяет видимость по тому, <em>где функция написана</em>, а не где вызвана. Вложенная функция видит переменные внешней функции. Если во внутренней области объявить переменную с тем же именем, она <strong>затенит</strong> внешнюю — внешняя переменная не изменится.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> value = <span class="tok-str">&#x27;снаружи&#x27;</span>;
+
+<span class="tok-kw">function</span> <span class="tok-fn">outer</span>() {
+  <span class="tok-kw">const</span> value = <span class="tok-str">&#x27;в outer&#x27;</span>;
+
+  <span class="tok-kw">function</span> <span class="tok-fn">inner</span>() {
+    <span class="tok-kw">const</span> value = <span class="tok-str">&#x27;в inner&#x27;</span>;
+    console.<span class="tok-fn">log</span>(value); <span class="tok-com">// &#x27;в inner&#x27;</span>
+  }
+
+  <span class="tok-fn">inner</span>();
+  console.<span class="tok-fn">log</span>(value);   <span class="tok-com">// &#x27;в outer&#x27; — inner не изменил переменную outer</span>
+}
+
+<span class="tok-fn">outer</span>();
+console.<span class="tok-fn">log</span>(value);     <span class="tok-com">// &#x27;снаружи&#x27;</span></code></pre>
+<p>Поиск переменной идёт «по цепочке»: сначала в текущем блоке, потом во внешнем, потом ещё выше, вплоть до глобальной области. Если нигде не нашли — <code>ReferenceError</code>.</p></article>
+<article class="card"><h3>Hoisting: объявления «поднимаются»</h3><p>Перед выполнением кода JavaScript сначала просматривает область видимости и регистрирует в ней все объявления. Это называют <strong>hoisting</strong> (поднятие). Но ведут себя разные объявления по-разному:</p>
+<pre class="snippet"><code>console.<span class="tok-fn">log</span>(a); <span class="tok-com">// undefined — var поднята, но её значение ещё не присвоено</span>
+<span class="tok-kw">var</span> a = <span class="tok-num">5</span>;
+console.<span class="tok-fn">log</span>(a); <span class="tok-com">// 5</span>
+
+<span class="tok-fn">sayHi</span>();        <span class="tok-com">// &#x27;Привет!&#x27; — function declaration поднята целиком вместе с телом</span>
+<span class="tok-kw">function</span> <span class="tok-fn">sayHi</span>() {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Привет!&#x27;</span>);
+}
+
+console.<span class="tok-fn">log</span>(b); <span class="tok-com">// ReferenceError — let/const не доступны до объявления</span>
+<span class="tok-kw">let</span> b = <span class="tok-num">10</span>;
+
+<span class="tok-kw">const</span> double = <span class="tok-kw">function</span> (x) { <span class="tok-kw">return</span> x * <span class="tok-num">2</span>; };
+<span class="tok-fn">double</span>(<span class="tok-num">4</span>);      <span class="tok-com">// 8 — а вот функциональное выражение работает только после этой строки</span></code></pre>
+<p><strong>Temporal dead zone (TDZ)</strong> — время от начала блока до строки с <code>let</code>/<code>const</code>. В этот период переменная уже существует в области видимости, но обращаться к ней нельзя: будет <code>ReferenceError</code>. Это сделано специально, чтобы ошибки вроде использования переменной до объявления были видны сразу.</p>
+<p class="tip"><strong>Практический вывод:</strong> объявляй <code>const</code>/<code>let</code> до использования, а функции-объявления можно вызывать и до их записи в файле — но для читаемости лучше всё равно объявлять сверху.</p></article>
+<article class="card"><h3>Почему глобальные переменные — это риск</h3><p>Глобальная переменная видна всему коду на странице. Чем их меньше, тем проще понять, кто и когда меняет значение, и тем меньше шансов случайно перезаписать чужое имя.</p>
+<pre class="snippet"><code><span class="tok-com">// Плохо: всё в глобальной области</span>
+<span class="tok-kw">let</span> count = <span class="tok-num">0</span>;
+<span class="tok-kw">let</span> items = [];
+
+<span class="tok-com">// Лучше: спрятать в функцию или модуль</span>
+<span class="tok-kw">function</span> <span class="tok-fn">createCart</span>() {
+  <span class="tok-kw">let</span> items = [];               <span class="tok-com">// видна только внутри createCart</span>
+  <span class="tok-kw">return</span> {
+    <span class="tok-fn">add</span>(item) { items.<span class="tok-fn">push</span>(item); },
+    <span class="tok-fn">count</span>() { <span class="tok-kw">return</span> items.length; },
+  };
+}
+<span class="tok-kw">const</span> cart = <span class="tok-fn">createCart</span>();
+cart.<span class="tok-fn">add</span>(<span class="tok-str">&#x27;кофе&#x27;</span>);
+cart.<span class="tok-fn">count</span>(); <span class="tok-com">// 1 — снаружи items недоступен</span></code></pre>
+<p>Этот приём — основа замыканий и модулей. Global-переменные оставляй только для действительно общих вещей, а весь код оборачивай в функции или модули.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Небольшая викторина: посмотри на код, выбери, что он выведет, и сразу получи объяснение. Вопросы проверяют ровно то, что разобрано выше: <code>var</code>, <code>let</code>, function declaration, блоки и затенение.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Область видимости и hoisting»</em></div>
+        <div class="demo-body">
+<span class="pill" id="quizProgress">Вопрос 1 из 5</span>
+<pre class="snippet quiz-code" id="quizCode"></pre>
+<div class="quiz-options" id="quizOptions"></div>
+<p class="result" id="quizFeedback">Выбери ответ — код выполнится по правилам JavaScript.</p>
+<div class="btn-row" style="margin-top: 14px">
+  <button id="nextBtn" class="btn" type="button" hidden>Следующий вопрос</button>
+</div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// Вопросы викторины: код, варианты ответа, номер правильного и объяснение</span>
+<span class="tok-kw">const</span> questions = [
+  {
+    code: <span class="tok-str">&#x27;console.log(a);\nvar a = 5;&#x27;</span>,
+    options: [<span class="tok-str">&#x27;5&#x27;</span>, <span class="tok-str">&#x27;undefined&#x27;</span>, <span class="tok-str">&#x27;ReferenceError&#x27;</span>, <span class="tok-str">&#x27;null&#x27;</span>],
+    correct: <span class="tok-num">1</span>,
+    explain: <span class="tok-str">&#x27;var поднимается в начало области видимости, но значение присваивается только в строке var a = 5. До неё в a лежит undefined.&#x27;</span>,
+  },
+  {
+    code: <span class="tok-str">&#x27;console.log(b);\nlet b = 10;&#x27;</span>,
+    options: [<span class="tok-str">&#x27;10&#x27;</span>, <span class="tok-str">&#x27;undefined&#x27;</span>, <span class="tok-str">&#x27;ReferenceError&#x27;</span>, <span class="tok-str">&#x27;NaN&#x27;</span>],
+    correct: <span class="tok-num">2</span>,
+    explain: <span class="tok-str">&#x27;let находится в temporal dead zone — от начала блока до строки объявления. Обращение к ней раньше времени бросает ReferenceError.&#x27;</span>,
+  },
+  {
+    code: <span class="tok-str">&quot;sayHi();\n\nfunction sayHi() {\n  console.log(&#x27;Привет!&#x27;);\n}&quot;</span>,
+    options: [<span class="tok-str">&quot;&#x27;Привет!&#x27;&quot;</span>, <span class="tok-str">&#x27;undefined&#x27;</span>, <span class="tok-str">&#x27;ReferenceError&#x27;</span>, <span class="tok-str">&#x27;Ничего не выведет&#x27;</span>],
+    correct: <span class="tok-num">0</span>,
+    explain: <span class="tok-str">&#x27;Объявление функции (function declaration) поднимается целиком — вместе с телом. Поэтому sayHi() работает до того, как написана функция.&#x27;</span>,
+  },
+  {
+    code: <span class="tok-str">&#x27;let x = 1;\n{\n  let x = 2;\n  console.log(x);\n}\nconsole.log(x);&#x27;</span>,
+    options: [<span class="tok-str">&#x27;2 и 1&#x27;</span>, <span class="tok-str">&#x27;1 и 1&#x27;</span>, <span class="tok-str">&#x27;2 и 2&#x27;</span>, <span class="tok-str">&#x27;ReferenceError&#x27;</span>],
+    correct: <span class="tok-num">0</span>,
+    explain: <span class="tok-str">&#x27;Внутри блока объявлена своя переменная x — она затеняет внешнюю. Внутри блока выводится 2, снаружи внешний x остался равен 1.&#x27;</span>,
+  },
+  {
+    code: <span class="tok-str">&#x27;if (true) {\n  var a = 1;\n  let b = 2;\n}\nconsole.log(a);\nconsole.log(b);&#x27;</span>,
+    options: [<span class="tok-str">&#x27;1 и 2&#x27;</span>, <span class="tok-str">&#x27;1 и ReferenceError&#x27;</span>, <span class="tok-str">&#x27;ReferenceError и 2&#x27;</span>, <span class="tok-str">&#x27;undefined и ReferenceError&#x27;</span>],
+    correct: <span class="tok-num">1</span>,
+    explain: <span class="tok-str">&#x27;var не ограничен блоком if — a видна снаружи и равна 1. А let существует только внутри блока, поэтому второй console.log(b) бросает ReferenceError.&#x27;</span>,
+  },
+];
+
+<span class="tok-kw">const</span> quizProgress = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#quizProgress&#x27;</span>);
+<span class="tok-kw">const</span> quizCode = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#quizCode&#x27;</span>);
+<span class="tok-kw">const</span> quizOptions = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#quizOptions&#x27;</span>);
+<span class="tok-kw">const</span> quizFeedback = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#quizFeedback&#x27;</span>);
+<span class="tok-kw">const</span> nextBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#nextBtn&#x27;</span>);
+
+<span class="tok-kw">let</span> current = <span class="tok-num">0</span>;       <span class="tok-com">// номер текущего вопроса</span>
+<span class="tok-kw">let</span> score = <span class="tok-num">0</span>;         <span class="tok-com">// количество правильных ответов</span>
+<span class="tok-kw">let</span> answered = <span class="tok-const">false</span>;  <span class="tok-com">// ответ на текущий вопрос уже дан?</span>
+<span class="tok-kw">let</span> finished = <span class="tok-const">false</span>;  <span class="tok-com">// викторина завершена?</span>
+
+<span class="tok-com">// Показываем очередной вопрос</span>
+<span class="tok-kw">function</span> <span class="tok-fn">renderQuestion</span>() {
+  answered = <span class="tok-const">false</span>;
+  <span class="tok-kw">const</span> question = questions[current];
+
+  quizProgress.textContent = <span class="tok-str">&#x27;Вопрос &#x27;</span> + (current + <span class="tok-num">1</span>) + <span class="tok-str">&#x27; из &#x27;</span> + questions.length;
+  quizCode.textContent = question.code;
+
+  <span class="tok-com">// Создаём кнопки-варианты</span>
+  quizOptions.innerHTML = <span class="tok-str">&#x27;&#x27;</span>;
+  question.options.<span class="tok-fn">forEach</span>((option, index) =&gt; {
+    <span class="tok-kw">const</span> button = document.<span class="tok-fn">createElement</span>(<span class="tok-str">&#x27;button&#x27;</span>);
+    button.type = <span class="tok-str">&#x27;button&#x27;</span>;
+    button.className = <span class="tok-str">&#x27;quiz-option&#x27;</span>;
+    button.dataset.index = <span class="tok-fn">String</span>(index);
+    button.textContent = option;
+    quizOptions.<span class="tok-fn">append</span>(button);
+  });
+
+  quizFeedback.textContent = <span class="tok-str">&#x27;Выбери ответ — код выполнится по правилам JavaScript.&#x27;</span>;
+  quizFeedback.className = <span class="tok-str">&#x27;result&#x27;</span>;
+  nextBtn.hidden = <span class="tok-const">true</span>;
+  nextBtn.textContent = current === questions.length - <span class="tok-num">1</span> ? <span class="tok-str">&#x27;Показать результат&#x27;</span> : <span class="tok-str">&#x27;Следующий вопрос&#x27;</span>;
+}
+
+<span class="tok-com">// Клик по варианту ответа</span>
+quizOptions.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">const</span> button = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;.quiz-option&#x27;</span>);
+  <span class="tok-kw">if</span> (!button || answered) <span class="tok-kw">return</span>; <span class="tok-com">// второй раз ответить нельзя</span>
+
+  answered = <span class="tok-const">true</span>;
+  <span class="tok-kw">const</span> question = questions[current];
+  <span class="tok-kw">const</span> chosen = <span class="tok-fn">Number</span>(button.dataset.index);
+  <span class="tok-kw">const</span> isRight = chosen === question.correct;
+
+  <span class="tok-com">// Подсвечиваем правильный ответ и (если ошибся) выбранный неправильный</span>
+  quizOptions.<span class="tok-fn">querySelectorAll</span>(<span class="tok-str">&#x27;.quiz-option&#x27;</span>).<span class="tok-fn">forEach</span>((optionButton, index) =&gt; {
+    optionButton.disabled = <span class="tok-const">true</span>;
+    <span class="tok-kw">if</span> (index === question.correct) optionButton.classList.<span class="tok-fn">add</span>(<span class="tok-str">&#x27;correct&#x27;</span>);
+    <span class="tok-kw">if</span> (index === chosen &amp;&amp; !isRight) optionButton.classList.<span class="tok-fn">add</span>(<span class="tok-str">&#x27;wrong&#x27;</span>);
+  });
+
+  <span class="tok-kw">if</span> (isRight) score += <span class="tok-num">1</span>;
+
+  quizFeedback.textContent = (isRight ? <span class="tok-str">&#x27;✅ Верно! &#x27;</span> : <span class="tok-str">&#x27;❌ Не совсем. &#x27;</span>) + question.explain;
+  quizFeedback.className = <span class="tok-str">&#x27;result &#x27;</span> + (isRight ? <span class="tok-str">&#x27;good&#x27;</span> : <span class="tok-str">&#x27;bad&#x27;</span>);
+  nextBtn.hidden = <span class="tok-const">false</span>;
+});
+
+<span class="tok-com">// Кнопка «Следующий вопрос» / «Показать результат» / «Пройти ещё раз»</span>
+nextBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">if</span> (finished) {
+    <span class="tok-com">// Перезапуск викторины</span>
+    current = <span class="tok-num">0</span>;
+    score = <span class="tok-num">0</span>;
+    finished = <span class="tok-const">false</span>;
+    <span class="tok-fn">renderQuestion</span>();
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-kw">if</span> (current &lt; questions.length - <span class="tok-num">1</span>) {
+    current += <span class="tok-num">1</span>;
+    <span class="tok-fn">renderQuestion</span>();
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-com">// Показываем итог</span>
+  finished = <span class="tok-const">true</span>;
+  quizProgress.textContent = <span class="tok-str">&#x27;Результат&#x27;</span>;
+  quizCode.textContent = <span class="tok-str">&#x27;// Викторина завершена&#x27;</span>;
+  quizOptions.innerHTML = <span class="tok-str">&#x27;&#x27;</span>;
+  quizFeedback.textContent =
+    <span class="tok-str">&#x27;Правильных ответов: &#x27;</span> + score + <span class="tok-str">&#x27; из &#x27;</span> + questions.length + <span class="tok-str">&#x27;. &#x27;</span> +
+    (score === questions.length
+      ? <span class="tok-str">&#x27;Идеально! Ты отлично чувствуешь область видимости.&#x27;</span>
+      : <span class="tok-str">&#x27;Можно пройти ещё раз — вопросы те же, а объяснения помогут разобраться.&#x27;</span>);
+  quizFeedback.className = <span class="tok-str">&#x27;result &#x27;</span> + (score === questions.length ? <span class="tok-str">&#x27;good&#x27;</span> : <span class="tok-str">&#x27;&#x27;</span>);
+  nextBtn.textContent = <span class="tok-str">&#x27;Пройти ещё раз&#x27;</span>;
+});
+
+<span class="tok-com">// Стартуем с первого вопроса</span>
+<span class="tok-fn">renderQuestion</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>Данные викторины — массив объектов</h4><p>Каждый вопрос — объект с полями <code>code</code> (текст для блока кода), <code>options</code> (варианты), <code>correct</code> (индекс правильного) и <code>explain</code> (объяснение). Такое разделение данных и отрисовки позволяет легко добавлять новые вопросы, не трогая логику.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>renderQuestion() рисует вопрос и варианты</h4><p>Функция берёт <code>questions[current]</code>, пишет код в <code>quizCode.textContent</code> (поэтому символы вроде <code>&lt;</code> не ломают разметку) и создаёт кнопки <code>.quiz-option</code> через <code>document.createElement('button')</code>. Каждой кнопке в <code>dataset.index</code> записывается её номер. Кнопка «Далее» прячется до ответа.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Обработчик ответа проверяет индекс</h4><p>Клик ловится на контейнере <code>#quizOptions</code> и через <code>closest('.quiz-option')</code> находится нажатая кнопка. <code>Number(button.dataset.index)</code> — выбранный вариант. Если он совпал с <code>question.correct</code>, увеличиваем <code>score</code>. Всем кнопкам ставится <code>disabled = true</code>, правильная подсвечивается классом <code>correct</code>, а ошибочно выбранная — <code>wrong</code>. Флаг <code>answered</code> не даёт ответить дважды.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>Переходы и финал</h4><p><code>nextBtn</code> работает в трёх режимах: следующий вопрос (<code>current += 1</code> и <code>renderQuestion()</code>), показ итогов после последнего вопроса и перезапуск (<code>current = 0; score = 0</code>). Флаг <code>finished</code> различает эти состояния. Кнопка показывается после ответа свойством <code>nextBtn.hidden = false</code>.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Как вопросы связаны с теорией</h4><p>Первый и второй вопросы — про <code>var</code> и temporal dead zone у <code>let</code>. Третий — про поднятие function declaration целиком. Четвёртый — про блочную область видимости и затенение. Пятый — про то, что <code>var</code> игнорирует блок <code>if</code>, а <code>let</code> — нет. Если ошибся, объяснение под вариантами подскажет правило.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Область видимости бывает глобальной, функциональной и блочной; <code>let</code>/<code>const</code> — блочные, <code>var</code> — функциональная.</li>
+        <li>Функция видит переменные той области, где она объявлена (лексическая область видимости), и все внешние области по цепочке.</li>
+        <li>Одноимённая переменная во внутреннем блоке затеняет внешнюю, не меняя её.</li>
+        <li><code>var</code> поднимается со значением <code>undefined</code>; function declaration поднимается целиком; <code>let</code>/<code>const</code> до объявления находятся в TDZ и дают <code>ReferenceError</code>.</li>
+        <li>Меньше глобальных переменных — меньше неожиданных связей; прячь состояние в функции и замыкания.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../13-destrukturizaciya/index.html"><small>← Предыдущая</small><b>13. Деструктуризация, spread и rest</b></a>
+<a class="next" href="../15-zamkanyia/index.html"><small>Следующая →</small><b>15. Замыкания</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

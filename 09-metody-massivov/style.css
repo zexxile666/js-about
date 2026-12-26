@@ -1,0 +1,93 @@
+/* Стили именно для темы «Методы массивов». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #0f766e; }
+
+.tabs {
+  margin-bottom: 14px;
+}
+.orders {
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.order {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  animation: pop 0.18s ease;
+}
+.order-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.order-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.order-id {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.order-dish {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.order-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  white-space: nowrap;
+}
+.order-side b {
+  font-size: 1rem;
+}
+.pill.urgent {
+  background: #fde8e8;
+  color: #b42318;
+  font-size: 0.72rem;
+  padding: 2px 8px;
+}
+.status {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.status-new { background: #e3edff; color: #1d4ed8; }
+.status-cooking { background: #fff1d6; color: #a15c07; }
+.status-delivered { background: #e1f6eb; color: #0b6b45; }
+.orders .empty {
+  padding: 18px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed #d7dbe8;
+  border-radius: 14px;
+}
+#orderStats {
+  margin-top: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+#orderStats .stat b {
+  font-size: 1.08rem;
+}
+#chainOut {
+  margin-top: 14px;
+  font-size: 0.82rem;
+}
+@media (max-width: 520px) {
+  .order {
+    align-items: flex-start;
+  }
+}

@@ -1,0 +1,93 @@
+/* Стили именно для темы «fetch, HTTP и JSON». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #c026d3; }
+
+.fetch-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.fetch-col {
+  min-width: 0;
+}
+.fetch-col > h3 {
+  margin-top: 0;
+}
+#requestBody {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  min-height: 98px;
+}
+#requestBody:disabled {
+  background: #f1f3f8;
+  color: #8a94a8;
+  cursor: not-allowed;
+}
+.request-code {
+  margin-top: 14px;
+  margin-bottom: 0;
+  min-height: 162px;
+  font-size: 0.8rem;
+  max-height: 270px;
+}
+.request-code code {
+  font-family: var(--mono);
+  white-space: pre;
+}
+#sendBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+.response-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.response-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: #eef0f6;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.response-status.pending {
+  background: #fff3d6;
+  color: #92400e;
+}
+.response-status.ok {
+  background: #dff5e8;
+  color: #0b6b45;
+}
+.response-status.bad {
+  background: #fde8e8;
+  color: #9b1c1c;
+}
+.response-status.error {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+#responseOut {
+  margin-top: 12px;
+  min-height: 240px;
+  max-height: 390px;
+  font-size: 0.82rem;
+}
+#fetchMsg {
+  margin-top: 14px;
+  margin-bottom: 0;
+  font-size: 0.9rem;
+}
+@media (max-width: 820px) {
+  .fetch-lab {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}

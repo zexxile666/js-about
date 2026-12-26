@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>04. Условия — JS-about</title>
+  <meta name="description" content="if / else if / else, тернарный оператор, switch и истинность значений.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Основы</span><span>/</span><span>Условия</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 04 · Основы</p>
+      <h1>Условия</h1>
+      <p class="lead">if / else if / else, тернарный оператор, switch и истинность значений.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">if/else для проверок, switch для выбора из вариантов, тернарник для коротких значений.</p>
+      <div class="cards">
+<article class="card"><h3>if / else if / else</h3><p><code>if</code> проверяет условие. Если оно истинно — выполняет свой блок, иначе идёт к следующему <code>else if</code>. <code>else</code> срабатывает, когда не подошло ничего.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> age = <span class="tok-num">15</span>;
+
+<span class="tok-kw">if</span> (age &lt; <span class="tok-num">6</span>) {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Бесплатно&#x27;</span>);
+} <span class="tok-kw">else</span> <span class="tok-kw">if</span> (age &lt; <span class="tok-num">18</span>) {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Детский билет&#x27;</span>);
+} <span class="tok-kw">else</span> {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Взрослый билет&#x27;</span>);
+}</code></pre>
+<p>Проверки идут сверху вниз, и выполняется только <em>первый</em> подходящий блок. Поэтому порядок важен: если сначала написать <code>age &lt; 18</code>, то <code>age &lt; 6</code> уже никогда не сработает.</p></article>
+<article class="card"><h3>Ложные и истинные значения</h3><p>В условии можно писать не только сравнение, но и любое значение. JavaScript считает ложными ровно шесть значений: <code>false</code>, <code>0</code>, <code>-0</code>, <code>0n</code>, <code>''</code>, <code>null</code>, <code>undefined</code>, <code>NaN</code>. Всё остальное — истинно, включая <code>'0'</code>, <code>[]</code> и <code>{}</code>.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> name = <span class="tok-str">&#x27;&#x27;</span>;
+<span class="tok-kw">if</span> (name) {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Привет, &#x27;</span> + name);
+} <span class="tok-kw">else</span> {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Имя не указано&#x27;</span>); <span class="tok-com">// сработает это</span>
+}</code></pre>
+<p>Но будь осторожен: пустой массив <code>[]</code> — истинный, поэтому для проверки «массив не пуст» пиши <code>if (items.length &gt; 0)</code>.</p></article>
+<article class="card"><h3>Тернарный оператор ? :</h3><p>Короткая версия <code>if/else</code> для одного значения: <code>условие ? еслиДа : еслиНет</code>.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> age = <span class="tok-num">20</span>;
+<span class="tok-kw">const</span> price = age &lt; <span class="tok-num">18</span> ? <span class="tok-num">300</span> : <span class="tok-num">500</span>;
+
+<span class="tok-kw">const</span> isStudent = <span class="tok-const">true</span>;
+<span class="tok-kw">const</span> finalPrice = age &gt;= <span class="tok-num">18</span> &amp;&amp; isStudent ? <span class="tok-num">400</span> : price;</code></pre>
+<p>Тернарник хорош, когда нужно выбрать <em>значение</em>. Если внутри веток несколько действий или вложенные тернарники — читабельнее обычный <code>if</code>.</p></article>
+<article class="card"><h3>switch — выбор из нескольких вариантов</h3><p>Когда проверяется одна переменная на несколько конкретных значений, удобен <code>switch</code>.</p>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">getDayType</span>(day) {
+  <span class="tok-kw">switch</span> (day) {
+    <span class="tok-kw">case</span> <span class="tok-str">&#x27;sat&#x27;</span>:
+    <span class="tok-kw">case</span> <span class="tok-str">&#x27;sun&#x27;</span>:
+      <span class="tok-kw">return</span> <span class="tok-str">&#x27;выходной&#x27;</span>;
+    <span class="tok-kw">case</span> <span class="tok-str">&#x27;mon&#x27;</span>:
+    <span class="tok-kw">case</span> <span class="tok-str">&#x27;tue&#x27;</span>:
+    <span class="tok-kw">case</span> <span class="tok-str">&#x27;wed&#x27;</span>:
+    <span class="tok-kw">case</span> <span class="tok-str">&#x27;thu&#x27;</span>:
+    <span class="tok-kw">case</span> <span class="tok-str">&#x27;fri&#x27;</span>:
+      <span class="tok-kw">return</span> <span class="tok-str">&#x27;рабочий&#x27;</span>;
+    <span class="tok-kw">default</span>:
+      <span class="tok-kw">return</span> <span class="tok-str">&#x27;неизвестный день&#x27;</span>;
+  }
+}</code></pre>
+<p class="warn"><strong>Не забудь break!</strong> Без <code>break</code> (или <code>return</code>) выполнение «проваливается» в следующий <code>case</code>. В примере выше <code>return</code> сразу выходит из функции, поэтому <code>break</code> не нужен. Сравнение в <code>switch</code> строгое (<code>===</code>), так что <code>switch ('5')</code> не совпадёт с <code>case 5:</code>.</p></article>
+<article class="card"><h3>Логика в условиях</h3><p>Условия собираются из сравнений с помощью <code>&amp;&amp;</code> (и то, и другое), <code>||</code> (хотя бы одно), <code>!</code> (отрицание).</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> age = <span class="tok-num">17</span>;
+<span class="tok-kw">const</span> hasParent = <span class="tok-const">true</span>;
+
+<span class="tok-kw">if</span> (age &gt;= <span class="tok-num">12</span> &amp;&amp; age &lt; <span class="tok-num">18</span>) {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Подростковый тариф&#x27;</span>);
+}
+
+<span class="tok-kw">if</span> (!hasParent) {
+  console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Нужно согласие родителей&#x27;</span>);
+}</code></pre>
+<p>Сложное условие иногда проще вынести в переменную с понятным именем: <code>const canWatch = age &gt;= 18 || hasParent;</code> — и потом <code>if (canWatch)</code>.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Слева калькулятор билета: вложенные <code>if / else if / else</code> и тернарный оператор для скидки студенту. Справа расписание через <code>switch</code>. Меняй значения и смотри на реакцию.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Условия»</em></div>
+        <div class="demo-body">
+<div class="grid-2">
+  <div class="demo-col">
+    <h3>🎬 Билет в кино</h3>
+    <div class="field">
+      <label for="ageInput">Возраст</label>
+      <input id="ageInput" type="number" value="15" min="0" max="120">
+    </div>
+    <label class="check" for="studentInput">
+      <input id="studentInput" type="checkbox">
+      Я студент (скидка 20% для взрослых)
+    </label>
+    <div class="btn-row">
+      <button id="ticketBtn" class="btn" type="button">Рассчитать цену</button>
+    </div>
+    <p class="result" id="ticketOut">Введи возраст и нажми кнопку.</p>
+  </div>
+
+  <div class="demo-col">
+    <h3>📅 Расписание</h3>
+    <div class="field">
+      <label for="daySelect">День недели</label>
+      <select id="daySelect">
+        <option value="mon">Понедельник</option>
+        <option value="tue">Вторник</option>
+        <option value="wed">Среда</option>
+        <option value="thu">Четверг</option>
+        <option value="fri">Пятница</option>
+        <option value="sat" selected>Суббота</option>
+        <option value="sun">Воскресенье</option>
+      </select>
+    </div>
+    <p class="result" id="scheduleOut">Выбери день недели.</p>
+  </div>
+</div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-kw">const</span> ageInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#ageInput&#x27;</span>);
+<span class="tok-kw">const</span> studentInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#studentInput&#x27;</span>);
+<span class="tok-kw">const</span> ticketOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#ticketOut&#x27;</span>);
+<span class="tok-kw">const</span> daySelect = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#daySelect&#x27;</span>);
+<span class="tok-kw">const</span> scheduleOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#scheduleOut&#x27;</span>);
+
+<span class="tok-com">// Считаем цену билета по возрасту и статусу студента</span>
+<span class="tok-kw">function</span> <span class="tok-fn">getTicket</span>(age, isStudent) {
+  <span class="tok-com">// Сначала отсекаем некорректный ввод</span>
+  <span class="tok-kw">if</span> (age &lt; <span class="tok-num">0</span> || age &gt; <span class="tok-num">120</span>) {
+    <span class="tok-kw">return</span> { error: <span class="tok-str">&#x27;Возраст должен быть от 0 до 120 лет.&#x27;</span> };
+  }
+
+  <span class="tok-kw">if</span> (age &lt; <span class="tok-num">6</span>) {
+    <span class="tok-kw">return</span> { price: <span class="tok-num">0</span>, label: <span class="tok-str">&#x27;Маленьким детям — бесплатно&#x27;</span> };
+  }
+
+  <span class="tok-kw">if</span> (age &lt; <span class="tok-num">18</span>) {
+    <span class="tok-kw">return</span> { price: <span class="tok-num">300</span>, label: <span class="tok-str">&#x27;Школьный билет&#x27;</span> };
+  }
+
+  <span class="tok-com">// Сюда попадают только взрослые (18+)</span>
+  <span class="tok-kw">const</span> basePrice = <span class="tok-num">500</span>;
+  <span class="tok-kw">const</span> price = isStudent ? Math.<span class="tok-fn">round</span>(basePrice * <span class="tok-num">0.8</span>) : basePrice;
+  <span class="tok-kw">const</span> label = isStudent ? <span class="tok-str">&#x27;Взрослый билет со скидкой студенту&#x27;</span> : <span class="tok-str">&#x27;Взрослый билет&#x27;</span>;
+
+  <span class="tok-kw">return</span> { price: price, label: label };
+}
+
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#ticketBtn&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-com">// Пустое поле — это не 0, поэтому проверяем отдельно</span>
+  <span class="tok-kw">if</span> (ageInput.value.<span class="tok-fn">trim</span>() === <span class="tok-str">&#x27;&#x27;</span>) {
+    ticketOut.textContent = <span class="tok-str">&#x27;Ошибка: введи возраст числом.&#x27;</span>;
+    ticketOut.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-kw">const</span> age = <span class="tok-fn">Number</span>(ageInput.value);
+  <span class="tok-kw">const</span> result = <span class="tok-fn">getTicket</span>(age, studentInput.checked);
+
+  <span class="tok-kw">if</span> (result.error) {
+    ticketOut.textContent = result.error;
+    ticketOut.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  ticketOut.innerHTML = <span class="tok-str">&#x27;&lt;strong&gt;&#x27;</span> + result.price + <span class="tok-str">&#x27; ₽&lt;/strong&gt; — &#x27;</span> + result.label;
+  ticketOut.className = <span class="tok-str">&#x27;result good&#x27;</span>;
+});
+
+<span class="tok-com">// Расписание через switch: одна переменная — много вариантов</span>
+<span class="tok-kw">function</span> <span class="tok-fn">getSchedule</span>(day) {
+  <span class="tok-kw">switch</span> (day) {
+    <span class="tok-kw">case</span> <span class="tok-str">&#x27;mon&#x27;</span>:
+    <span class="tok-kw">case</span> <span class="tok-str">&#x27;tue&#x27;</span>:
+    <span class="tok-kw">case</span> <span class="tok-str">&#x27;wed&#x27;</span>:
+    <span class="tok-kw">case</span> <span class="tok-str">&#x27;thu&#x27;</span>:
+    <span class="tok-kw">case</span> <span class="tok-str">&#x27;fri&#x27;</span>:
+      <span class="tok-kw">return</span> <span class="tok-str">&#x27;Будни: 10:00–19:00&#x27;</span>;
+    <span class="tok-kw">case</span> <span class="tok-str">&#x27;sat&#x27;</span>:
+      <span class="tok-kw">return</span> <span class="tok-str">&#x27;Суббота: 10:00–17:00&#x27;</span>;
+    <span class="tok-kw">case</span> <span class="tok-str">&#x27;sun&#x27;</span>:
+      <span class="tok-kw">return</span> <span class="tok-str">&#x27;Воскресенье: выходной&#x27;</span>;
+    <span class="tok-kw">default</span>:
+      <span class="tok-kw">return</span> <span class="tok-str">&#x27;Неизвестный день&#x27;</span>;
+  }
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">showSchedule</span>() {
+  <span class="tok-com">// selectedOptions[0] — выбранный &lt;option&gt;, из него берём красивый текст</span>
+  <span class="tok-kw">const</span> dayName = daySelect.selectedOptions[<span class="tok-num">0</span>].textContent;
+  scheduleOut.textContent = dayName + <span class="tok-str">&#x27; — &#x27;</span> + <span class="tok-fn">getSchedule</span>(daySelect.value);
+}
+
+<span class="tok-com">// Пересчитываем при каждом изменении выбора</span>
+daySelect.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;change&#x27;</span>, showSchedule);
+
+<span class="tok-com">// Показываем результат для дня, выбранного по умолчанию</span>
+<span class="tok-fn">showSchedule</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>getTicket() возвращает результат, а не пишет в страницу</h4><p>Функция только вычисляет цену и возвращает объект: либо <code>{ price, label }</code>, либо <code>{ error }</code>. Она ничего не знает про HTML — это удобно: такую функцию легко переиспользовать и тестировать.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>Порядок if / else if / else решает</h4><p>Сначала проверка на дурака: возраст меньше 0 или больше 120 — возвращаем ошибку. Затем <code>age &lt; 6</code>, потом <code>age &lt; 18</code>, и только потом взрослый тариф. Если бы проверка <code>age &lt; 18</code> шла первой, дети до 6 лет тоже получали бы билет за 300 ₽.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Тернарный оператор выбирает скидку</h4><p>Для взрослых <code>isStudent ? Math.round(basePrice * 0.8) : basePrice</code> выбирает цену в зависимости от галочки. То же для подписи билета. Это два коротких выбора значения — идеальный случай для <code>?:</code>.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>Обработчик кнопки показывает результат</h4><p>После клика проверяем пустое поле (иначе <code>Number('')</code> даст 0 и сработает «бесплатно»), вызываем <code>getTicket</code> и выводим либо ошибку, либо цену через <code>innerHTML</code>. Класс <code>result good</code> или <code>result bad</code> меняет цвет плашки.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>switch и «проваливание» case</h4><p>В <code>getSchedule</code> несколько <code>case</code> подряд ведут к одному <code>return</code>: понедельник–пятница возвращают один текст. Это единственный случай, когда «проваливание» без <code>break</code> полезно. В конце <code>default</code> — страховка на неизвестное значение. <code>change</code> на списке вызывает <code>showSchedule</code>, и расписание обновляется без кнопки.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li><code>if / else if / else</code> проверяет условия сверху вниз; выполняйся только первый подходящий блок.</li>
+        <li>Ложные значения: <code>false</code>, <code>0</code>, <code>''</code>, <code>null</code>, <code>undefined</code>, <code>NaN</code>. Пустые <code>[]</code> и <code>{}</code> — истинные!</li>
+        <li>Тернарник <code>условие ? да : нет</code> — для выбора значения, а не для длинных веток.</li>
+        <li><code>switch</code> сравнивает строго (<code>===</code>); не забывай <code>break</code> или <code>return</code>, чтобы не «проваливаться».</li>
+        <li>Сложные условия выноси в переменные с говорящими именами — код станет понятнее.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../03-operatory/index.html"><small>← Предыдущая</small><b>03. Операторы</b></a>
+<a class="next" href="../05-cikly/index.html"><small>Следующая →</small><b>05. Циклы</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

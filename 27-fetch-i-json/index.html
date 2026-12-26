@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>27. fetch, HTTP и JSON — JS-about</title>
+  <meta name="description" content="JSON.stringify и JSON.parse, запросы через fetch, проверка response.ok, POST, ошибки сети и CORS.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Браузер и сеть</span><span>/</span><span>fetch, HTTP и JSON</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 27 · Браузер и сеть</p>
+      <h1>fetch, HTTP и JSON</h1>
+      <p class="lead">JSON.stringify и JSON.parse, запросы через fetch, проверка response.ok, POST, ошибки сети и CORS.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Как устроен JSON, что происходит при вызове fetch, как отправлять POST, обрабатывать ошибки и почему иногда мешает CORS.</p>
+      <div class="cards">
+<article class="card"><h3>JSON: строки, числа, объекты и массивы</h3><p><strong>JSON</strong> (JavaScript Object Notation) — текстовый формат обмена данными. Он похож на литералы JavaScript, но строже: ключи всегда в двойных кавычках, строки только в двойных, комментариев и висячих запятых нет, а значениями могут быть только объект, массив, строка, число, <code>true</code>, <code>false</code> и <code>null</code>.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> user = { id: <span class="tok-num">7</span>, name: <span class="tok-str">&#x27;Аня&#x27;</span>, active: <span class="tok-const">true</span>, score: <span class="tok-num">12.5</span>, tags: [<span class="tok-str">&#x27;js&#x27;</span>, <span class="tok-str">&#x27;css&#x27;</span>] };
+
+<span class="tok-com">// Объект → строка JSON</span>
+<span class="tok-kw">const</span> json = JSON.<span class="tok-fn">stringify</span>(user);
+<span class="tok-com">// &#x27;{&quot;id&quot;:7,&quot;name&quot;:&quot;Аня&quot;,&quot;active&quot;:true,&quot;score&quot;:12.5,&quot;tags&quot;:[&quot;js&quot;,&quot;css&quot;]}&#x27;</span>
+
+<span class="tok-com">// Красивый вывод с отступами (удобно для логов и файлов)</span>
+JSON.<span class="tok-fn">stringify</span>(user, <span class="tok-const">null</span>, <span class="tok-num">2</span>);
+
+<span class="tok-com">// Строка JSON → объект</span>
+<span class="tok-kw">const</span> restored = JSON.<span class="tok-fn">parse</span>(json);
+restored.name; <span class="tok-com">// &#x27;Аня&#x27;</span></code></pre>
+<p>Что важно знать о преобразованиях:</p>
+<ul>
+<li><code>JSON.stringify()</code> выбрасывает <code>undefined</code>, функции и символы из объектов; <code>undefined</code> в массиве превращается в <code>null</code>.</li>
+<li><code>Date</code> становится строкой ISO: <code>"2026-12-26T10:00:00.000Z"</code>. <code>NaN</code> и <code>Infinity</code> — <code>null</code>. При чтении дату восстанавливают вручную: <code>new Date(data.createdAt)</code>.</li>
+<li>Объекты с методами, <code>Map</code> и <code>Set</code> не сериализуются «как есть» — заранее превращай их в обычные объекты/массивы.</li>
+<li><code>JSON.parse()</code> бросает <code>SyntaxError</code> на некорректном тексте. Если JSON пришёл извне, оборачивай разбор в <code>try/catch</code>.</li>
+</ul>
+<pre class="snippet"><code><span class="tok-kw">try</span> {
+  <span class="tok-kw">const</span> data = JSON.<span class="tok-fn">parse</span>(<span class="tok-str">&#x27;{ name: &quot;Аня&quot; }&#x27;</span>); <span class="tok-com">// ключ без кавычек — невалидный JSON</span>
+} <span class="tok-kw">catch</span> (error) {
+  console.<span class="tok-fn">log</span>(error.name);    <span class="tok-com">// &#x27;SyntaxError&#x27;</span>
+  console.<span class="tok-fn">log</span>(error.message); <span class="tok-com">// объяснение, что именно не так</span>
+}</code></pre>
+<p>JSON-текст — это <strong>всегда строка</strong>, а не объект. По сети и через <code>localStorage</code> данные путешествуют именно в таком виде.</p></article>
+<article class="card"><h3>fetch: запрос и объект Response</h3><p><code>fetch(url, options)</code> отправляет HTTP-запрос и возвращает промис, который выполнится, когда придут <strong>заголовки ответа</strong>. Тело ответа скачивается отдельно — его читают методом <code>response.json()</code> (это тоже промис), <code>text()</code>, <code>blob()</code> или <code>arrayBuffer()</code>.</p>
+<pre class="snippet"><code><span class="tok-kw">async</span> <span class="tok-kw">function</span> <span class="tok-fn">loadUser</span>() {
+  <span class="tok-kw">const</span> response = <span class="tok-kw">await</span> <span class="tok-fn">fetch</span>(<span class="tok-str">&#x27;/api/users/1&#x27;</span>);
+
+  <span class="tok-com">// response — объект Response:</span>
+  response.status;      <span class="tok-com">// 200, 404, 500...</span>
+  response.statusText;  <span class="tok-com">// &#x27;OK&#x27;, &#x27;Not Found&#x27;</span>
+  response.ok;          <span class="tok-com">// true, если статус 200–299</span>
+  response.headers.<span class="tok-kw">get</span>(<span class="tok-str">&#x27;content-type&#x27;</span>); <span class="tok-com">// &#x27;application/json; charset=utf-8&#x27;</span>
+
+  <span class="tok-com">// Тело можно прочитать ТОЛЬКО ОДИН РАЗ:</span>
+  <span class="tok-kw">const</span> data = <span class="tok-kw">await</span> response.<span class="tok-fn">json</span>(); <span class="tok-com">// если тело — JSON</span>
+  <span class="tok-com">// const text = await response.text(); // если нужен обычный текст</span>
+  <span class="tok-com">// const blob = await response.blob(); // если файл или картинка</span>
+
+  console.<span class="tok-fn">log</span>(data);
+  <span class="tok-kw">return</span> data;
+}</code></pre>
+<p class="warn"><strong>Главная ловушка:</strong> <code>fetch()</code> отклоняет промис <em>только при сетевой ошибке</em> (нет соединения, DNS, CORS-блокировка, запрос прерван). Ответы <code>404 Not Found</code> или <code>500 Internal Server Error</code> — это <strong>успешно завершённый</strong> запрос: промис выполнится, а <code>response.ok</code> будет <code>false</code>. Поэтому статус проверяют вручную.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> response = <span class="tok-kw">await</span> <span class="tok-fn">fetch</span>(<span class="tok-str">&#x27;/api/missing&#x27;</span>); <span class="tok-com">// сервер ответил 404</span>
+
+<span class="tok-kw">if</span> (!response.ok) {
+  <span class="tok-com">// можно попробовать прочитать тело ошибки — часто там { error, message }</span>
+  <span class="tok-kw">const</span> problem = <span class="tok-kw">await</span> response.<span class="tok-fn">json</span>().<span class="tok-kw">catch</span>(() =&gt; <span class="tok-const">null</span>);
+  <span class="tok-kw">throw</span> <span class="tok-kw">new</span> <span class="tok-fn">Error</span>(problem?.message || <span class="tok-str">&#x27;HTTP &#x27;</span> + response.status);
+}
+
+<span class="tok-kw">const</span> data = <span class="tok-kw">await</span> response.<span class="tok-fn">json</span>();</code></pre>
+<p>После <code>await response.json()</code> тело уже прочитано; повторный вызов <code>response.json()</code> или <code>response.text()</code> бросит <code>TypeError: Body has already been consumed</code>. Сохрани результат в переменную.</p></article>
+<article class="card"><h3>GET, POST, ошибки и таймаут</h3><p>Без <code>options</code> запрос выполняется методом GET. Для отправки данных используют POST с телом и заголовком <code>Content-Type</code>.</p>
+<pre class="snippet"><code><span class="tok-kw">async</span> <span class="tok-kw">function</span> <span class="tok-fn">createUser</span>(user) {
+  <span class="tok-kw">const</span> response = <span class="tok-kw">await</span> <span class="tok-fn">fetch</span>(<span class="tok-str">&#x27;/api/users&#x27;</span>, {
+    method: <span class="tok-str">&#x27;POST&#x27;</span>,
+    headers: {
+      <span class="tok-str">&#x27;Content-Type&#x27;</span>: <span class="tok-str">&#x27;application/json&#x27;</span>, <span class="tok-com">// говорим серверу, что в теле JSON</span>
+    },
+    body: JSON.<span class="tok-fn">stringify</span>(user),           <span class="tok-com">// объект превращаем в строку</span>
+  });
+
+  <span class="tok-kw">if</span> (!response.ok) {
+    <span class="tok-kw">const</span> problem = <span class="tok-kw">await</span> response.<span class="tok-fn">json</span>().<span class="tok-kw">catch</span>(() =&gt; <span class="tok-const">null</span>);
+    <span class="tok-kw">throw</span> <span class="tok-kw">new</span> <span class="tok-fn">Error</span>(problem?.message || <span class="tok-str">&#x27;HTTP &#x27;</span> + response.status);
+  }
+
+  <span class="tok-kw">return</span> response.<span class="tok-fn">json</span>(); <span class="tok-com">// сервер вернул созданного пользователя с id</span>
+}
+
+<span class="tok-com">// Вызов и обработка ошибок</span>
+<span class="tok-kw">async</span> <span class="tok-kw">function</span> <span class="tok-fn">saveUser</span>() {
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">const</span> created = <span class="tok-kw">await</span> <span class="tok-fn">createUser</span>({ name: <span class="tok-str">&#x27;Аня&#x27;</span>, email: <span class="tok-str">&#x27;anya@mail.ru&#x27;</span> });
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Создан пользователь&#x27;</span>, created.id);
+  } <span class="tok-kw">catch</span> (error) {
+    <span class="tok-com">// сюда попадут: сеть, HTTP-ошибка из throw, ошибка разбора JSON</span>
+    console.<span class="tok-fn">error</span>(<span class="tok-str">&#x27;Не удалось сохранить:&#x27;</span>, error.message);
+  }
+}</code></pre>
+<p><strong>Таймаут.</strong> У <code>fetch</code> нет встроенного параметра timeout. Долгий запрос отменяют через <code>AbortController</code>:</p>
+<pre class="snippet"><code><span class="tok-kw">async</span> <span class="tok-kw">function</span> <span class="tok-fn">fetchWithTimeout</span>(url, ms = <span class="tok-num">5000</span>) {
+  <span class="tok-kw">const</span> controller = <span class="tok-kw">new</span> <span class="tok-fn">AbortController</span>();
+  <span class="tok-kw">const</span> timer = <span class="tok-fn">setTimeout</span>(() =&gt; controller.<span class="tok-fn">abort</span>(), ms);
+
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">const</span> response = <span class="tok-kw">await</span> <span class="tok-fn">fetch</span>(url, { signal: controller.signal });
+    <span class="tok-kw">if</span> (!response.ok) <span class="tok-kw">throw</span> <span class="tok-kw">new</span> <span class="tok-fn">Error</span>(<span class="tok-str">&#x27;HTTP &#x27;</span> + response.status);
+    <span class="tok-kw">return</span> <span class="tok-kw">await</span> response.<span class="tok-fn">json</span>();
+  } <span class="tok-kw">catch</span> (error) {
+    <span class="tok-kw">if</span> (error.name === <span class="tok-str">&#x27;AbortError&#x27;</span>) {
+      <span class="tok-kw">throw</span> <span class="tok-kw">new</span> <span class="tok-fn">Error</span>(<span class="tok-str">&#x27;Сервер не ответил за &#x27;</span> + ms + <span class="tok-str">&#x27; мс&#x27;</span>);
+    }
+    <span class="tok-kw">throw</span> error;
+  } <span class="tok-kw">finally</span> {
+    <span class="tok-fn">clearTimeout</span>(timer);
+  }
+}</code></pre>
+<p>Другие полезные опции <code>fetch</code>: <code>headers</code>, <code>body</code>, <code>method</code>, <code>signal</code>, <code>credentials</code> (отправлять ли cookie при кросс-доменных запросах), <code>cache</code>, <code>mode</code>. Тело запроса тоже можно читать только один раз; для FormData <strong>не</strong> задавай <code>Content-Type</code> вручную — браузер сам добавит boundary.</p></article>
+<article class="card"><h3>CORS, локальные файлы и безопасность</h3><p><strong>Same-origin policy</strong> не даёт скрипту с одного origin читать ответы другого origin. <strong>CORS</strong> (Cross-Origin Resource Sharing) — механизм, которым сервер явно разрешает это через заголовки ответа:</p>
+<pre class="snippet"><code>Access-Control-Allow-Origin: https://mysite.ru
+Access-Control-Allow-Methods: GET, POST
+Access-Control-Allow-Headers: Content-Type</code></pre>
+<p>Если сервер не прислал подходящий <code>Access-Control-Allow-Origin</code>, браузер заблокирует чтение ответа: в консоли появится ошибка CORS, а <code>fetch</code> отклонит промис с <code>TypeError: Failed to fetch</code>. Для «непростых» запросов (нестандартный заголовок вроде <code>Content-Type: application/json</code>, метод PUT/DELETE) браузер сначала отправит предварительный запрос <code>OPTIONS</code>. Настроить CORS может только сервер — из клиентского JS это не лечится.</p>
+<ul>
+<li><strong>Открытие через <code>file://</code>.</strong> Страница, открытая двойным кликом, не может нормально делать <code>fetch</code> к соседним локальным файлам — браузер считает это ограниченным окружением. Для реальных запросов запусти локальный сервер: например, <code>python3 -m http.server 8000</code> в папке проекта и открой <code>http://localhost:8000</code>.</li>
+<li><strong>Относительные URL.</strong> <code>fetch('/api/users')</code> идёт на тот же домен и порт, где открыта страница. Для другого сервера нужен полный адрес и его разрешение CORS.</li>
+<li><strong>Секреты — не на клиенте.</strong> Всё, что есть в JS-файле, видит пользователь. API-ключи, пароли и токены администратора нельзя класть во фронтенд.</li>
+<li><strong>Ответ сервера — недоверенные данные.</strong> Проверяй структуру, а выводи текст через <code>textContent</code>; не вставляй ответ API через <code>innerHTML</code> без экранирования.</li>
+<li><strong>HTTP-статус — не истина в последней инстанции.</strong> Сервер может вернуть 200 с полем <code>error</code>, поэтому смотри и на тело ответа.</li>
+</ul>
+<p class="tip"><strong>В демо ниже нет настоящего сервера:</strong> страница открывается как файл, поэтому запросы обрабатывает <code>fakeFetch</code> — функция с тем же контрактом, которая возвращает настоящий объект <code>Response</code>. Вся обработка ответа (<code>response.ok</code>, <code>response.status</code>, <code>await response.json()</code>) написана ровно так же, как с настоящим <code>fetch</code>.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Слева выбери эндпоинт и нажми «Отправить запрос». Демо-сервер (<code>fakeFetch</code>) живёт прямо в скрипте и возвращает настоящий <code>Response</code>: успешные 200/201, ошибки 404/400/422 и обрыв сети. Справа смотри <code>response.ok</code>, статус, <code>content-type</code> и разобранный JSON. Для <code>POST /api/users</code> можно отредактировать тело запроса — попробуй сломать JSON или убрать поле <code>name</code>.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «fetch, HTTP и JSON»</em></div>
+        <div class="demo-body">
+<div class="fetch-lab">
+  <div class="fetch-col">
+    <h3>Запрос</h3>
+    <div class="field">
+      <label for="endpointSelect">Эндпоинт</label>
+      <select id="endpointSelect">
+        <option value="user-ok">GET /api/users/1 — 200 OK, объект</option>
+        <option value="posts">GET /api/posts?userId=1 — 200 OK, массив</option>
+        <option value="create-user">POST /api/users — 201 Created</option>
+        <option value="user-404">GET /api/users/999 — 404 Not Found</option>
+        <option value="offline">GET /api/offline — обрыв сети</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="requestBody">Тело запроса (только для POST /api/users)</label>
+      <textarea id="requestBody" rows="4" spellcheck="false" disabled>{
+  "name": "Ира",
+  "email": "ira@mail.ru"
+}</textarea>
+    </div>
+
+    <div class="btn-row">
+      <button id="sendBtn" class="btn" type="button">Отправить запрос</button>
+    </div>
+
+    <pre class="snippet request-code"><code id="requestCode"></code></pre>
+  </div>
+
+  <div class="fetch-col">
+    <h3>Ответ</h3>
+    <div class="response-head">
+      <span class="response-status idle" id="statusBadge">запрос ещё не отправлен</span>
+      <span class="pill pill-gray" id="methodBadge">GET</span>
+    </div>
+    <pre class="output" id="responseOut">Здесь появятся HTTP-статус, response.ok, content-type и тело ответа.</pre>
+    <p class="result" id="fetchMsg">Выбери эндпоинт и нажми «Отправить запрос».</p>
+  </div>
+</div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// ======================================================================</span>
+<span class="tok-com">// 1. ИМИТАЦИЯ СЕРВЕРА</span>
+<span class="tok-com">// ======================================================================</span>
+<span class="tok-com">// Настоящий fetch с file:// не сработает без HTTP-сервера, поэтому здесь</span>
+<span class="tok-com">// fakeFetch с тем же контрактом: принимает (url, options), ждёт 450 мс</span>
+<span class="tok-com">// и возвращает НАСТОЯЩИЙ объект Response или отклоняет промис как сеть.</span>
+<span class="tok-com">// Обработка ответа в sendRequest() написана так же, как с настоящим fetch.</span>
+
+<span class="tok-kw">function</span> <span class="tok-fn">jsonResponse</span>(status, statusText, body) {
+  <span class="tok-kw">return</span> <span class="tok-kw">new</span> <span class="tok-fn">Response</span>(JSON.<span class="tok-fn">stringify</span>(body), {
+    status: status,
+    statusText: statusText,
+    headers: { <span class="tok-str">&#x27;Content-Type&#x27;</span>: <span class="tok-str">&#x27;application/json; charset=utf-8&#x27;</span> },
+  });
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">fakeFetch</span>(url, options = {}) {
+  <span class="tok-kw">const</span> method = <span class="tok-fn">String</span>(options.method || <span class="tok-str">&#x27;GET&#x27;</span>).<span class="tok-fn">toUpperCase</span>();
+
+  <span class="tok-kw">return</span> <span class="tok-kw">new</span> <span class="tok-fn">Promise</span>((resolve, reject) =&gt; {
+    <span class="tok-fn">setTimeout</span>(() =&gt; {
+      <span class="tok-kw">const</span> parsedUrl = <span class="tok-kw">new</span> <span class="tok-fn">URL</span>(url, <span class="tok-str">&#x27;https://api.jsabout.local&#x27;</span>);
+      <span class="tok-kw">const</span> path = parsedUrl.pathname;
+
+      <span class="tok-com">// ---- Обрыв сети: единственный случай, когда промис отклоняется ----</span>
+      <span class="tok-kw">if</span> (path === <span class="tok-str">&#x27;/api/offline&#x27;</span>) {
+        <span class="tok-fn">reject</span>(<span class="tok-kw">new</span> <span class="tok-fn">TypeError</span>(<span class="tok-str">&#x27;Failed to fetch&#x27;</span>));
+        <span class="tok-kw">return</span>;
+      }
+
+      <span class="tok-com">// ---- GET /api/users/:id ----</span>
+      <span class="tok-kw">const</span> userMatch = path.<span class="tok-fn">match</span>(/^\/api\/users\/(\d+)$/);
+      <span class="tok-kw">if</span> (method === <span class="tok-str">&#x27;GET&#x27;</span> &amp;&amp; userMatch) {
+        <span class="tok-kw">const</span> id = <span class="tok-fn">Number</span>(userMatch[<span class="tok-num">1</span>]);
+
+        <span class="tok-kw">if</span> (id === <span class="tok-num">1</span>) {
+          <span class="tok-fn">resolve</span>(<span class="tok-fn">jsonResponse</span>(<span class="tok-num">200</span>, <span class="tok-str">&#x27;OK&#x27;</span>, {
+            id: <span class="tok-num">1</span>,
+            name: <span class="tok-str">&#x27;Аня&#x27;</span>,
+            email: <span class="tok-str">&#x27;anya@mail.ru&#x27;</span>,
+            city: <span class="tok-str">&#x27;Москва&#x27;</span>,
+            skills: [<span class="tok-str">&#x27;HTML&#x27;</span>, <span class="tok-str">&#x27;CSS&#x27;</span>, <span class="tok-str">&#x27;JavaScript&#x27;</span>],
+          }));
+        } <span class="tok-kw">else</span> {
+          <span class="tok-fn">resolve</span>(<span class="tok-fn">jsonResponse</span>(<span class="tok-num">404</span>, <span class="tok-str">&#x27;Not Found&#x27;</span>, {
+            error: <span class="tok-str">&#x27;Not Found&#x27;</span>,
+            message: <span class="tok-str">&#x27;Пользователь с id=&#x27;</span> + id + <span class="tok-str">&#x27; не найден&#x27;</span>,
+          }));
+        }
+        <span class="tok-kw">return</span>;
+      }
+
+      <span class="tok-com">// ---- GET /api/posts?userId=1 ----</span>
+      <span class="tok-kw">if</span> (method === <span class="tok-str">&#x27;GET&#x27;</span> &amp;&amp; path === <span class="tok-str">&#x27;/api/posts&#x27;</span>) {
+        <span class="tok-kw">const</span> userId = parsedUrl.searchParams.<span class="tok-kw">get</span>(<span class="tok-str">&#x27;userId&#x27;</span>);
+        <span class="tok-fn">resolve</span>(<span class="tok-fn">jsonResponse</span>(<span class="tok-num">200</span>, <span class="tok-str">&#x27;OK&#x27;</span>, [
+          { id: <span class="tok-num">101</span>, userId: <span class="tok-fn">Number</span>(userId), title: <span class="tok-str">&#x27;Как работает fetch&#x27;</span> },
+          { id: <span class="tok-num">102</span>, userId: <span class="tok-fn">Number</span>(userId), title: <span class="tok-str">&#x27;JSON без боли&#x27;</span> },
+        ]));
+        <span class="tok-kw">return</span>;
+      }
+
+      <span class="tok-com">// ---- POST /api/users ----</span>
+      <span class="tok-kw">if</span> (method === <span class="tok-str">&#x27;POST&#x27;</span> &amp;&amp; path === <span class="tok-str">&#x27;/api/users&#x27;</span>) {
+        <span class="tok-kw">const</span> contentType = options.headers &amp;&amp; (options.headers[<span class="tok-str">&#x27;Content-Type&#x27;</span>] || options.headers[<span class="tok-str">&#x27;content-type&#x27;</span>]);
+
+        <span class="tok-kw">if</span> (!contentType || !<span class="tok-fn">String</span>(contentType).<span class="tok-fn">includes</span>(<span class="tok-str">&#x27;application/json&#x27;</span>)) {
+          <span class="tok-fn">resolve</span>(<span class="tok-fn">jsonResponse</span>(<span class="tok-num">415</span>, <span class="tok-str">&#x27;Unsupported Media Type&#x27;</span>, {
+            error: <span class="tok-str">&#x27;Unsupported Media Type&#x27;</span>,
+            message: <span class="tok-str">&#x27;Нужен заголовок Content-Type: application/json&#x27;</span>,
+          }));
+          <span class="tok-kw">return</span>;
+        }
+
+        <span class="tok-kw">let</span> body;
+        <span class="tok-kw">try</span> {
+          body = JSON.<span class="tok-fn">parse</span>(options.body);
+        } <span class="tok-kw">catch</span> (error) {
+          <span class="tok-fn">resolve</span>(<span class="tok-fn">jsonResponse</span>(<span class="tok-num">400</span>, <span class="tok-str">&#x27;Bad Request&#x27;</span>, {
+            error: <span class="tok-str">&#x27;Bad Request&#x27;</span>,
+            message: <span class="tok-str">&#x27;Тело запроса — невалидный JSON: &#x27;</span> + error.message,
+          }));
+          <span class="tok-kw">return</span>;
+        }
+
+        <span class="tok-kw">if</span> (!body || <span class="tok-kw">typeof</span> body.name !== <span class="tok-str">&#x27;string&#x27;</span> || body.name.<span class="tok-fn">trim</span>().length &lt; <span class="tok-num">2</span>) {
+          <span class="tok-fn">resolve</span>(<span class="tok-fn">jsonResponse</span>(<span class="tok-num">422</span>, <span class="tok-str">&#x27;Unprocessable Entity&#x27;</span>, {
+            error: <span class="tok-str">&#x27;Validation Error&#x27;</span>,
+            message: <span class="tok-str">&#x27;Поле name обязательно и должно содержать минимум 2 символа&#x27;</span>,
+          }));
+          <span class="tok-kw">return</span>;
+        }
+
+        <span class="tok-kw">if</span> (<span class="tok-kw">typeof</span> body.email !== <span class="tok-str">&#x27;string&#x27;</span> || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.<span class="tok-fn">test</span>(body.email)) {
+          <span class="tok-fn">resolve</span>(<span class="tok-fn">jsonResponse</span>(<span class="tok-num">422</span>, <span class="tok-str">&#x27;Unprocessable Entity&#x27;</span>, {
+            error: <span class="tok-str">&#x27;Validation Error&#x27;</span>,
+            message: <span class="tok-str">&#x27;Поле email обязательно и должно быть похоже на name@example.com&#x27;</span>,
+          }));
+          <span class="tok-kw">return</span>;
+        }
+
+        <span class="tok-fn">resolve</span>(<span class="tok-fn">jsonResponse</span>(<span class="tok-num">201</span>, <span class="tok-str">&#x27;Created&#x27;</span>, {
+          id: <span class="tok-num">2</span>,
+          name: body.name.<span class="tok-fn">trim</span>(),
+          email: body.email,
+          createdAt: <span class="tok-kw">new</span> <span class="tok-fn">Date</span>().<span class="tok-fn">toISOString</span>(),
+        }));
+        <span class="tok-kw">return</span>;
+      }
+
+      <span class="tok-com">// ---- Всё остальное ----</span>
+      <span class="tok-fn">resolve</span>(<span class="tok-fn">jsonResponse</span>(<span class="tok-num">404</span>, <span class="tok-str">&#x27;Not Found&#x27;</span>, {
+        error: <span class="tok-str">&#x27;Not Found&#x27;</span>,
+        message: <span class="tok-str">&#x27;Маршрут не найден: &#x27;</span> + method + <span class="tok-str">&#x27; &#x27;</span> + path,
+      }));
+    }, <span class="tok-num">450</span>);
+  });
+}
+
+<span class="tok-com">// ======================================================================</span>
+<span class="tok-com">// 2. ОПИСАНИЕ ЭНДПОИНТОВ И ЭЛЕМЕНТЫ ИНТЕРФЕЙСА</span>
+<span class="tok-com">// ======================================================================</span>
+<span class="tok-kw">const</span> ENDPOINTS = {
+  <span class="tok-str">&#x27;user-ok&#x27;</span>: { method: <span class="tok-str">&#x27;GET&#x27;</span>, url: <span class="tok-str">&#x27;/api/users/1&#x27;</span> },
+  <span class="tok-str">&#x27;posts&#x27;</span>: { method: <span class="tok-str">&#x27;GET&#x27;</span>, url: <span class="tok-str">&#x27;/api/posts?userId=1&#x27;</span> },
+  <span class="tok-str">&#x27;create-user&#x27;</span>: { method: <span class="tok-str">&#x27;POST&#x27;</span>, url: <span class="tok-str">&#x27;/api/users&#x27;</span> },
+  <span class="tok-str">&#x27;user-404&#x27;</span>: { method: <span class="tok-str">&#x27;GET&#x27;</span>, url: <span class="tok-str">&#x27;/api/users/999&#x27;</span> },
+  <span class="tok-str">&#x27;offline&#x27;</span>: { method: <span class="tok-str">&#x27;GET&#x27;</span>, url: <span class="tok-str">&#x27;/api/offline&#x27;</span> },
+};
+
+<span class="tok-kw">const</span> endpointSelect = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#endpointSelect&#x27;</span>);
+<span class="tok-kw">const</span> requestBody = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#requestBody&#x27;</span>);
+<span class="tok-kw">const</span> sendBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#sendBtn&#x27;</span>);
+<span class="tok-kw">const</span> requestCode = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#requestCode&#x27;</span>);
+<span class="tok-kw">const</span> statusBadge = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#statusBadge&#x27;</span>);
+<span class="tok-kw">const</span> methodBadge = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#methodBadge&#x27;</span>);
+<span class="tok-kw">const</span> responseOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#responseOut&#x27;</span>);
+<span class="tok-kw">const</span> fetchMsg = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#fetchMsg&#x27;</span>);
+
+<span class="tok-kw">const</span> OUT_PLACEHOLDER = <span class="tok-str">&#x27;Здесь появятся HTTP-статус, response.ok, content-type и тело ответа.&#x27;</span>;
+<span class="tok-kw">let</span> busy = <span class="tok-const">false</span>;
+
+<span class="tok-com">// Код запроса для выбранного эндпоинта — почти один в один то, что делает sendRequest()</span>
+<span class="tok-kw">function</span> <span class="tok-fn">buildRequestCode</span>(endpoint) {
+  <span class="tok-kw">const</span> lines = [<span class="tok-str">&#x27;// код внутри async-функции&#x27;</span>];
+
+  <span class="tok-kw">if</span> (endpoint.method === <span class="tok-str">&#x27;POST&#x27;</span>) {
+    lines.<span class="tok-fn">push</span>(
+      <span class="tok-str">&quot;const response = await fetch(&#x27;&quot;</span> + endpoint.url + <span class="tok-str">&quot;&#x27;, {&quot;</span>,
+      <span class="tok-str">&quot;  method: &#x27;POST&#x27;,&quot;</span>,
+      <span class="tok-str">&quot;  headers: { &#x27;Content-Type&#x27;: &#x27;application/json&#x27; },&quot;</span>,
+      <span class="tok-str">&#x27;  body: requestBody.value, // JSON-строка из textarea&#x27;</span>,
+      <span class="tok-str">&#x27;});&#x27;</span>
+    );
+  } <span class="tok-kw">else</span> {
+    lines.<span class="tok-fn">push</span>(<span class="tok-str">&quot;const response = await fetch(&#x27;&quot;</span> + endpoint.url + <span class="tok-str">&quot;&#x27;);&quot;</span>);
+  }
+
+  lines.<span class="tok-fn">push</span>(
+    <span class="tok-str">&#x27;&#x27;</span>,
+    <span class="tok-str">&#x27;if (!response.ok) {&#x27;</span>,
+    <span class="tok-str">&quot;  throw new Error(&#x27;HTTP &#x27; + response.status);&quot;</span>,
+    <span class="tok-str">&#x27;}&#x27;</span>,
+    <span class="tok-str">&#x27;&#x27;</span>,
+    <span class="tok-str">&#x27;const data = await response.json();&#x27;</span>
+  );
+
+  <span class="tok-kw">return</span> lines.<span class="tok-fn">join</span>(<span class="tok-str">&#x27;\n&#x27;</span>);
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">resetResponse</span>(message) {
+  statusBadge.textContent = <span class="tok-str">&#x27;запрос ещё не отправлен&#x27;</span>;
+  statusBadge.className = <span class="tok-str">&#x27;response-status idle&#x27;</span>;
+  responseOut.textContent = OUT_PLACEHOLDER;
+  fetchMsg.textContent = message;
+  fetchMsg.className = <span class="tok-str">&#x27;result&#x27;</span>;
+}
+
+<span class="tok-com">// При смене эндпоинта обновляем подсказки и блокируем textarea, если это не POST</span>
+<span class="tok-kw">function</span> <span class="tok-fn">onEndpointChange</span>() {
+  <span class="tok-kw">const</span> endpoint = ENDPOINTS[endpointSelect.value];
+  <span class="tok-kw">const</span> isPost = endpoint.method === <span class="tok-str">&#x27;POST&#x27;</span>;
+
+  methodBadge.textContent = endpoint.method;
+  requestBody.disabled = !isPost;
+  requestCode.textContent = <span class="tok-fn">buildRequestCode</span>(endpoint);
+
+  <span class="tok-fn">resetResponse</span>(
+    isPost
+      ? <span class="tok-str">&#x27;POST /api/users: отредактируй JSON в теле запроса (например, сломай его или убери name) и нажми «Отправить запрос».&#x27;</span>
+      : <span class="tok-str">&#x27;Нажми «Отправить запрос»: &#x27;</span> + endpoint.method + <span class="tok-str">&#x27; &#x27;</span> + endpoint.url + <span class="tok-str">&#x27;.&#x27;</span>
+  );
+}
+
+endpointSelect.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;change&#x27;</span>, onEndpointChange);
+
+<span class="tok-com">// ======================================================================</span>
+<span class="tok-com">// 3. ОТПРАВКА ЗАПРОСА — КАК С НАСТОЯЩИМ fetch</span>
+<span class="tok-com">// ======================================================================</span>
+<span class="tok-kw">async</span> <span class="tok-kw">function</span> <span class="tok-fn">sendRequest</span>() {
+  <span class="tok-kw">if</span> (busy) <span class="tok-kw">return</span>;
+
+  <span class="tok-kw">const</span> endpoint = ENDPOINTS[endpointSelect.value];
+  <span class="tok-kw">const</span> options = endpoint.method === <span class="tok-str">&#x27;POST&#x27;</span>
+    ? {
+        method: <span class="tok-str">&#x27;POST&#x27;</span>,
+        headers: { <span class="tok-str">&#x27;Content-Type&#x27;</span>: <span class="tok-str">&#x27;application/json&#x27;</span> },
+        body: requestBody.value,
+      }
+    : <span class="tok-const">undefined</span>;
+
+  busy = <span class="tok-const">true</span>;
+  sendBtn.disabled = <span class="tok-const">true</span>;
+  sendBtn.textContent = <span class="tok-str">&#x27;Запрос выполняется…&#x27;</span>;
+  statusBadge.textContent = <span class="tok-str">&#x27;pending — ждём ответ…&#x27;</span>;
+  statusBadge.className = <span class="tok-str">&#x27;response-status pending&#x27;</span>;
+  responseOut.textContent = <span class="tok-str">&#x27;// Запрос отправлен. Ждём 450 мс…&#x27;</span>;
+  fetchMsg.textContent = <span class="tok-str">&#x27;Промис ещё не завершён. Страница не заблокирована: можно переключать эндпоинты.&#x27;</span>;
+  fetchMsg.className = <span class="tok-str">&#x27;result&#x27;</span>;
+
+  <span class="tok-kw">const</span> startedAt = performance.<span class="tok-fn">now</span>();
+
+  <span class="tok-kw">try</span> {
+    <span class="tok-com">// В реальном коде здесь был бы обычный fetch(url, options).</span>
+    <span class="tok-kw">const</span> response = <span class="tok-kw">await</span> <span class="tok-fn">fakeFetch</span>(endpoint.url, options);
+    <span class="tok-kw">const</span> took = Math.<span class="tok-fn">round</span>(performance.<span class="tok-fn">now</span>() - startedAt);
+
+    <span class="tok-com">// Тело читаем ОДИН раз — response.json() тоже возвращает промис.</span>
+    <span class="tok-kw">const</span> data = <span class="tok-kw">await</span> response.<span class="tok-fn">json</span>();
+
+    <span class="tok-kw">const</span> contentType = response.headers.<span class="tok-kw">get</span>(<span class="tok-str">&#x27;content-type&#x27;</span>);
+
+    responseOut.textContent =
+      <span class="tok-str">&#x27;HTTP &#x27;</span> + response.status + <span class="tok-str">&#x27; &#x27;</span> + response.statusText + <span class="tok-str">&#x27; · &#x27;</span> + took + <span class="tok-str">&#x27; мс\n&#x27;</span> +
+      <span class="tok-str">&#x27;response.ok → &#x27;</span> + response.ok + <span class="tok-str">&#x27;\n&#x27;</span> +
+      <span class="tok-str">&#x27;content-type: &#x27;</span> + contentType + <span class="tok-str">&#x27;\n\n&#x27;</span> +
+      JSON.<span class="tok-fn">stringify</span>(data, <span class="tok-const">null</span>, <span class="tok-num">2</span>);
+
+    <span class="tok-com">// HTTP 4xx/5xx НЕ отклоняют промис — проверяем response.ok вручную!</span>
+    <span class="tok-kw">if</span> (!response.ok) {
+      <span class="tok-kw">const</span> reason = data &amp;&amp; data.message ? data.message : response.statusText;
+
+      statusBadge.textContent = response.status + <span class="tok-str">&#x27; &#x27;</span> + response.statusText;
+      statusBadge.className = <span class="tok-str">&#x27;response-status bad&#x27;</span>;
+      fetchMsg.textContent =
+        <span class="tok-str">&#x27;HTTP &#x27;</span> + response.status + <span class="tok-str">&#x27; — это НЕ сетевая ошибка: fetch выполнился, но response.ok === false. &#x27;</span> +
+        <span class="tok-str">&#x27;Ветка if (!response.ok) сама бросила Error с сообщением сервера: «&#x27;</span> + reason + <span class="tok-str">&#x27;». &#x27;</span> +
+        <span class="tok-str">&#x27;Такую ошибку ловит наш catch.&#x27;</span>;
+      fetchMsg.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+      <span class="tok-kw">return</span>;
+    }
+
+    <span class="tok-com">// Успех: 200 и 201</span>
+    statusBadge.textContent = response.status + <span class="tok-str">&#x27; &#x27;</span> + response.statusText;
+    statusBadge.className = <span class="tok-str">&#x27;response-status ok&#x27;</span>;
+
+    <span class="tok-kw">const</span> kind = Array.<span class="tok-fn">isArray</span>(data)
+      ? <span class="tok-str">&#x27;массив из &#x27;</span> + data.length + <span class="tok-str">&#x27; элементов&#x27;</span>
+      : <span class="tok-str">&#x27;объект с полями: &#x27;</span> + Object.<span class="tok-fn">keys</span>(data).<span class="tok-fn">join</span>(<span class="tok-str">&#x27;, &#x27;</span>);
+
+    fetchMsg.textContent =
+      <span class="tok-str">&#x27;response.ok === true (HTTP &#x27;</span> + response.status + <span class="tok-str">&#x27;). await response.json() разобрал тело в &#x27;</span> +
+      kind + <span class="tok-str">&#x27;. Дальше эти данные можно выводить на страницу.&#x27;</span>;
+    fetchMsg.className = <span class="tok-str">&#x27;result good&#x27;</span>;
+  } <span class="tok-kw">catch</span> (error) {
+    <span class="tok-com">// Сюда попадает сетевой сбой (fakeFetch отклонил промис)</span>
+    <span class="tok-com">// и ошибки, которые мы сами бросили через throw в реальном коде.</span>
+    statusBadge.textContent = <span class="tok-str">&#x27;сеть: &#x27;</span> + error.name;
+    statusBadge.className = <span class="tok-str">&#x27;response-status error&#x27;</span>;
+    responseOut.textContent = <span class="tok-str">&#x27;// Запрос не дошёл до сервера\n&#x27;</span> + error.name + <span class="tok-str">&#x27;: &#x27;</span> + error.message;
+    fetchMsg.textContent =
+      <span class="tok-str">&#x27;Сеть недоступна: промис отклонён, сработал catch(error) → &#x27;</span> + error.name + <span class="tok-str">&#x27;: &#x27;</span> + error.message +
+      <span class="tok-str">&#x27;. При HTTP-ошибках 404/500 промис бы НЕ отклонялся — их обрабатывают через response.ok.&#x27;</span>;
+    fetchMsg.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+  } <span class="tok-kw">finally</span> {
+    busy = <span class="tok-const">false</span>;
+    sendBtn.disabled = <span class="tok-const">false</span>;
+    sendBtn.textContent = <span class="tok-str">&#x27;Отправить запрос&#x27;</span>;
+  }
+}
+
+sendBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, sendRequest);
+
+<span class="tok-com">// ======================================================================</span>
+<span class="tok-com">// 4. СТАРТОВОЕ СОСТОЯНИЕ</span>
+<span class="tok-com">// ======================================================================</span>
+<span class="tok-fn">onEndpointChange</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>fakeFetch: сервер-имитация с настоящим Response</h4><p><code>fakeFetch(url, options)</code> повторяет поведение сети: возвращает <code>new Promise</code>, ждёт 450 мс через <code>setTimeout</code> и вызывает <code>resolve</code> с объектом <code>Response</code>, созданным через <code>new Response(JSON.stringify(body), { status, statusText, headers })</code>. Для <code>/api/offline</code> вызывается <code>reject(new TypeError('Failed to fetch'))</code> — как у настоящего <code>fetch</code> при обрыве. Внутри разобраны маршруты <code>GET /api/users/:id</code>, <code>GET /api/posts</code> и <code>POST /api/users</code>.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>POST проверяет Content-Type и JSON</h4><p>Для <code>POST /api/users</code> имитация сервера требует заголовок <code>Content-Type: application/json</code>, затем делает <code>JSON.parse(options.body)</code> в <code>try/catch</code>. Если JSON сломан, возвращается <code>400 Bad Request</code> с описанием ошибки парсера. Если нет <code>name</code> или <code>email</code> — <code>422 Unprocessable Entity</code>. При успехе — <code>201 Created</code> и объект с новым <code>id</code>. Выбери POST в списке, нажми «Отправить», а потом измени текст в textarea и отправь снова.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>sendRequest(): await fetch → проверка ok → await json</h4><p>Функция <code>sendRequest()</code> вызывает <code>await fakeFetch(...)</code>, получает <code>response</code> и сразу читает тело: <code>const data = await response.json()</code>. В <code>#responseOut</code> выводятся <code>response.status</code>, <code>statusText</code>, <code>response.ok</code>, <code>response.headers.get('content-type')</code> и красивый JSON. Код в блоке «Запрос» слева показывает, как то же самое записывается с настоящим <code>fetch</code>.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>HTTP-ошибка — не исключение</h4><p>Для <code>404</code>, <code>400</code> и <code>422</code> промис успешно завершается, поэтому <code>try</code> продолжает работать. Ветка <code>if (!response.ok)</code> сама формирует понятное сообщение (берёт <code>data.message</code>) и помечает ответ красным. В реальном коде здесь был бы <code>throw new Error(...)</code>, чтобы ошибку поймал внешний <code>catch</code>. А вот <code>offline</code> отклоняет промис — управление прыгает в <code>catch (error)</code>, где видно <code>error.name === 'TypeError'</code>.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Смена эндпоинта и disabled у textarea</h4><p>При выборе эндпоинта <code>onEndpointChange()</code> обновляет бейдж метода, код запроса и блокирует <code>textarea</code>, если метод не POST. При отправке кнопка блокируется на время ожидания, а в <code>finally</code> снова становится активной — это та же схема, что и в любом реальном приложении с индикатором загрузки. После ошибки сети или HTTP-ошибки страница продолжает работать.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li><code>JSON.stringify(value, null, 2)</code> превращает данные в строку JSON; <code>JSON.parse(text)</code> разбирает строку обратно и бросает <code>SyntaxError</code> на невалидном тексте — оборачивай в <code>try/catch</code>.</li>
+        <li><code>fetch(url, options)</code> возвращает <code>Promise&lt;Response&gt;</code>; заголовки приходят сразу, а тело читают один раз: <code>response.json()</code>, <code>text()</code>, <code>blob()</code> — это тоже промисы.</li>
+        <li><code>fetch</code> отклоняет промис только при сетевой ошибке/CORS/отмене; <code>404</code> и <code>500</code> — успешно завершённый запрос, поэтому всегда проверяй <code>response.ok</code> (или <code>response.status</code>).</li>
+        <li>POST с JSON: <code>method: 'POST'</code>, заголовок <code>Content-Type: application/json</code>, <code>body: JSON.stringify(data)</code>; ошибки ловят через <code>try/catch</code> вокруг <code>await</code>.</li>
+        <li>Таймаут делают через <code>AbortController</code> + <code>signal</code>; CORS настраивается только на сервере; для реальных запросов запускай локальный HTTP-сервер, а не открывай файл через <code>file://</code>.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../26-asinhronnost/index.html"><small>← Предыдущая</small><b>26. Асинхронность: промисы и async/await</b></a>
+<a class="next" href="../28-moduli/index.html"><small>Следующая →</small><b>28. Модули: import и export</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

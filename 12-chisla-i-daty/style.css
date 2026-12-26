@@ -1,0 +1,35 @@
+/* Стили именно для темы «Числа, Math и Date». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #b45309; }
+
+.demo-col {
+  min-width: 0;
+}
+#ageStats {
+  margin-top: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#ageStats .stat b {
+  font-size: 1.12rem;
+}
+#ageMsg {
+  margin-top: 14px;
+  margin-bottom: 0;
+}
+#mathChips {
+  margin-bottom: 4px;
+}
+#mathChips .chip {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+#mathOut {
+  margin-top: 12px;
+  min-height: 206px;
+  font-size: 0.84rem;
+}
+@media (max-width: 720px) {
+  .grid-2 {
+    gap: 28px;
+  }
+}

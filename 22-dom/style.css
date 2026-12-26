@@ -1,0 +1,92 @@
+/* Стили именно для темы «DOM: как JavaScript управляет страницей». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #0d9488; }
+
+.dom-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 24px;
+  align-items: start;
+}
+.dom-controls .field-row {
+  margin-bottom: 2px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 4px 0 16px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+#sizeLabel {
+  font-family: var(--mono);
+  color: var(--accent);
+}
+.card-preview {
+  --card-size: 18px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: #101828;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.card-preview.theme-dark {
+  background: #101828;
+  color: #eef2ff;
+  border-color: #2b3a55;
+}
+.card-preview.theme-accent {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #ffffff;
+  border-color: transparent;
+}
+.card-badge {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  background: rgba(127, 127, 127, 0.18);
+}
+.card-badge[data-visible="false"] {
+  display: none;
+}
+.card-title {
+  margin: 0 0 8px;
+  font-size: var(--card-size);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.card-text {
+  margin: 0;
+  font-size: calc(var(--card-size) * 0.62);
+  opacity: 0.82;
+}
+.clones-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.clones-list .card-preview {
+  animation: pop 0.2s ease;
+}
+#domOut {
+  margin-top: 18px;
+  font-size: 0.82rem;
+  min-height: 150px;
+}
+@media (max-width: 760px) {
+  .dom-lab {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}

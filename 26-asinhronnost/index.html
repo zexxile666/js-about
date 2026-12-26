@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>26. Асинхронность: промисы и async/await — JS-about</title>
+  <meta name="description" content="Promise, then/catch/finally, async/await, try/catch и параллельные запросы через Promise.all.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Браузер и сеть</span><span>/</span><span>Асинхронность: промисы и async/await</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 26 · Браузер и сеть</p>
+      <h1>Асинхронность: промисы и async/await</h1>
+      <p class="lead">Promise, then/catch/finally, async/await, try/catch и параллельные запросы через Promise.all.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Состояния промиса, цепочки then, синтаксис async/await и комбинаторы вроде Promise.all.</p>
+      <div class="cards">
+<article class="card"><h3>Promise: обещание результата</h3><p><strong>Promise</strong> — объект, который представляет результат операции, которая завершится позже: загрузка файла, таймер, ответ сервера. Промис всегда находится в одном из трёх состояний:</p>
+<ul>
+<li><strong>pending</strong> — операция ещё выполняется;</li>
+<li><strong>fulfilled</strong> — успешно завершилась со значением;</li>
+<li><strong>rejected</strong> — завершилась ошибкой с причиной.</li>
+</ul>
+<pre class="snippet"><code><span class="tok-kw">const</span> promise = <span class="tok-kw">new</span> <span class="tok-fn">Promise</span>((resolve, reject) =&gt; {
+  <span class="tok-com">// Эта функция (executor) выполняется СРАЗУ и синхронно.</span>
+  <span class="tok-com">// resolve(value) переводит промис в fulfilled,</span>
+  <span class="tok-com">// reject(error) — в rejected. Вызвать можно только один раз.</span>
+  <span class="tok-fn">setTimeout</span>(() =&gt; {
+    <span class="tok-kw">const</span> success = Math.<span class="tok-fn">random</span>() &gt; <span class="tok-num">0.2</span>;
+    <span class="tok-kw">if</span> (success) {
+      <span class="tok-fn">resolve</span>({ id: <span class="tok-num">7</span>, name: <span class="tok-str">&#x27;Аня&#x27;</span> });
+    } <span class="tok-kw">else</span> {
+      <span class="tok-fn">reject</span>(<span class="tok-kw">new</span> <span class="tok-fn">Error</span>(<span class="tok-str">&#x27;Сервер не ответил&#x27;</span>));
+    }
+  }, <span class="tok-num">1000</span>);
+});
+
+promise
+  .<span class="tok-fn">then</span>((user) =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Успех:&#x27;</span>, user))
+  .<span class="tok-kw">catch</span>((error) =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Ошибка:&#x27;</span>, error.message));
+
+console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Этот код выполнится раньше, чем завершится промис&#x27;</span>);</code></pre>
+<p>Промис — это <em>надстройка над колбэками</em>: результат можно обработать несколькими <code>.then()</code>, а ошибку — в одном месте. Состояние промиса после <code>resolve</code>/<code>reject</code> уже не изменить, а результат сохраняется навсегда.</p>
+<p class="tip"><strong>Готовые промисы:</strong> <code>Promise.resolve(42)</code> — уже успешный, <code>Promise.reject(new Error('...'))</code> — уже с ошибкой. Многие браузерные API возвращают промисы: <code>fetch()</code>, <code>response.json()</code>, <code>navigator.clipboard.readText()</code>.</p></article>
+<article class="card"><h3>then, catch, finally и цепочки</h3><p>Метод <code>.then(onFulfilled, onRejected)</code> возвращает <strong>новый промис</strong>. Это позволяет строить цепочки: результат одного шага становится входом следующего.</p>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">fetchUser</span>(id) {
+  <span class="tok-kw">return</span> Promise.<span class="tok-fn">resolve</span>({ id, name: <span class="tok-str">&#x27;Аня&#x27;</span>, city: <span class="tok-str">&#x27;Москва&#x27;</span> });
+}
+
+<span class="tok-fn">fetchUser</span>(<span class="tok-num">7</span>)
+  .<span class="tok-fn">then</span>((user) =&gt; {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;1. Пользователь:&#x27;</span>, user.name);
+    <span class="tok-kw">return</span> user.city;              <span class="tok-com">// обычное значение → следующий then получит его</span>
+  })
+  .<span class="tok-fn">then</span>((city) =&gt; {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;2. Город:&#x27;</span>, city);
+    <span class="tok-kw">return</span> Promise.<span class="tok-fn">resolve</span>(<span class="tok-str">&#x27;готово&#x27;</span>); <span class="tok-com">// можно вернуть и новый промис — его дождутся</span>
+  })
+  .<span class="tok-fn">then</span>((status) =&gt; {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;3. Статус:&#x27;</span>, status);
+    <span class="tok-kw">throw</span> <span class="tok-kw">new</span> <span class="tok-fn">Error</span>(<span class="tok-str">&#x27;Что-то сломалось на шаге 3&#x27;</span>); <span class="tok-com">// ошибка полетит в ближайший catch</span>
+  })
+  .<span class="tok-fn">then</span>(() =&gt; {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;ЭТА строка не выполнится&#x27;</span>);
+  })
+  .<span class="tok-kw">catch</span>((error) =&gt; {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;4. catch поймал:&#x27;</span>, error.message);
+    <span class="tok-kw">return</span> <span class="tok-str">&#x27;запасной вариант&#x27;</span>;      <span class="tok-com">// catch тоже возвращает промис — ошибка «погашена»</span>
+  })
+  .<span class="tok-fn">then</span>((fallback) =&gt; {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;5. Продолжаем после catch:&#x27;</span>, fallback);
+  })
+  .<span class="tok-kw">finally</span>(() =&gt; {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;6. finally — всегда, и при успехе, и при ошибке&#x27;</span>);
+  });</code></pre>
+<ul>
+<li><strong>then</strong> получает значение; то, что вернула функция, оборачивается в промис и передаётся дальше. Если <code>then</code> вернул промис — следующий шаг дождётся его.</li>
+<li><strong>catch</strong> перехватывает ошибку из любого предыдущего шага цепочки. Если в <code>catch</code> вернуть обычное значение, цепочка снова становится успешной.</li>
+<li><strong>finally</strong> не получает аргументов и не меняет результат; нужен для очистки (скрыть спиннер, закрыть соединение).</li>
+<li><strong>then(onFulfilled, onRejected)</strong> со вторым аргументом ловит ошибку только этого же <code>then</code>, а не предыдущих шагов, — поэтому обычно используют отдельный <code>.catch()</code> в конце.</li>
+</ul>
+<p class="warn"><strong>Не забывай <code>return</code>.</strong> Если внутри <code>then</code> не вернуть промис, следующий шаг не станет его ждать. <code>.then((user) =&gt; { loadOrders(user); })</code> и <code>.then((user) =&gt; loadOrders(user))</code> — разные вещи.</p></article>
+<article class="card"><h3>async/await: асинхронный код как синхронный</h3><p><code>async</code> перед функцией означает две вещи: функция всегда возвращает промис, а внутри неё можно использовать <code>await</code>. <code>await значение</code> приостанавливает функцию, пока промис не завершится, и возвращает результат (или бросает ошибку).</p>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">fetchUser</span>(id) {
+  <span class="tok-kw">return</span> <span class="tok-kw">new</span> <span class="tok-fn">Promise</span>((resolve) =&gt; {
+    <span class="tok-fn">setTimeout</span>(() =&gt; <span class="tok-fn">resolve</span>({ id, name: <span class="tok-str">&#x27;Аня&#x27;</span> }), <span class="tok-num">100</span>);
+  });
+}
+
+<span class="tok-kw">async</span> <span class="tok-kw">function</span> <span class="tok-fn">loadProfile</span>() {
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">const</span> user = <span class="tok-kw">await</span> <span class="tok-fn">fetchUser</span>(<span class="tok-num">7</span>);         <span class="tok-com">// ждём результат</span>
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Пользователь:&#x27;</span>, user.name); <span class="tok-com">// &#x27;Аня&#x27;</span>
+    <span class="tok-kw">return</span> user.name;                        <span class="tok-com">// async-функция вернёт Promise&lt;&#x27;Аня&#x27;&gt;</span>
+  } <span class="tok-kw">catch</span> (error) {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Не загрузилось:&#x27;</span>, error.message);
+    <span class="tok-kw">return</span> <span class="tok-const">null</span>;
+  } <span class="tok-kw">finally</span> {
+    console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;finally работает как в обычном try&#x27;</span>);
+  }
+}
+
+<span class="tok-fn">loadProfile</span>().<span class="tok-fn">then</span>((name) =&gt; console.<span class="tok-fn">log</span>(name)); <span class="tok-com">// &#x27;Аня&#x27;</span></code></pre>
+<p><strong>Последовательно vs параллельно.</strong> Несколько независимых <code>await</code> подряд выполняются по очереди. Если запросы друг от друга не зависят — запускай их параллельно.</p>
+<pre class="snippet"><code><span class="tok-com">// Медленно: 1-секундные запросы идут один за другим ≈ 3 с</span>
+<span class="tok-kw">async</span> <span class="tok-kw">function</span> <span class="tok-fn">loadSequential</span>() {
+  <span class="tok-kw">const</span> user = <span class="tok-kw">await</span> <span class="tok-fn">fetchUser</span>(<span class="tok-num">1</span>);
+  <span class="tok-kw">const</span> orders = <span class="tok-kw">await</span> <span class="tok-fn">fetchOrders</span>(user.id);
+  <span class="tok-kw">const</span> bonuses = <span class="tok-kw">await</span> <span class="tok-fn">fetchBonuses</span>(user.id);
+  <span class="tok-kw">return</span> { user, orders, bonuses };
+}
+
+<span class="tok-com">// Быстро: все запросы стартуют сразу, ждём самый долгий ≈ 1 с</span>
+<span class="tok-kw">async</span> <span class="tok-kw">function</span> <span class="tok-fn">loadParallel</span>() {
+  <span class="tok-kw">const</span> [user, orders, bonuses] = <span class="tok-kw">await</span> Promise.<span class="tok-fn">all</span>([
+    <span class="tok-fn">fetchUser</span>(<span class="tok-num">1</span>),
+    <span class="tok-fn">fetchOrders</span>(<span class="tok-num">1</span>),
+    <span class="tok-fn">fetchBonuses</span>(<span class="tok-num">1</span>),
+  ]);
+  <span class="tok-kw">return</span> { user, orders, bonuses };
+}</code></pre>
+<ul>
+<li><code>Promise.all([...])</code> — ждёт все промисы и возвращает массив результатов в исходном порядке; отклоняется при первой же ошибке.</li>
+<li><code>Promise.allSettled([...])</code> — ждёт все и возвращает для каждого <code>{ status, value | reason }</code>, даже если часть упала.</li>
+<li><code>Promise.race([...])</code> — результат или ошибка первого завершившегося; <code>Promise.any([...])</code> — первый успешный.</li>
+</ul>
+<p>Код до первого <code>await</code> выполняется синхронно. <code>await</code> работает только внутри <code>async</code>-функций (или в модулях верхнего уровня) и не блокирует страницу — он лишь приостанавливает конкретную функцию.</p></article>
+<article class="card"><h3>Ошибки и практика</h3><p>Асинхронные ошибки не всплывут сами по себе, как обычные: их нужно обрабатывать там, где ты запускаешь асинхронный код.</p>
+<pre class="snippet"><code><span class="tok-com">// В обработчике события async-функцию нужно обернуть в try/catch</span>
+button.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, <span class="tok-kw">async</span> () =&gt; {
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">const</span> data = <span class="tok-kw">await</span> <span class="tok-fn">loadProfile</span>();
+    <span class="tok-fn">render</span>(data);
+  } <span class="tok-kw">catch</span> (error) {
+    <span class="tok-fn">showError</span>(<span class="tok-str">&#x27;Не удалось загрузить профиль: &#x27;</span> + error.message);
+  }
+});
+
+<span class="tok-com">// Последовательные запросы, где второй зависит от первого</span>
+<span class="tok-kw">async</span> <span class="tok-kw">function</span> <span class="tok-fn">loadUserOrders</span>(id) {
+  <span class="tok-kw">const</span> user = <span class="tok-kw">await</span> <span class="tok-fn">fetchUser</span>(id);
+  <span class="tok-kw">const</span> orders = <span class="tok-kw">await</span> <span class="tok-fn">fetchOrders</span>(user.id); <span class="tok-com">// нужен user.id — поэтому ждём первый</span>
+  <span class="tok-kw">return</span> orders;
+}
+
+<span class="tok-com">// Отмена долгого запроса через AbortController (подробнее — в теме про fetch)</span>
+<span class="tok-kw">const</span> controller = <span class="tok-kw">new</span> <span class="tok-fn">AbortController</span>();
+<span class="tok-kw">const</span> timer = <span class="tok-fn">setTimeout</span>(() =&gt; controller.<span class="tok-fn">abort</span>(), <span class="tok-num">5000</span>);
+<span class="tok-kw">try</span> {
+  <span class="tok-kw">const</span> response = <span class="tok-kw">await</span> <span class="tok-fn">fetch</span>(<span class="tok-str">&#x27;/api/data&#x27;</span>, { signal: controller.signal });
+  <span class="tok-kw">return</span> <span class="tok-kw">await</span> response.<span class="tok-fn">json</span>();
+} <span class="tok-kw">finally</span> {
+  <span class="tok-fn">clearTimeout</span>(timer);
+}</code></pre>
+<ul>
+<li><strong>Отклоняй <code>Error</code>.</strong> <code>reject(new Error('текст'))</code> сохраняет стек и тип; строка или число неудобны для отладки.</li>
+<li><strong>Не забывай <code>await</code>.</strong> <code>async</code>-функция без <code>await</code> вернёт промис, а не значение: <code>const user = loadProfile(); user.name</code> — это <code>undefined</code>.</li>
+<li><strong>Не смешивай стили без нужды.</strong> Внутри <code>async</code>-функции обрабатывай ошибки через <code>try/catch</code>, а не через <code>.catch()</code> на каждом вызове.</li>
+<li><strong>Ошибки без обработчика</strong> (<code>Unhandled promise rejection</code>) браузер выводит в консоль, а страница может остаться в непонятном состоянии. Всегда доводи промис до <code>catch</code>/<code>try</code>.</li>
+<li><strong>Тяжёлые вычисления не станут асинхронными от <code>async</code>.</strong> Цикл на миллион итераций всё так же блокирует поток. Для тяжёлой работы — Web Worker или разбиение на порции (тема про event loop).</li>
+</ul></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Слева — один запрос с разной задержкой и исходом: запусти его через <code>await</code> или через цепочку <code>.then().catch().finally()</code> и посмотри, как меняется состояние промиса. Справа — три независимые «загрузки»: кнопка «по очереди» ждёт каждую, а <code>Promise.all()</code> запускает все сразу.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Асинхронность: промисы и async/await»</em></div>
+        <div class="demo-body">
+<div class="async-lab">
+  <div class="async-col">
+    <h3>1. Один запрос: состояния промиса</h3>
+    <p class="small muted">Демо-запрос без сети: <code>setTimeout</code> в конструкторе <code>Promise</code> сам вызовет <code>resolve</code> или <code>reject</code>.</p>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="taskDelay">Задержка ответа</label>
+        <select id="taskDelay">
+          <option value="300">300 мс</option>
+          <option value="700" selected>700 мс</option>
+          <option value="1100">1100 мс</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="taskOutcome">Исход запроса</label>
+        <select id="taskOutcome">
+          <option value="resolve" selected>resolve — успех</option>
+          <option value="reject">reject — ошибка</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="promise-state idle" id="promiseState" aria-live="polite">Promise: ещё не создан</div>
+    <div class="btn-row" style="margin-top: 12px">
+      <button id="runAwait" class="btn btn-sm" type="button">Запустить через async/await</button>
+      <button id="runThen" class="btn btn-soft btn-sm" type="button">Запустить через .then()</button>
+    </div>
+    <p class="small muted" id="promiseHint" style="margin: 10px 0 0">Выбери исход и способ — лог ниже покажет шаги.</p>
+    <div class="log" id="promiseLog" aria-live="polite"></div>
+  </div>
+
+  <div class="async-col">
+    <h3>2. Три загрузки: по очереди или вместе</h3>
+    <p class="small muted">Профиль (700 мс), заказы (500 мс) и бонусы (400 мс) не зависят друг от друга. Сравни общее время.</p>
+
+    <div class="task-list">
+      <div class="task-row" data-task="0">
+        <div class="task-head"><span>Профиль <small>700 мс</small></span><small class="task-status">ожидает</small></div>
+        <div class="task-bar"><i></i></div>
+      </div>
+      <div class="task-row" data-task="1">
+        <div class="task-head"><span>Заказы <small>500 мс</small></span><small class="task-status">ожидает</small></div>
+        <div class="task-bar"><i></i></div>
+      </div>
+      <div class="task-row" data-task="2">
+        <div class="task-head"><span>Бонусы <small>400 мс</small></span><small class="task-status">ожидает</small></div>
+        <div class="task-bar"><i></i></div>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-top: 16px">
+      <button id="seqBtn" class="btn btn-ghost btn-sm" type="button">await по очереди</button>
+      <button id="parBtn" class="btn btn-sm" type="button">Promise.all() — параллельно</button>
+    </div>
+    <p class="result" id="parallelSummary">Выбери способ загрузки — здесь появится общее время.</p>
+  </div>
+</div>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// ======================================================================</span>
+<span class="tok-com">// ЧАСТЬ 1. ОДИН ЗАПРОС: СОСТОЯНИЯ ПРОМИСА, await И then/catch/finally</span>
+<span class="tok-com">// ======================================================================</span>
+<span class="tok-kw">const</span> taskDelay = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#taskDelay&#x27;</span>);
+<span class="tok-kw">const</span> taskOutcome = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#taskOutcome&#x27;</span>);
+<span class="tok-kw">const</span> promiseState = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#promiseState&#x27;</span>);
+<span class="tok-kw">const</span> promiseHint = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#promiseHint&#x27;</span>);
+<span class="tok-kw">const</span> promiseLog = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#promiseLog&#x27;</span>);
+<span class="tok-kw">const</span> runAwait = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#runAwait&#x27;</span>);
+<span class="tok-kw">const</span> runThen = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#runThen&#x27;</span>);
+
+<span class="tok-kw">let</span> requestBusy = <span class="tok-const">false</span>;
+<span class="tok-kw">let</span> requestNumber = <span class="tok-num">0</span>;
+
+<span class="tok-com">// Вспомогательный лог: kind = pending | ok | bad | info</span>
+<span class="tok-kw">function</span> <span class="tok-fn">addPromiseLog</span>(text, kind, badge) {
+  <span class="tok-kw">const</span> item = document.<span class="tok-fn">createElement</span>(<span class="tok-str">&#x27;div&#x27;</span>);
+  item.className = <span class="tok-str">&#x27;log-item &#x27;</span> + kind;
+
+  <span class="tok-kw">const</span> tag = document.<span class="tok-fn">createElement</span>(<span class="tok-str">&#x27;span&#x27;</span>);
+  tag.className = <span class="tok-str">&#x27;pm-badge&#x27;</span>;
+  tag.textContent = badge;
+
+  <span class="tok-kw">const</span> message = document.<span class="tok-fn">createElement</span>(<span class="tok-str">&#x27;span&#x27;</span>);
+  message.textContent = text;
+
+  item.<span class="tok-fn">append</span>(tag, message);
+  promiseLog.<span class="tok-fn">append</span>(item);
+  promiseLog.scrollTop = promiseLog.scrollHeight;
+}
+
+<span class="tok-com">// state = idle | pending | fulfilled | rejected</span>
+<span class="tok-kw">function</span> <span class="tok-fn">setPromiseState</span>(state, text) {
+  promiseState.className = <span class="tok-str">&#x27;promise-state &#x27;</span> + state;
+  promiseState.textContent = <span class="tok-str">&#x27;Promise: &#x27;</span> + text;
+}
+
+<span class="tok-com">// «Сеть»: возвращает промис, который завершится через delay мс</span>
+<span class="tok-kw">function</span> <span class="tok-fn">makeRequest</span>(delay, outcome, id) {
+  <span class="tok-kw">return</span> <span class="tok-kw">new</span> <span class="tok-fn">Promise</span>((resolve, reject) =&gt; {
+    <span class="tok-fn">setTimeout</span>(() =&gt; {
+      <span class="tok-kw">if</span> (outcome === <span class="tok-str">&#x27;resolve&#x27;</span>) {
+        <span class="tok-fn">resolve</span>({ orderId: id, courier: <span class="tok-str">&#x27;Аня&#x27;</span>, eta: <span class="tok-str">&#x27;12 минут&#x27;</span> });
+      } <span class="tok-kw">else</span> {
+        <span class="tok-fn">reject</span>(<span class="tok-kw">new</span> <span class="tok-fn">Error</span>(<span class="tok-str">&#x27;Курьер не смог принять заказ&#x27;</span>));
+      }
+    }, delay);
+  });
+}
+
+<span class="tok-com">// Общая подготовка перед новым запросом</span>
+<span class="tok-kw">function</span> <span class="tok-fn">beginRequest</span>() {
+  <span class="tok-kw">if</span> (requestBusy) <span class="tok-kw">return</span> <span class="tok-const">null</span>;
+
+  requestBusy = <span class="tok-const">true</span>;
+  requestNumber += <span class="tok-num">1</span>;
+  runAwait.disabled = <span class="tok-const">true</span>;
+  runThen.disabled = <span class="tok-const">true</span>;
+  promiseLog.innerHTML = <span class="tok-str">&#x27;&#x27;</span>;
+  <span class="tok-fn">setPromiseState</span>(<span class="tok-str">&#x27;pending&#x27;</span>, <span class="tok-str">&#x27;pending — операция выполняется&#x27;</span>);
+
+  <span class="tok-kw">const</span> delay = <span class="tok-fn">Number</span>(taskDelay.value);
+  <span class="tok-kw">const</span> outcome = taskOutcome.value;
+  promiseHint.textContent = <span class="tok-str">&#x27;Ждём &#x27;</span> + delay + <span class="tok-str">&#x27; мс: страница не заблокирована, можно нажимать кнопки справа.&#x27;</span>;
+
+  <span class="tok-kw">return</span> { delay, outcome, id: <span class="tok-num">1000</span> + requestNumber };
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">endRequest</span>() {
+  requestBusy = <span class="tok-const">false</span>;
+  runAwait.disabled = <span class="tok-const">false</span>;
+  runThen.disabled = <span class="tok-const">false</span>;
+}
+
+<span class="tok-com">// ---------- Вариант 1: async / await + try / catch / finally ----------</span>
+runAwait.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, <span class="tok-kw">async</span> () =&gt; {
+  <span class="tok-kw">const</span> request = <span class="tok-fn">beginRequest</span>();
+  <span class="tok-kw">if</span> (!request) <span class="tok-kw">return</span>;
+
+  <span class="tok-fn">addPromiseLog</span>(<span class="tok-str">&#x27;Promise создан: состояние pending. await приостанавливает функцию до результата…&#x27;</span>, <span class="tok-str">&#x27;pending&#x27;</span>, <span class="tok-str">&#x27;await&#x27;</span>);
+
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">const</span> result = <span class="tok-kw">await</span> <span class="tok-fn">makeRequest</span>(request.delay, request.outcome, request.id);
+
+    <span class="tok-fn">setPromiseState</span>(<span class="tok-str">&#x27;fulfilled&#x27;</span>, <span class="tok-str">&#x27;fulfilled — успех&#x27;</span>);
+    <span class="tok-fn">addPromiseLog</span>(<span class="tok-str">&#x27;await вернул значение: &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(result), <span class="tok-str">&#x27;ok&#x27;</span>, <span class="tok-str">&#x27;fulfilled&#x27;</span>);
+    promiseHint.textContent = <span class="tok-str">&#x27;Запрос завершился успешно через &#x27;</span> + request.delay + <span class="tok-str">&#x27; мс.&#x27;</span>;
+  } <span class="tok-kw">catch</span> (error) {
+    <span class="tok-fn">setPromiseState</span>(<span class="tok-str">&#x27;rejected&#x27;</span>, <span class="tok-str">&#x27;rejected — ошибка&#x27;</span>);
+    <span class="tok-fn">addPromiseLog</span>(<span class="tok-str">&#x27;await бросил ошибку → блок catch: &#x27;</span> + error.name + <span class="tok-str">&#x27;: &#x27;</span> + error.message, <span class="tok-str">&#x27;bad&#x27;</span>, <span class="tok-str">&#x27;rejected&#x27;</span>);
+    promiseHint.textContent = <span class="tok-str">&#x27;Промис отклонён: ошибка поймана в try/catch, страница продолжает работать.&#x27;</span>;
+  } <span class="tok-kw">finally</span> {
+    <span class="tok-fn">addPromiseLog</span>(<span class="tok-str">&#x27;finally выполняется при любом исходе. Кнопки снова активны.&#x27;</span>, <span class="tok-str">&#x27;info&#x27;</span>, <span class="tok-str">&#x27;finally&#x27;</span>);
+    <span class="tok-fn">endRequest</span>();
+  }
+});
+
+<span class="tok-com">// ---------- Вариант 2: цепочка .then() / .catch() / .finally() ----------</span>
+runThen.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  <span class="tok-kw">const</span> request = <span class="tok-fn">beginRequest</span>();
+  <span class="tok-kw">if</span> (!request) <span class="tok-kw">return</span>;
+
+  <span class="tok-fn">addPromiseLog</span>(<span class="tok-str">&#x27;Promise создан: состояние pending. Вызываем .then().catch().finally().&#x27;</span>, <span class="tok-str">&#x27;pending&#x27;</span>, <span class="tok-str">&#x27;then&#x27;</span>);
+
+  <span class="tok-fn">makeRequest</span>(request.delay, request.outcome, request.id)
+    .<span class="tok-fn">then</span>((result) =&gt; {
+      <span class="tok-fn">setPromiseState</span>(<span class="tok-str">&#x27;fulfilled&#x27;</span>, <span class="tok-str">&#x27;fulfilled — успех&#x27;</span>);
+      <span class="tok-fn">addPromiseLog</span>(<span class="tok-str">&#x27;.then() получил значение: &#x27;</span> + JSON.<span class="tok-fn">stringify</span>(result), <span class="tok-str">&#x27;ok&#x27;</span>, <span class="tok-str">&#x27;fulfilled&#x27;</span>);
+      promiseHint.textContent = <span class="tok-str">&#x27;Запрос завершился успешно через &#x27;</span> + request.delay + <span class="tok-str">&#x27; мс.&#x27;</span>;
+      <span class="tok-kw">return</span> result; <span class="tok-com">// пробрасываем результат дальше по цепочке</span>
+    })
+    .<span class="tok-kw">catch</span>((error) =&gt; {
+      <span class="tok-fn">setPromiseState</span>(<span class="tok-str">&#x27;rejected&#x27;</span>, <span class="tok-str">&#x27;rejected — ошибка&#x27;</span>);
+      <span class="tok-fn">addPromiseLog</span>(<span class="tok-str">&#x27;.catch() поймал причину: &#x27;</span> + error.name + <span class="tok-str">&#x27;: &#x27;</span> + error.message, <span class="tok-str">&#x27;bad&#x27;</span>, <span class="tok-str">&#x27;rejected&#x27;</span>);
+      promiseHint.textContent = <span class="tok-str">&#x27;Промис отклонён: .catch() обработал ошибку, следующие .then() не выполнятся.&#x27;</span>;
+    })
+    .<span class="tok-kw">finally</span>(() =&gt; {
+      <span class="tok-fn">addPromiseLog</span>(<span class="tok-str">&#x27;.finally() выполняется в любом случае. Кнопки снова активны.&#x27;</span>, <span class="tok-str">&#x27;info&#x27;</span>, <span class="tok-str">&#x27;finally&#x27;</span>);
+      <span class="tok-fn">endRequest</span>();
+    });
+});
+
+<span class="tok-com">// ======================================================================</span>
+<span class="tok-com">// ЧАСТЬ 2. ТРИ НЕЗАВИСИМЫЕ ЗАДАЧИ: ПОСЛЕДОВАТЕЛЬНО ИЛИ Promise.all()</span>
+<span class="tok-com">// ======================================================================</span>
+<span class="tok-kw">const</span> TASKS = [
+  { name: <span class="tok-str">&#x27;Профиль&#x27;</span>, ms: <span class="tok-num">700</span> },
+  { name: <span class="tok-str">&#x27;Заказы&#x27;</span>, ms: <span class="tok-num">500</span> },
+  { name: <span class="tok-str">&#x27;Бонусы&#x27;</span>, ms: <span class="tok-num">400</span> },
+];
+
+<span class="tok-kw">const</span> taskRows = [...document.<span class="tok-fn">querySelectorAll</span>(<span class="tok-str">&#x27;.task-row&#x27;</span>)].<span class="tok-fn">map</span>((row) =&gt; ({
+  row,
+  bar: row.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;.task-bar i&#x27;</span>),
+  status: row.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;.task-status&#x27;</span>),
+}));
+
+<span class="tok-kw">const</span> seqBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#seqBtn&#x27;</span>);
+<span class="tok-kw">const</span> parBtn = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#parBtn&#x27;</span>);
+<span class="tok-kw">const</span> parallelSummary = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#parallelSummary&#x27;</span>);
+
+<span class="tok-kw">let</span> tasksBusy = <span class="tok-const">false</span>;
+
+<span class="tok-com">// Пауза на ms миллисекунд в виде промиса</span>
+<span class="tok-kw">function</span> <span class="tok-fn">sleep</span>(ms) {
+  <span class="tok-kw">return</span> <span class="tok-kw">new</span> <span class="tok-fn">Promise</span>((resolve) =&gt; <span class="tok-fn">setTimeout</span>(resolve, ms));
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">resetTasks</span>(message) {
+  taskRows.<span class="tok-fn">forEach</span>((item) =&gt; {
+    item.bar.style.width = <span class="tok-str">&#x27;0%&#x27;</span>;
+    item.bar.classList.<span class="tok-fn">remove</span>(<span class="tok-str">&#x27;running&#x27;</span>, <span class="tok-str">&#x27;done&#x27;</span>);
+    item.status.textContent = <span class="tok-str">&#x27;ожидает&#x27;</span>;
+  });
+  parallelSummary.textContent = message;
+  parallelSummary.className = <span class="tok-str">&#x27;result&#x27;</span>;
+}
+
+<span class="tok-kw">function</span> <span class="tok-fn">setTasksBusy</span>(busy) {
+  tasksBusy = busy;
+  seqBtn.disabled = busy;
+  parBtn.disabled = busy;
+}
+
+<span class="tok-com">// Имитация одной загрузки: прогресс-бар и пауза</span>
+<span class="tok-kw">async</span> <span class="tok-kw">function</span> <span class="tok-fn">runTask</span>(index) {
+  <span class="tok-kw">const</span> task = TASKS[index];
+  <span class="tok-kw">const</span> item = taskRows[index];
+
+  item.status.textContent = <span class="tok-str">&#x27;загружается…&#x27;</span>;
+  item.bar.classList.<span class="tok-fn">add</span>(<span class="tok-str">&#x27;running&#x27;</span>);
+  item.bar.style.width = <span class="tok-str">&#x27;30%&#x27;</span>;
+
+  <span class="tok-kw">const</span> startedAt = performance.<span class="tok-fn">now</span>();
+  <span class="tok-kw">await</span> <span class="tok-fn">sleep</span>(task.ms);
+  <span class="tok-kw">const</span> took = Math.<span class="tok-fn">round</span>(performance.<span class="tok-fn">now</span>() - startedAt);
+
+  item.bar.classList.<span class="tok-fn">remove</span>(<span class="tok-str">&#x27;running&#x27;</span>);
+  item.bar.classList.<span class="tok-fn">add</span>(<span class="tok-str">&#x27;done&#x27;</span>);
+  item.bar.style.width = <span class="tok-str">&#x27;100%&#x27;</span>;
+  item.status.textContent = <span class="tok-str">&#x27;готово за &#x27;</span> + took + <span class="tok-str">&#x27; мс&#x27;</span>;
+
+  <span class="tok-kw">return</span> task.name + <span class="tok-str">&#x27; (&#x27;</span> + took + <span class="tok-str">&#x27; мс)&#x27;</span>;
+}
+
+<span class="tok-com">// ---------- Последовательно: каждый await ждёт предыдущий ----------</span>
+seqBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, <span class="tok-kw">async</span> () =&gt; {
+  <span class="tok-kw">if</span> (tasksBusy) <span class="tok-kw">return</span>;
+  <span class="tok-fn">setTasksBusy</span>(<span class="tok-const">true</span>);
+  <span class="tok-fn">resetTasks</span>(<span class="tok-str">&#x27;Выполняется последовательная загрузка…&#x27;</span>);
+
+  <span class="tok-kw">const</span> startedAt = performance.<span class="tok-fn">now</span>();
+  <span class="tok-kw">const</span> finished = [];
+
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">for</span> (<span class="tok-kw">let</span> i = <span class="tok-num">0</span>; i &lt; TASKS.length; i++) {
+      finished.<span class="tok-fn">push</span>(<span class="tok-kw">await</span> <span class="tok-fn">runTask</span>(i)); <span class="tok-com">// следующий запрос стартует только после этого</span>
+    }
+
+    <span class="tok-kw">const</span> total = Math.<span class="tok-fn">round</span>(performance.<span class="tok-fn">now</span>() - startedAt);
+    parallelSummary.textContent =
+      <span class="tok-str">&#x27;await по очереди: &#x27;</span> + total + <span class="tok-str">&#x27; мс. Запросы шли строго друг за другом: 700 + 500 + 400 ≈ 1600 мс.&#x27;</span>;
+    parallelSummary.className = <span class="tok-str">&#x27;result bad&#x27;</span>;
+  } <span class="tok-kw">finally</span> {
+    <span class="tok-fn">setTasksBusy</span>(<span class="tok-const">false</span>);
+  }
+});
+
+<span class="tok-com">// ---------- Параллельно: все промисы стартуют сразу, ждём Promise.all ----------</span>
+parBtn.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, <span class="tok-kw">async</span> () =&gt; {
+  <span class="tok-kw">if</span> (tasksBusy) <span class="tok-kw">return</span>;
+  <span class="tok-fn">setTasksBusy</span>(<span class="tok-const">true</span>);
+  <span class="tok-fn">resetTasks</span>(<span class="tok-str">&#x27;Выполняется Promise.all(): все загрузки стартовали одновременно…&#x27;</span>);
+
+  <span class="tok-kw">const</span> startedAt = performance.<span class="tok-fn">now</span>();
+
+  <span class="tok-kw">try</span> {
+    <span class="tok-com">// map запускает все runTask одновременно; Promise.all ждёт завершения всех</span>
+    <span class="tok-kw">const</span> finished = <span class="tok-kw">await</span> Promise.<span class="tok-fn">all</span>(TASKS.<span class="tok-fn">map</span>((task, index) =&gt; <span class="tok-fn">runTask</span>(index)));
+
+    <span class="tok-kw">const</span> total = Math.<span class="tok-fn">round</span>(performance.<span class="tok-fn">now</span>() - startedAt);
+    parallelSummary.textContent =
+      <span class="tok-str">&#x27;Promise.all(): &#x27;</span> + total + <span class="tok-str">&#x27; мс. Все запросы шли параллельно, поэтому время равно самой долгой загрузке ≈ 700 мс, а не сумме. Результаты: &#x27;</span> +
+      finished.<span class="tok-fn">join</span>(<span class="tok-str">&#x27;, &#x27;</span>) + <span class="tok-str">&#x27;.&#x27;</span>;
+    parallelSummary.className = <span class="tok-str">&#x27;result good&#x27;</span>;
+  } <span class="tok-kw">finally</span> {
+    <span class="tok-fn">setTasksBusy</span>(<span class="tok-const">false</span>);
+  }
+});
+
+<span class="tok-com">// ---------- Стартовая подсказка в логе ----------</span>
+<span class="tok-fn">addPromiseLog</span>(<span class="tok-str">&#x27;Нажми «Запустить через async/await» или «Запустить через .then()».&#x27;</span>, <span class="tok-str">&#x27;info&#x27;</span>, <span class="tok-str">&#x27;старт&#x27;</span>);</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>makeRequest(): промис с таймером внутри</h4><p>Функция <code>makeRequest(delay, outcome, id)</code> возвращает <code>new Promise((resolve, reject) =&gt; { ... })</code>. Внутри синхронно запускается <code>setTimeout</code>: пока идёт задержка, промис в состоянии <i>pending</i>. Когда таймер срабатывает, вызывается <code>resolve({...})</code> при успехе или <code>reject(new Error(...))</code> при ошибке. Это ровно то же самое, что делает <code>fetch</code>, только вместо сети — таймер.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>Запуск через async/await</h4><p>Обработчик <code>#runAwait</code> объявлен как <code>async</code>. После <code>await makeRequest(...)</code> функция приостанавливается: <code>setPromiseState</code> показывает <code>pending</code>, а лог — что await ждёт. При успехе управление возвращается в <code>try</code> с объектом результата; при ошибке — в <code>catch</code> с <code>Error</code>; <code>finally</code> выполняется всегда и разблокирует кнопки. Другие обработчики в это время продолжают работать — страница не замирает.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Запуск через .then() / .catch() / .finally()</h4><p>Второй вариант делает то же самое без <code>async</code>: <code>makeRequest(...).then(...)</code> получает результат, <code>.catch(...)</code> ловит ошибку любого шага цепочки, <code>.finally(...)</code> срабатывает в обоих случаях. Если запрос успешен, <code>catch</code> пропускается; если отклонён — <code>then</code> пропускается. Сравни порядок строк в логе для обоих способов: состояния промиса и результат одинаковые.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>Последовательная загрузка: цикл с await</h4><p>В обработчике <code>#seqBtn</code> цикл <code>for...of</code> вызывает <code>await runTask(i)</code>. Каждая задача занимает 700, 500 и 400 мс, и следующая начинается только после завершения предыдущей. <code>performance.now()</code> до и после даёт фактическое суммарное время ≈ 1600 мс. Каждая полоска прогресса заполняется по очереди.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Параллельная загрузка: map + Promise.all</h4><p>В <code>#parBtn</code> строка <code>TASKS.map((task, index) =&gt; runTask(index))</code> вызывает <code>runTask</code> для всех трёх задач сразу — каждый вызов запускает свой <code>setTimeout</code> и возвращает промис. <code>await Promise.all([...])</code> ждёт завершения всех промисов и возвращает массив результатов в исходном порядке. Поэтому общее время ≈ 700 мс — по самой долгой загрузке, а прогресс-бары идут одновременно.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>Promise — объект с состояниями <code>pending</code> → <code>fulfilled</code> или <code>rejected</code>; <code>new Promise((resolve, reject) =&gt; { ... })</code> создаёт его вручную.</li>
+        <li><code>.then()</code> возвращает новый промис и передаёт результат дальше, <code>.catch()</code> ловит ошибку любого шага цепочки, <code>.finally()</code> выполняется всегда; не забывай <code>return</code> внутри <code>then</code>.</li>
+        <li><code>async</code> делает функцию возвращающей промис; <code>await</code> приостанавливает её до завершения промиса и возвращает значение или бросает ошибку — лови её через <code>try/catch/finally</code>.</li>
+        <li>Независимые запросы запускай параллельно: <code>await Promise.all([...])</code>; зависимые (второй использует результат первого) — последовательно. <code>Promise.allSettled</code> ждёт все исходы, <code>Promise.race</code> — первый завершившийся.</li>
+        <li>Асинхронность не ускоряет тяжёлые вычисления и не отменяет необходимости обрабатывать ошибки; в обработчиках событий <code>async</code>-функцию оборачивай в <code>try/catch</code>.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../25-hranilishche/index.html"><small>← Предыдущая</small><b>25. Хранение данных в браузере</b></a>
+<a class="next" href="../27-fetch-i-json/index.html"><small>Следующая →</small><b>27. fetch, HTTP и JSON</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

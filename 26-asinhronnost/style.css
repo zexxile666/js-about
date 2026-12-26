@@ -1,0 +1,166 @@
+/* Стили именно для темы «Асинхронность: промисы и async/await». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #2563eb; }
+
+.async-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.async-col {
+  min-width: 0;
+}
+.async-col > p:first-of-type {
+  margin-bottom: 12px;
+}
+.async-col .field-row {
+  gap: 12px;
+}
+.promise-state {
+  padding: 10px 14px;
+  border-radius: 11px;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.promise-state.idle {
+  background: #f6f7fb;
+  color: var(--muted);
+}
+.promise-state.pending {
+  background: #fff7e0;
+  border-color: #ffe2a8;
+  color: #92400e;
+}
+.promise-state.fulfilled {
+  background: #e6f7ee;
+  border-color: #b8e8d1;
+  color: #0b6b45;
+}
+.promise-state.rejected {
+  background: #fdeeee;
+  border-color: #f3c2c2;
+  color: #9b1c1c;
+}
+#runAwait:disabled,
+#runThen:disabled,
+#seqBtn:disabled,
+#parBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+#promiseLog {
+  margin-top: 12px;
+  min-height: 150px;
+  max-height: 260px;
+  overflow-y: auto;
+  align-content: start;
+  gap: 6px;
+}
+#promiseLog .log-item {
+  align-items: flex-start;
+  font-size: 0.79rem;
+  line-height: 1.5;
+  padding: 8px 11px;
+}
+.pm-badge {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #eef0f6;
+  color: var(--muted);
+}
+.log-item.pending {
+  background: #fffaf0;
+  border-color: #ffe7bf;
+}
+.log-item.pending .pm-badge {
+  background: #fde9c3;
+  color: #92400e;
+}
+.log-item.ok .pm-badge {
+  background: #c9eedc;
+  color: #0b6b45;
+}
+.log-item.bad .pm-badge {
+  background: #f6c9c9;
+  color: #9b1c1c;
+}
+.log-item.info .pm-badge {
+  background: #e3edff;
+  color: #1d4ed8;
+}
+.task-list {
+  display: grid;
+  gap: 12px;
+}
+.task-row {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f8f9fc;
+}
+.task-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.task-head span small {
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.task-status {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: right;
+}
+.task-bar {
+  height: 9px;
+  border-radius: 999px;
+  background: #e6e9f2;
+  overflow: hidden;
+}
+.task-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.18s linear, background 0.18s ease;
+}
+.task-bar i.running {
+  background: linear-gradient(90deg, var(--accent), #60a5fa);
+}
+.task-bar i.done {
+  background: #16a36a;
+}
+#parallelSummary {
+  margin-top: 14px;
+  margin-bottom: 0;
+  font-size: 0.9rem;
+}
+@media (max-width: 820px) {
+  .async-lab {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+@media (max-width: 460px) {
+  .async-col .field-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

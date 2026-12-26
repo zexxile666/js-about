@@ -1,0 +1,71 @@
+/* Стили именно для темы «Стрелочные функции». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #7c3aed; }
+
+#opChips {
+  margin-bottom: 4px;
+}
+.op-chip {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  border-radius: 12px;
+  padding: 8px 13px;
+  cursor: pointer;
+}
+.op-chip b {
+  font-size: 0.95rem;
+}
+.op-chip span {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.op-chip:hover span {
+  color: var(--accent);
+}
+.op-chip:active {
+  transform: scale(0.97);
+}
+.pipeline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #f6f7fb;
+  border: 1px solid var(--line);
+  min-height: 62px;
+}
+.pipe-start,
+.pipe-val {
+  padding: 5px 11px;
+  border-radius: 9px;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.pipe-start {
+  background: #eef0f6;
+  color: var(--ink);
+}
+.pipe-val {
+  background: var(--accent);
+  color: #fff;
+  animation: pop 0.18s ease;
+}
+.pipe-op {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding: 0 2px;
+}
+.pipe-arrow {
+  color: var(--muted);
+}
+#arrowOut {
+  min-height: 62px;
+  margin-top: 12px;
+}

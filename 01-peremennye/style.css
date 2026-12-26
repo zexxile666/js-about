@@ -1,0 +1,20 @@
+/* Стили именно для темы «Переменные». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #4f46e5; }
+
+.result {
+  margin-top: 16px;
+  margin-bottom: 0;
+}
+.result.error {
+  background: #fdf0f0;
+  border-color: #f2bcbc;
+  color: #9b1c1c;
+}
+.result.good {
+  background: #edf9f3;
+  border-color: #bfe9d6;
+  color: #0b5d42;
+}
+.btn-row {
+  margin-top: 4px;
+}

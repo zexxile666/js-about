@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>07. Стрелочные функции — JS-about</title>
+  <meta name="description" content="Синтаксис =&gt;, неявный return, отличия от обычных функций и правила выбора.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Основы</span><span>/</span><span>Стрелочные функции</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 07 · Основы</p>
+      <h1>Стрелочные функции</h1>
+      <p class="lead">Синтаксис =&gt;, неявный return, отличия от обычных функций и правила выбора.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">Как записать стрелку, когда нужны скобки и фигурные скобки, и в чём стрелка отличается от обычной функции.</p>
+      <div class="cards">
+<article class="card"><h3>Стрелка — короткая запись функции</h3><p>Обычная функция и стрелочная делают одно и то же:</p>
+<pre class="snippet"><code><span class="tok-com">// обычная функция</span>
+<span class="tok-kw">const</span> add = <span class="tok-kw">function</span> (a, b) {
+  <span class="tok-kw">return</span> a + b;
+};
+
+<span class="tok-com">// стрелочная функция</span>
+<span class="tok-kw">const</span> addArrow = (a, b) =&gt; a + b;</code></pre>
+<p>Стрелка читается так: «принимает <code>a</code> и <code>b</code>, возвращает <code>a + b</code>». Слово <code>function</code> и фигурные скобки не нужны.</p></article>
+<article class="card"><h3>Скобки и фигурные скобки: три правила</h3><p><strong>1. Один параметр — скобки можно опустить. Ноль или несколько — нужны.</strong></p>
+<pre class="snippet"><code><span class="tok-kw">const</span> double = x =&gt; x * <span class="tok-num">2</span>;       <span class="tok-com">// можно</span>
+<span class="tok-kw">const</span> getFive = () =&gt; <span class="tok-num">5</span>;         <span class="tok-com">// нужны скобки</span>
+<span class="tok-kw">const</span> sum = (a, b) =&gt; a + b;     <span class="tok-com">// нужны скобки</span></code></pre>
+<p><strong>2. Выражение без фигурных скобок возвращается само (неявный return).</strong></p>
+<pre class="snippet"><code><span class="tok-kw">const</span> square = x =&gt; x * x;            <span class="tok-com">// вернёт x * x</span>
+<span class="tok-kw">const</span> square2 = x =&gt; { <span class="tok-kw">return</span> x * x; }; <span class="tok-com">// то же самое, но с явным return</span>
+<span class="tok-kw">const</span> bad = x =&gt; { x * x; };            <span class="tok-com">// НЕВЕРНО: вернёт undefined</span></code></pre>
+<p><strong>3. Объектный литерал в неявном return оборачивают в круглые скобки.</strong></p>
+<pre class="snippet"><code><span class="tok-kw">const</span> makeUser = name =&gt; ({ name: name, active: <span class="tok-const">true</span> });
+<span class="tok-fn">makeUser</span>(<span class="tok-str">&#x27;Аня&#x27;</span>); <span class="tok-com">// { name: &#x27;Аня&#x27;, active: true }</span></code></pre>
+<p>Без скобок <code>name =&gt; { name: name }</code> JavaScript примет <code>{ }</code> за тело функции, а не за объект.</p></article>
+<article class="card"><h3>Чем стрелка отличается от обычной функции</h3><p>Главное отличие: у стрелочной функции <strong>нет своего <code>this</code></strong>. Она берёт <code>this</code> из окружающего кода. Также у неё нет своего объекта <code>arguments</code>, и её нельзя вызвать как конструктор через <code>new</code>.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> user = {
+  name: <span class="tok-str">&#x27;Аня&#x27;</span>,
+  <span class="tok-com">// обычный метод: this — это объект user</span>
+  <span class="tok-fn">greet</span>() { <span class="tok-kw">return</span> <span class="tok-str">&#x27;Привет, &#x27;</span> + <span class="tok-kw">this</span>.name; },
+  <span class="tok-com">// стрелка: this берётся снаружи, а снаружи объект user не виден</span>
+  wrongGreet: () =&gt; <span class="tok-str">&#x27;Привет, &#x27;</span> + <span class="tok-kw">this</span>.name,
+};</code></pre>
+<p>Подробно <code>this</code> разбирается в отдельной теме, а пока запомни: стрелки удобны для колбэков и коротких вычислений, но не для методов объекта.</p></article>
+<article class="card"><h3>Где стрелки особенно удобны</h3><p>Стрелочные функции отлично смотрятся там, где нужна короткая функция «на один раз»: в методах массивов, таймерах, обработчиках событий.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> prices = [<span class="tok-num">1200</span>, <span class="tok-num">450</span>, <span class="tok-num">890</span>];
+
+<span class="tok-kw">const</span> expensive = prices.<span class="tok-fn">filter</span>(price =&gt; price &gt; <span class="tok-num">500</span>);
+<span class="tok-kw">const</span> withVat = prices.<span class="tok-fn">map</span>(price =&gt; price * <span class="tok-num">1.2</span>);
+<span class="tok-kw">const</span> total = prices.<span class="tok-fn">reduce</span>((sum, price) =&gt; sum + price, <span class="tok-num">0</span>);
+
+<span class="tok-fn">setTimeout</span>(() =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Прошла секунда&#x27;</span>), <span class="tok-num">1000</span>);
+button.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">&#x27;Клик!&#x27;</span>));</code></pre>
+<p class="tip"><strong>Правило выбора:</strong> короткая функция-значение, колбэк, метод массива → стрелка. Метод объекта, которому нужен <code>this</code>, конструктор или функция с <code>arguments</code> → обычная функция.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Пульт операций: каждая кнопка хранит стрелочную функцию <code>x =&gt; …</code>. Нажимай операции — текущее число будет проходить через цепочку стрелок, а под пультом видно, какая именно функция сработала.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Стрелочные функции»</em></div>
+        <div class="demo-body">
+<div class="row" style="margin-bottom: 14px">
+  <div class="grow">
+    <label for="startNum">Стартовое число</label>
+    <input id="startNum" type="number" value="5">
+  </div>
+  <div>
+    <label>&nbsp;</label>
+    <button id="resetNum" class="btn btn-ghost" type="button">Сбросить</button>
+  </div>
+</div>
+
+<p class="small muted" style="margin-bottom: 10px">Стрелочные функции, которые получает число:</p>
+<div class="chips" id="opChips" role="group" aria-label="Операции"></div>
+
+<div class="pipeline" id="pipeline" aria-live="polite"></div>
+<pre class="output" id="arrowOut"></pre>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// Массив объектов: у каждой операции есть подпись, код для показа</span>
+<span class="tok-com">// и САМА ФУНКЦИЯ, записанная стрелкой.</span>
+<span class="tok-kw">const</span> operations = [
+  { id: <span class="tok-str">&#x27;double&#x27;</span>, label: <span class="tok-str">&#x27;× 2&#x27;</span>, code: <span class="tok-str">&#x27;x =&gt; x * 2&#x27;</span>, fn: (x) =&gt; x * <span class="tok-num">2</span> },
+  { id: <span class="tok-str">&#x27;plusTen&#x27;</span>, label: <span class="tok-str">&#x27;+ 10&#x27;</span>, code: <span class="tok-str">&#x27;x =&gt; x + 10&#x27;</span>, fn: (x) =&gt; x + <span class="tok-num">10</span> },
+  { id: <span class="tok-str">&#x27;square&#x27;</span>, label: <span class="tok-str">&#x27;x²&#x27;</span>, code: <span class="tok-str">&#x27;x =&gt; x ** 2&#x27;</span>, fn: (x) =&gt; x ** <span class="tok-num">2</span> },
+  { id: <span class="tok-str">&#x27;half&#x27;</span>, label: <span class="tok-str">&#x27;÷ 2&#x27;</span>, code: <span class="tok-str">&#x27;x =&gt; x / 2&#x27;</span>, fn: (x) =&gt; x / <span class="tok-num">2</span> },
+  { id: <span class="tok-str">&#x27;abs&#x27;</span>, label: <span class="tok-str">&#x27;|x|&#x27;</span>, code: <span class="tok-str">&#x27;x =&gt; Math.abs(x)&#x27;</span>, fn: (x) =&gt; Math.<span class="tok-fn">abs</span>(x) },
+  { id: <span class="tok-str">&#x27;round&#x27;</span>, label: <span class="tok-str">&#x27;round&#x27;</span>, code: <span class="tok-str">&#x27;x =&gt; Math.round(x)&#x27;</span>, fn: (x) =&gt; Math.<span class="tok-fn">round</span>(x) },
+];
+
+<span class="tok-kw">const</span> startInput = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#startNum&#x27;</span>);
+<span class="tok-kw">const</span> opChips = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#opChips&#x27;</span>);
+<span class="tok-kw">const</span> pipeline = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#pipeline&#x27;</span>);
+<span class="tok-kw">const</span> arrowOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#arrowOut&#x27;</span>);
+
+<span class="tok-kw">let</span> current = <span class="tok-num">5</span>;  <span class="tok-com">// текущее число</span>
+<span class="tok-kw">let</span> steps = [];   <span class="tok-com">// история применённых операций</span>
+
+<span class="tok-com">// Красиво показываем число: целые без дробной части, дробные — до сотых</span>
+<span class="tok-kw">function</span> <span class="tok-fn">formatNumber</span>(value) {
+  <span class="tok-kw">if</span> (Number.<span class="tok-fn">isInteger</span>(value)) <span class="tok-kw">return</span> <span class="tok-fn">String</span>(value);
+  <span class="tok-kw">return</span> <span class="tok-fn">String</span>(Math.<span class="tok-fn">round</span>(value * <span class="tok-num">100</span>) / <span class="tok-num">100</span>);
+}
+
+<span class="tok-com">// Создаём кнопки-операции из массива operations.</span>
+<span class="tok-com">// Для каждой кнопки в data-id кладём id операции.</span>
+operations.<span class="tok-fn">forEach</span>((op) =&gt; {
+  <span class="tok-kw">const</span> button = document.<span class="tok-fn">createElement</span>(<span class="tok-str">&#x27;button&#x27;</span>);
+  button.type = <span class="tok-str">&#x27;button&#x27;</span>;
+  button.className = <span class="tok-str">&#x27;chip op-chip&#x27;</span>;
+  button.dataset.id = op.id;
+  button.title = op.code;
+  button.innerHTML = <span class="tok-str">&#x27;&lt;b&gt;&#x27;</span> + op.label + <span class="tok-str">&#x27;&lt;/b&gt;&lt;span&gt;&#x27;</span> + op.code + <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span>;
+  opChips.<span class="tok-fn">append</span>(button);
+});
+
+<span class="tok-com">// Рисуем цепочку: старт → операция → результат → ...</span>
+<span class="tok-kw">function</span> <span class="tok-fn">render</span>() {
+  <span class="tok-kw">if</span> (steps.length === <span class="tok-num">0</span>) {
+    pipeline.innerHTML =
+      <span class="tok-str">&#x27;&lt;span class=&quot;pipe-start&quot;&gt;&#x27;</span> + <span class="tok-fn">formatNumber</span>(current) + <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span> +
+      <span class="tok-str">&#x27;&lt;span class=&quot;muted small&quot;&gt;— нажми любую операцию&lt;/span&gt;&#x27;</span>;
+    arrowOut.textContent = <span class="tok-str">&#x27;Стрелочные функции ждут вызова. Нажми на любую кнопку-операцию.&#x27;</span>;
+    <span class="tok-kw">return</span>;
+  }
+
+  <span class="tok-kw">let</span> html = <span class="tok-str">&#x27;&lt;span class=&quot;pipe-start&quot;&gt;&#x27;</span> + <span class="tok-fn">formatNumber</span>(steps[<span class="tok-num">0</span>].before) + <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span>;
+  steps.<span class="tok-fn">forEach</span>((step) =&gt; {
+    html += <span class="tok-str">&#x27;&lt;span class=&quot;pipe-arrow&quot;&gt;→&lt;/span&gt;&#x27;</span>;
+    html += <span class="tok-str">&#x27;&lt;span class=&quot;pipe-op&quot;&gt;&#x27;</span> + step.label + <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span>;
+    html += <span class="tok-str">&#x27;&lt;span class=&quot;pipe-arrow&quot;&gt;→&lt;/span&gt;&#x27;</span>;
+    html += <span class="tok-str">&#x27;&lt;span class=&quot;pipe-val&quot;&gt;&#x27;</span> + <span class="tok-fn">formatNumber</span>(step.after) + <span class="tok-str">&#x27;&lt;/span&gt;&#x27;</span>;
+  });
+  pipeline.innerHTML = html;
+
+  <span class="tok-kw">const</span> last = steps[steps.length - <span class="tok-num">1</span>];
+  arrowOut.textContent =
+    last.code + <span class="tok-str">&#x27;   при x = &#x27;</span> + <span class="tok-fn">formatNumber</span>(last.before) +
+    <span class="tok-str">&#x27;  →  &#x27;</span> + <span class="tok-fn">formatNumber</span>(last.after) +
+    <span class="tok-str">&#x27;\nВсего операций: &#x27;</span> + steps.length + <span class="tok-str">&#x27;. Текущее значение: &#x27;</span> + <span class="tok-fn">formatNumber</span>(current);
+}
+
+<span class="tok-com">// Применяем операцию по её id</span>
+<span class="tok-kw">function</span> <span class="tok-fn">applyOperation</span>(id) {
+  <span class="tok-com">// .find — метод массива, принимает стрелку-предикат</span>
+  <span class="tok-kw">const</span> op = operations.<span class="tok-fn">find</span>((item) =&gt; item.id === id);
+  <span class="tok-kw">if</span> (!op) <span class="tok-kw">return</span>;
+
+  <span class="tok-kw">const</span> before = current;
+  current = op.<span class="tok-fn">fn</span>(current); <span class="tok-com">// вызываем стрелочную функцию как обычную</span>
+
+  steps.<span class="tok-fn">push</span>({
+    label: op.label,
+    code: op.code,
+    before: before,
+    after: current,
+  });
+
+  <span class="tok-fn">render</span>();
+}
+
+<span class="tok-com">// Один обработчик на все кнопки (делегирование)</span>
+opChips.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">const</span> chip = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;.op-chip&#x27;</span>);
+  <span class="tok-kw">if</span> (!chip) <span class="tok-kw">return</span>;
+  <span class="tok-fn">applyOperation</span>(chip.dataset.id);
+});
+
+<span class="tok-com">// Смена стартового числа начинает цепочку заново</span>
+startInput.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;input&#x27;</span>, () =&gt; {
+  current = <span class="tok-fn">Number</span>(startInput.value) || <span class="tok-num">0</span>;
+  steps = [];
+  <span class="tok-fn">render</span>();
+});
+
+<span class="tok-com">// Сброс к числу 5</span>
+document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#resetNum&#x27;</span>).<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, () =&gt; {
+  startInput.value = <span class="tok-str">&#x27;5&#x27;</span>;
+  current = <span class="tok-num">5</span>;
+  steps = [];
+  <span class="tok-fn">render</span>();
+});
+
+<span class="tok-com">// Первый показ</span>
+<span class="tok-fn">render</span>();</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>Функция — обычное значение в массиве</h4><p>В массиве <code>operations</code> у каждого элемента есть свойство <code>fn</code>, и это настоящая функция: <code>fn: (x) =&gt; x * 2</code>. JavaScript не видит разницы между числом, строкой и функцией в свойстве объекта — функцию можно хранить и передавать как любое другое значение.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>Неявный return в действии</h4><p>Запись <code>(x) =&gt; x * 2</code> без фигурных скобок автоматически возвращает результат выражения. Если бы мы написали <code>(x) =&gt; { x * 2 }</code>, функция вернула бы <code>undefined</code>. А <code>(x) =&gt; ({ value: x })</code> вернула бы объект — скобки вокруг объекта обязательны.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Кнопки создаются из данных</h4><p><code>operations.forEach((op) =&gt; { ... })</code> — стрелка-колбэк для перебора. Внутри через <code>document.createElement('button')</code> создаётся кнопка, в <code>dataset.id</code> пишется id операции, в <code>innerHTML</code> — подпись и код функции. Потом один обработчик на контейнере ловит клик и через <code>closest('.op-chip')</code> узнаёт, какая кнопка нажата.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>applyOperation() вызывает стрелку</h4><p><code>operations.find((item) =&gt; item.id === id)</code> ищет нужную операцию (снова стрелка-колбэк). Затем <code>current = op.fn(current)</code> — это обычный вызов функции, просто записанной через <code>=&gt;</code>. Перед вызовом сохраняем <code>before</code>, после — пушим шаг в историю, чтобы нарисовать цепочку.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Стрелки как обработчики событий</h4><p><code>startInput.addEventListener('input', () =&gt; { ... })</code> и обработчик сброса — короткие функции, которым не нужен собственный <code>this</code>. Это типичное место для стрелок. А вот если бы внутри понадобилось обратиться к <code>this</code> самой кнопки, стрелка бы не подошла — там нужна обычная функция.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li><code>const fn = (a, b) => a + b;</code> — стрелочная функция; без фигурных скобок выражение возвращается автоматически.</li>
+        <li>Один параметр можно писать без скобок: <code>x =&gt; x * 2</code>; ноль или несколько — со скобками.</li>
+        <li>Объект в неявном return оборачивай в скобки: <code>x =&gt; ({ value: x })</code>.</li>
+        <li>У стрелки нет своего <code>this</code>, <code>arguments</code> и её нельзя вызвать через <code>new</code>.</li>
+        <li>Стрелки идеальны для колбэков (<code>map</code>, <code>filter</code>, <code>setTimeout</code>, <code>addEventListener</code>), но не для методов объекта, которым нужен <code>this</code>.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../06-funkcii/index.html"><small>← Предыдущая</small><b>06. Функции</b></a>
+<a class="next" href="../08-massivy/index.html"><small>Следующая →</small><b>08. Массивы</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>

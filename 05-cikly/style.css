@@ -1,0 +1,28 @@
+/* Стили именно для темы «Циклы». Базовая дизайн-система — в ../shared.css */
+:root { --accent: #0369a1; }
+
+#loopLog {
+  margin-top: 18px;
+  min-height: 34px;
+}
+#loopLog:empty::before {
+  content: "Здесь появятся шаги цикла…";
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+#loopLog .pill {
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  animation: pop 0.2s ease;
+}
+#loopMsg {
+  margin-top: 16px;
+  margin-bottom: 0;
+}
+.btn[disabled] {
+  opacity: 0.65;
+  cursor: progress;
+}
+.stats {
+  margin-top: 16px;
+}

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>16. Ключевое слово this — JS-about</title>
+  <meta name="description" content="Четыре правила: метод объекта, обычный вызов, new, call/apply/bind — и почему стрелка всё меняет.">
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('jsabout-theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html">JS<span>-about</span></a>
+    <nav class="crumbs" aria-label="Хлебные крошки">
+      <a href="../index.html">Все темы</a><span>/</span><span>Продвинутое</span><span>/</span><span>Ключевое слово this</span>
+    </nav>
+    <div class="topbar-actions">
+      <a class="top-link" href="../playground/index.html" title="Онлайн-редактор: пиши и запускай код в браузере"><span class="play" aria-hidden="true">▶</span> Песочница</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Переключить тему" title="Светлая или тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Тема 16 · Продвинутое</p>
+      <h1>Ключевое слово this</h1>
+      <p class="lead">Четыре правила: метод объекта, обычный вызов, new, call/apply/bind — и почему стрелка всё меняет.</p>
+    </section>
+
+    <section id="theory">
+      <h2 class="section-title">Как это работает</h2>
+      <p class="section-sub">От чего зависит this, как его задать вручную и почему стрелочные функции ведут себя иначе.</p>
+      <div class="cards">
+<article class="card"><h3>this определяется при вызове</h3><p>В большинстве случаев <code>this</code> — это объект, <em>слева от точки</em> при вызове метода. Одна и та же функция может получить разный <code>this</code> в зависимости от способа вызова.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> user = {
+  name: <span class="tok-str">&#x27;Аня&#x27;</span>,
+  <span class="tok-fn">greet</span>() {
+    <span class="tok-kw">return</span> <span class="tok-str">&#x27;Привет, я &#x27;</span> + <span class="tok-kw">this</span>.name;
+  },
+};
+
+user.<span class="tok-fn">greet</span>(); <span class="tok-com">// &#x27;Привет, я Аня&#x27; — this = user</span>
+
+<span class="tok-kw">const</span> admin = { name: <span class="tok-str">&#x27;Админ&#x27;</span>, greet: user.greet };
+admin.<span class="tok-fn">greet</span>(); <span class="tok-com">// &#x27;Привет, я Админ&#x27; — this = admin</span>
+
+<span class="tok-kw">const</span> f = user.greet; <span class="tok-com">// вынули метод из объекта</span>
+<span class="tok-fn">f</span>(); <span class="tok-com">// TypeError: this = undefined (в строгом режиме)</span></code></pre>
+<p>Последняя строка — частая ошибка: функция <code>greet</code> помнит <code>this.name</code>, но после <code>const f = user.greet</code> вызывается без объекта слева от точки. В строгом режиме <code>this</code> становится <code>undefined</code>. В обычном (нестрогом) режиме он стал бы глобальным объектом <code>window</code> — и это ещё коварнее.</p></article>
+<article class="card"><h3>Четыре способа задать this</h3><ol>
+<li><strong>Метод объекта:</strong> <code>obj.method()</code> → <code>this = obj</code>.</li>
+<li><strong>Обычная функция:</strong> <code>fn()</code> → <code>this = undefined</code> (в strict-режиме) или <code>window</code> (без strict). Внутри методов, вызванных как <code>obj.fn()</code>, это правило не применяется — там уже первый случай.</li>
+<li><strong>Конструктор:</strong> <code>new User()</code> → <code>this</code> — новый создаваемый объект.</li>
+<li><strong>Явно:</strong> <code>fn.call(obj, ...args)</code>, <code>fn.apply(obj, [args])</code>, <code>fn.bind(obj)</code>.</li>
+</ol>
+<pre class="snippet"><code><span class="tok-kw">function</span> <span class="tok-fn">introduce</span>() {
+  <span class="tok-kw">return</span> <span class="tok-str">&#x27;Я &#x27;</span> + <span class="tok-kw">this</span>.name;
+}
+
+<span class="tok-kw">const</span> guest = { name: <span class="tok-str">&#x27;Гость&#x27;</span> };
+
+introduce.<span class="tok-fn">call</span>(guest);          <span class="tok-com">// &#x27;Я Гость&#x27; — this = guest, аргументы по одному</span>
+introduce.<span class="tok-fn">apply</span>(guest);         <span class="tok-com">// &#x27;Я Гость&#x27; — this = guest, аргументы массивом</span>
+
+<span class="tok-kw">const</span> bound = introduce.<span class="tok-fn">bind</span>(guest);
+<span class="tok-fn">bound</span>();                        <span class="tok-com">// &#x27;Я Гость&#x27; — bind навсегда зафиксировал this</span></code></pre>
+<p><code>call</code> и <code>apply</code> вызывают функцию сразу, разница только в передаче аргументов. <code>bind</code> не вызывает функцию, а возвращает новую с привязанным <code>this</code>.</p></article>
+<article class="card"><h3>Стрелочные функции: своего this нет</h3><p>У стрелки <code>=&gt;</code> нет собственного <code>this</code>. Она берёт <code>this</code> из окружающего кода в момент создания — так же, как обычная переменная берётся из внешней области видимости.</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> team = {
+  name: <span class="tok-str">&#x27;Команда JS&#x27;</span>,
+  members: [<span class="tok-str">&#x27;Аня&#x27;</span>, <span class="tok-str">&#x27;Ира&#x27;</span>],
+
+  <span class="tok-com">// Стрелка внутри метода видит this метода — это team</span>
+  <span class="tok-fn">list</span>() {
+    <span class="tok-kw">return</span> <span class="tok-kw">this</span>.members.<span class="tok-fn">map</span>((member) =&gt; <span class="tok-kw">this</span>.name + <span class="tok-str">&#x27;: &#x27;</span> + member);
+  },
+
+  <span class="tok-com">// Обычная функция в колбэке теряет this (он undefined)</span>
+  <span class="tok-fn">brokenList</span>() {
+    <span class="tok-kw">return</span> <span class="tok-kw">this</span>.members.<span class="tok-fn">map</span>(<span class="tok-kw">function</span> (member) {
+      <span class="tok-kw">return</span> <span class="tok-kw">this</span>.name + <span class="tok-str">&#x27;: &#x27;</span> + member; <span class="tok-com">// TypeError</span>
+    });
+  },
+};
+
+team.<span class="tok-fn">list</span>();       <span class="tok-com">// [&#x27;Команда JS: Аня&#x27;, &#x27;Команда JS: Ира&#x27;]</span>
+team.<span class="tok-fn">brokenList</span>(); <span class="tok-com">// TypeError: Cannot read properties of undefined</span></code></pre>
+<p>Поэтому колбэки внутри методов почти всегда пишут стрелками. А вот <code>call</code>, <code>apply</code> и <code>bind</code> на стрелку не действуют — её <code>this</code> уже определён лексически.</p></article>
+<article class="card"><h3>Когда стрелка подводит</h3><p>Раз у стрелки нет своего <code>this</code>, она не подходит для методов объекта, которым нужен доступ к объекту, и для конструкторов:</p>
+<pre class="snippet"><code><span class="tok-kw">const</span> user = {
+  name: <span class="tok-str">&#x27;Аня&#x27;</span>,
+  <span class="tok-com">// ПЛОХО: this берётся снаружи, а не из user</span>
+  greetArrow: () =&gt; <span class="tok-str">&#x27;Привет, я &#x27;</span> + <span class="tok-kw">this</span>.name,
+
+  <span class="tok-com">// ХОРОШО: обычный метод или короткая запись метода</span>
+  <span class="tok-fn">greet</span>() {
+    <span class="tok-kw">return</span> <span class="tok-str">&#x27;Привет, я &#x27;</span> + <span class="tok-kw">this</span>.name;
+  },
+};
+
+user.<span class="tok-fn">greet</span>();       <span class="tok-com">// &#x27;Привет, я Аня&#x27;</span>
+user.<span class="tok-fn">greetArrow</span>();  <span class="tok-com">// &#x27;Привет, я undefined&#x27; (привет из глобального this)</span></code></pre>
+<p class="tip"><strong>Правило:</strong> метод объекта, конструктор, функция-обработчик, где нужен <code>this</code> элемента, — обычная функция (или короткая запись метода <code>method() {}</code>). Колбэк внутри метода, стрелочная функция-значение, <code>map</code>/<code>filter</code>, <code>setTimeout</code> — стрелка.</p></article>
+<article class="card"><h3>Практика: this в обработчиках и классах</h3><p>В классическом методе класса <code>this</code> — экземпляр, но если передать метод как колбэк, <code>this</code> потеряется. Решения — стрелка-обёртка или <code>bind</code>.</p>
+<pre class="snippet"><code><span class="tok-kw">class</span> Button {
+  <span class="tok-fn">constructor</span>(label) {
+    <span class="tok-kw">this</span>.label = label;
+  }
+
+  <span class="tok-fn">click</span>() {
+    <span class="tok-kw">return</span> <span class="tok-str">&#x27;Нажата кнопка &#x27;</span> + <span class="tok-kw">this</span>.label;
+  }
+}
+
+<span class="tok-kw">const</span> button = <span class="tok-kw">new</span> <span class="tok-fn">Button</span>(<span class="tok-str">&#x27;Сохранить&#x27;</span>);
+button.<span class="tok-fn">click</span>(); <span class="tok-com">// &#x27;Нажата кнопка Сохранить&#x27; — this = button</span>
+
+<span class="tok-kw">const</span> onClick = button.click; <span class="tok-com">// потеряли this</span>
+<span class="tok-com">// onClick(); // TypeError</span>
+
+<span class="tok-com">// Привязываем навсегда</span>
+<span class="tok-kw">const</span> boundClick = button.click.<span class="tok-fn">bind</span>(button);
+<span class="tok-fn">boundClick</span>(); <span class="tok-com">// &#x27;Нажата кнопка Сохранить&#x27;</span>
+
+<span class="tok-com">// В обработчике события стоит помнить: в обычной функции this — элемент,</span>
+<span class="tok-com">// на котором висит обработчик, а в стрелке — внешний this.</span></code></pre>
+<p class="warn"><strong>В <code>addEventListener</code></strong> обычная функция получает <code>this = element</code>, а стрелка — <code>this</code> из окружающего кода. Чаще всего обработчику просто не нужен <code>this</code>: элемент приходит в <code>event.currentTarget</code>, и тогда спокойно можно использовать стрелку.</p></article>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2 class="section-title">Живой пример</h2>
+      <p class="demo-lead">Нажимай кнопки — каждая вызывает одну и ту же функцию <code>greet</code> разными способами. Смотри, что попадает в <code>this</code>: объект слева от точки, <code>undefined</code> после потери метода или объект, переданный в <code>call</code>/<code>bind</code>. Две последние кнопки показывают стрелку и обычную функцию внутри <code>map</code>.</p>
+      <div class="demo-window">
+        <div class="demo-bar"><i></i><i></i><i></i><em>index.html · демо «Ключевое слово this»</em></div>
+        <div class="demo-body">
+<p class="small muted" style="margin-bottom: 10px">Выбери способ вызова:</p>
+<div class="chips" id="thisButtons" role="group" aria-label="Способы вызова"></div>
+
+<pre class="snippet this-code"><code id="thisCode">// нажми любую кнопку</code></pre>
+<p class="small muted" style="margin: 14px 0 6px">Результат выполнения:</p>
+<pre class="output" id="thisOut">Здесь появится результат или текст ошибки.</pre>
+        </div>
+      </div>
+      <div class="code-card" id="code">
+        <div class="code-head">script.js — весь код этого примера</div>
+        <pre><code><span class="tok-com">// Один и тот же метод greet у разных объектов</span>
+<span class="tok-kw">const</span> user = {
+  name: <span class="tok-str">&#x27;Аня&#x27;</span>,
+  <span class="tok-fn">greet</span>() {
+    <span class="tok-kw">return</span> <span class="tok-str">&#x27;Привет, я &#x27;</span> + <span class="tok-kw">this</span>.name;
+  },
+};
+
+<span class="tok-kw">const</span> admin = { name: <span class="tok-str">&#x27;Админ&#x27;</span>, greet: user.greet };
+<span class="tok-kw">const</span> guest = { name: <span class="tok-str">&#x27;Гость&#x27;</span> };
+
+<span class="tok-com">// Команда: метод list использует стрелку (this = team), а brokenList — обычную функцию</span>
+<span class="tok-kw">const</span> team = {
+  name: <span class="tok-str">&#x27;Команда JS&#x27;</span>,
+  members: [<span class="tok-str">&#x27;Аня&#x27;</span>, <span class="tok-str">&#x27;Ира&#x27;</span>],
+
+  <span class="tok-fn">list</span>() {
+    <span class="tok-kw">return</span> <span class="tok-kw">this</span>.members.<span class="tok-fn">map</span>((member) =&gt; <span class="tok-kw">this</span>.name + <span class="tok-str">&#x27; → &#x27;</span> + member).<span class="tok-fn">join</span>(<span class="tok-str">&#x27;; &#x27;</span>);
+  },
+
+  <span class="tok-fn">brokenList</span>() {
+    <span class="tok-kw">return</span> <span class="tok-kw">this</span>.members
+      .<span class="tok-fn">map</span>(<span class="tok-kw">function</span> (member) {
+        <span class="tok-kw">return</span> <span class="tok-kw">this</span>.name + <span class="tok-str">&#x27; → &#x27;</span> + member; <span class="tok-com">// здесь this === undefined</span>
+      })
+      .<span class="tok-fn">join</span>(<span class="tok-str">&#x27;; &#x27;</span>);
+  },
+};
+
+<span class="tok-com">// Способы вызова: код для показа и функция, которая реально выполняется</span>
+<span class="tok-kw">const</span> cases = {
+  method: {
+    code: <span class="tok-str">&#x27;user.greet()&#x27;</span>,
+    run: () =&gt; user.<span class="tok-fn">greet</span>(),
+  },
+  otherObject: {
+    code: <span class="tok-str">&#x27;const admin = { name: &quot;Админ&quot;, greet: user.greet };\nadmin.greet()&#x27;</span>,
+    run: () =&gt; admin.<span class="tok-fn">greet</span>(),
+  },
+  lost: {
+    code: <span class="tok-str">&#x27;const f = user.greet; // вынули метод из объекта\nf()&#x27;</span>,
+    run: () =&gt; {
+      <span class="tok-kw">const</span> f = user.greet;
+      <span class="tok-kw">return</span> <span class="tok-fn">f</span>();
+    },
+  },
+  call: {
+    code: <span class="tok-str">&#x27;user.greet.call(guest)&#x27;</span>,
+    run: () =&gt; user.greet.<span class="tok-fn">call</span>(guest),
+  },
+  bind: {
+    code: <span class="tok-str">&#x27;const bound = user.greet.bind(admin);\nbound()&#x27;</span>,
+    run: () =&gt; {
+      <span class="tok-kw">const</span> bound = user.greet.<span class="tok-fn">bind</span>(admin);
+      <span class="tok-kw">return</span> <span class="tok-fn">bound</span>();
+    },
+  },
+  arrowOk: {
+    code: <span class="tok-str">&#x27;team.list()\n// внутри map — стрелка, this берётся из метода&#x27;</span>,
+    run: () =&gt; team.<span class="tok-fn">list</span>(),
+  },
+  arrowBad: {
+    code: <span class="tok-str">&#x27;team.brokenList()\n// внутри map — обычная function, свой this потерян&#x27;</span>,
+    run: () =&gt; team.<span class="tok-fn">brokenList</span>(),
+  },
+};
+
+<span class="tok-com">// Подписи на кнопках</span>
+<span class="tok-kw">const</span> buttonLabels = {
+  method: <span class="tok-str">&#x27;user.greet()&#x27;</span>,
+  otherObject: <span class="tok-str">&#x27;admin.greet()&#x27;</span>,
+  lost: <span class="tok-str">&#x27;const f = user.greet; f()&#x27;</span>,
+  call: <span class="tok-str">&#x27;greet.call(guest)&#x27;</span>,
+  bind: <span class="tok-str">&#x27;greet.bind(admin)()&#x27;</span>,
+  arrowOk: <span class="tok-str">&#x27;team.list() · стрелка&#x27;</span>,
+  arrowBad: <span class="tok-str">&#x27;team.brokenList() · function&#x27;</span>,
+};
+
+<span class="tok-kw">const</span> thisButtons = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#thisButtons&#x27;</span>);
+<span class="tok-kw">const</span> thisCode = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#thisCode&#x27;</span>);
+<span class="tok-kw">const</span> thisOut = document.<span class="tok-fn">querySelector</span>(<span class="tok-str">&#x27;#thisOut&#x27;</span>);
+
+<span class="tok-com">// Создаём кнопки по списку способов</span>
+Object.<span class="tok-fn">keys</span>(cases).<span class="tok-fn">forEach</span>((key) =&gt; {
+  <span class="tok-kw">const</span> button = document.<span class="tok-fn">createElement</span>(<span class="tok-str">&#x27;button&#x27;</span>);
+  button.type = <span class="tok-str">&#x27;button&#x27;</span>;
+  button.className = <span class="tok-str">&#x27;chip this-chip&#x27;</span>;
+  button.dataset.<span class="tok-kw">case</span> = key;
+  button.textContent = buttonLabels[key];
+  thisButtons.<span class="tok-fn">append</span>(button);
+});
+
+<span class="tok-com">// Показываем код и результат (или ошибку) выбранного случая</span>
+<span class="tok-kw">function</span> <span class="tok-fn">showCase</span>(key) {
+  <span class="tok-kw">const</span> item = cases[key];
+  <span class="tok-kw">if</span> (!item) <span class="tok-kw">return</span>;
+
+  thisCode.textContent = item.code;
+
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">const</span> result = item.<span class="tok-fn">run</span>();
+    thisOut.textContent = result;
+    thisOut.className = <span class="tok-str">&#x27;output ok&#x27;</span>;
+  } <span class="tok-kw">catch</span> (error) {
+    <span class="tok-com">// В строгом режиме this равен undefined, поэтому чтение this.name бросает TypeError</span>
+    thisOut.textContent = error.name + <span class="tok-str">&#x27;: &#x27;</span> + error.message;
+    thisOut.className = <span class="tok-str">&#x27;output err&#x27;</span>;
+  }
+
+  thisButtons.<span class="tok-fn">querySelectorAll</span>(<span class="tok-str">&#x27;.this-chip&#x27;</span>).<span class="tok-fn">forEach</span>((button) =&gt; {
+    button.classList.<span class="tok-fn">toggle</span>(<span class="tok-str">&#x27;active&#x27;</span>, button.dataset.<span class="tok-kw">case</span> === key);
+  });
+}
+
+thisButtons.<span class="tok-fn">addEventListener</span>(<span class="tok-str">&#x27;click&#x27;</span>, (event) =&gt; {
+  <span class="tok-kw">const</span> button = event.target.<span class="tok-fn">closest</span>(<span class="tok-str">&#x27;.this-chip&#x27;</span>);
+  <span class="tok-kw">if</span> (!button) <span class="tok-kw">return</span>;
+  <span class="tok-fn">showCase</span>(button.dataset.<span class="tok-kw">case</span>);
+});
+
+<span class="tok-com">// Показываем первый случай при загрузке</span>
+<span class="tok-fn">showCase</span>(<span class="tok-str">&#x27;method&#x27;</span>);</code></pre>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2 class="section-title">Разбор примера</h2>
+      <p class="section-sub">Что происходит в коде — по шагам, человеческим языком.</p>
+      <div class="how">
+<div class="how-item"><span class="n">1</span><div><h4>Объекты и функция greet</h4><p>Функция <code>greet</code> объявлена как метод <code>user</code> и использует <code>this.name</code>. Тот же самый код функции присвоен <code>admin.greet</code>, а <code>guest</code> — просто объект с именем, у которого своего <code>greet</code> нет. Кнопки вызывают эту функцию разными способами.</p></div></div>
+<div class="how-item"><span class="n">2</span><div><h4>user.greet() и admin.greet(): работает объект слева от точки</h4><p>При вызове <code>user.greet()</code> <code>this</code> — это <code>user</code>, поэтому получаем «Привет, я Аня». При <code>admin.greet()</code> слева от точки стоит <code>admin</code>, значит <code>this = admin</code>, и результат — «Привет, я Админ». Функция одна и та же, меняется только объект вызова.</p></div></div>
+<div class="how-item"><span class="n">3</span><div><h4>Потеря this: const f = user.greet; f()</h4><p>После присваивания <code>const f = user.greet</code> функция вызывается как обычная — <code>f()</code>. В начале файла стоит <code>'use strict'</code>, поэтому <code>this</code> равен <code>undefined</code>, и обращение <code>this.name</code> бросает <code>TypeError</code>. Обработчик ловит ошибку в <code>try/catch</code> и показывает её текст. Без strict-режима <code>this</code> был бы <code>window</code>.</p></div></div>
+<div class="how-item"><span class="n">4</span><div><h4>call и bind задают this вручную</h4><p><code>user.greet.call(guest)</code> вызывает функцию с <code>this = guest</code> — получаем «Привет, я Гость». <code>bind(admin)</code> возвращает новую функцию, навсегда привязанную к <code>admin</code>; вызов <code>bound()</code> уже не зависит от того, где она записана. <code>apply</code> работает как <code>call</code>, но принимает аргументы массивом — в демо он не нужен, потому что аргументов у <code>greet</code> нет.</p></div></div>
+<div class="how-item"><span class="n">5</span><div><h4>Стрелка и обычная функция внутри map</h4><p>Метод <code>team.list()</code> вызывает <code>this.members.map(...)</code>, значит внутри метода <code>this = team</code>. Стрелка <code>(member) =&gt; this.name + ...</code> не создаёт свой <code>this</code>, а берёт <code>team</code> из метода — всё работает. В <code>brokenList</code> колбэк записан через <code>function (member) {}</code>: <code>map</code> вызывает его как обычную функцию, <code>this</code> становится <code>undefined</code>, и <code>this.name</code> бросает <code>TypeError</code>.</p></div></div>
+<div class="how-item"><span class="n">6</span><div><h4>Кнопки создаются из объекта cases</h4><p>У каждого способа в объекте <code>cases</code> есть <code>code</code> (что показать в блоке кода) и <code>run</code> (стрелка, которая реально выполняет вызов). Кнопки строятся через <code>Object.keys(cases)</code>, а <code>showCase(key)</code> запускает <code>item.run()</code> в <code>try/catch</code> и выводит результат в <code>#thisOut</code>, добавляя класс <code>ok</code> или <code>err</code>.</p></div></div>
+      </div>
+    </section>
+
+    <section class="takeaways" id="takeaways">
+      <h2>Главное</h2>
+      <ul>
+        <li>В методе <code>obj.method()</code> <code>this</code> — это <code>obj</code> (объект слева от точки).</li>
+        <li>Обычный вызов <code>fn()</code> в strict-режиме даёт <code>this = undefined</code>; «вынутый» из объекта метод теряет <code>this</code>.</li>
+        <li><code>call(obj, ...args)</code> и <code>apply(obj, [args])</code> вызывают функцию с заданным <code>this</code>; <code>bind(obj)</code> возвращает новую функцию с навсегда привязанным <code>this</code>.</li>
+        <li>У стрелочных функций нет своего <code>this</code>: они берут его из окружающего кода, поэтому <code>call</code>/<code>apply</code>/<code>bind</code> на них не действуют.</li>
+        <li>Стрелка — для колбэков внутри методов; обычная функция или короткая запись метода — для методов объекта и конструкторов.</li>
+      </ul>
+    </section>
+
+    <nav class="pager" aria-label="Соседние темы">
+<a href="../15-zamkanyia/index.html"><small>← Предыдущая</small><b>15. Замыкания</b></a>
+<a class="next" href="../17-klassy/index.html"><small>Следующая →</small><b>17. Классы и прототипы</b></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <p>JS-about — учебник JavaScript на живых примерах. Открой <a href="../index.html">все темы</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="../shared.js"></script>
+</body>
+</html>
